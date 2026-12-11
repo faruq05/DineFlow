@@ -13,6 +13,9 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
+            // null tenant_id = platform admin
+            $table->foreignId('tenant_id')->nullable()->index()->constrained()->cascadeOnDelete();
+            $table->string('role', 20)->default('owner'); // owner|waiter|kitchen|platform_admin
             $table->string('name');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
