@@ -15,25 +15,31 @@ Read this file only at session start; open other docs only for the task at hand.
 - Now: **S1 — scaffold**.
 
 ## 2. Done
-- 2026-12-11: repo cloned to `E:\projects\DineFlow`; docs copied to `docs/`; this file created.
+- 2026-12-11: repo cloned; docs in `docs/`; this file.
+- `backend/` Laravel 13 API-only (Vite/views removed), Sanctum (`install:api`), Pest 4, predis. Root `/` returns JSON.
+- `docker/compose.yml` (app php-fpm, queue, nginx:8000, postgres:5432, redis, mailpit:8025) + `docker/php/Dockerfile`; `backend/.env.example` = Docker defaults + `SMS_DRIVER/PAYMENT_DRIVER=mock`.
+- Tenancy core: `tenants` table (ulid `public_id`, slug, currency, timezone, locale, settings); `users.tenant_id` (null = platform admin) + `users.role`; `App\Support\Tenancy\{TenantContext (scoped), BelongsToTenant}` (fails closed, context overrides client tenant_id); `SetTenantFromUser` middleware (not yet aliased/used); `App\Support\Money\Money` (minor units, basis-point percent, half-up).
+- Tests: 6 passing (`MoneyTest`, `TenantIsolationTest`).
 
 ## 3. Left (S1)
-- [ ] Install toolchain (see Errors faced)
-- [ ] `backend/` Laravel 12 + Sanctum + Pest; module folders `app/Modules/*`, `app/Support/*`
-- [ ] `docker/` compose: app, nginx, postgres, redis, mailpit; `.env.example`
-- [ ] `TenantContext` + `BelongsToTenant` trait + leak test; `Money` value object
-- [ ] Auth + restaurant signup (creates tenant + owner user)
+- [ ] Auth + restaurant signup (creates tenant + owner user); alias `SetTenantFromUser` on `/api/v1` dashboard routes
+- [ ] Prod guard: refuse mock drivers when `APP_ENV=production`
 - [ ] Menu CRUD (categories, items, images on local disk)
 - [ ] Tables + QR tokens (random, revocable)
 - [ ] `frontend/` pnpm workspace: `apps/customer`, `apps/dashboard`, `packages/ui`
 - [ ] Seeder: The Urban Plate (BDT, Asia/Dhaka, 8 items, tables, 3 staff)
 
 ## 4. Errors faced (open)
-- No Docker on machine → Postgres/Redis/Mailpit can't run. Owner must install Docker Desktop. Meanwhile: SQLite for local dev/tests.
-- XAMPP PHP 8.3 lacks `pdo_pgsql`; no Composer installed.
+- No Docker on machine → compose stack untested; Postgres/Redis/Mailpit can't run. Owner: install Docker Desktop. Meanwhile local `.env` uses SQLite; tests use in-memory SQLite.
 
 ## 5. Errors solved
-- (none yet)
+- No Composer → `~/bin/composer.phar` (sha256-verified) + `~/bin/composer` wrapper.
+- XAMPP PHP missing zip/pgsql/intl/sodium → extra ini at `C:/Users/User/php-conf.d/dineflow.ini`; XAMPP php.ini untouched.
+- `pest --init` hangs (interactive prompt) → don't run it; already initialised.
+- Laravel 13 installer adds Boost `CLAUDE.md`/`AGENTS.md` in backend → deleted; root CLAUDE.md is canonical.
+
+## Dev env (Git Bash, every shell)
+`export PHP_INI_SCAN_DIR="C:/Users/User/php-conf.d" PATH="/c/xampp/php:$HOME/bin:$PATH"` · tests: `cd backend && php vendor/bin/pest`
 
 ## 6. Do's / Don'ts
 **Do**
