@@ -1,0 +1,6 @@
+FROM php:8.3-fpm-alpine
+RUN apk add --no-cache icu-dev libzip-dev postgresql-dev $PHPIZE_DEPS \
+ && docker-php-ext-install intl zip pdo_pgsql pcntl bcmath \
+ && apk del $PHPIZE_DEPS
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+WORKDIR /var/www/backend
