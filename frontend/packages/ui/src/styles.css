@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* Map Tailwind utilities onto theme variables set by @dineflow/theme.
+   Components never use raw colors, so swapping the theme restyles everything. */
+@theme inline {
+  --color-bg: var(--df-bg);
+  --color-surface: var(--df-surface);
+  --color-fg: var(--df-fg);
+  --color-muted: var(--df-muted);
+  --color-line: var(--df-border);
+  --color-primary: var(--df-primary);
+  --color-primary-fg: var(--df-primary-fg);
+  --color-accent: var(--df-accent);
+  --color-accent-fg: var(--df-accent-fg);
+  --color-success: var(--df-success);
+  --color-warning: var(--df-warning);
+  --color-danger: var(--df-danger);
+  --font-sans: var(--df-font-sans);
+  --font-display: var(--df-font-display);
+  --radius-sm: var(--df-radius-sm);
+  --radius-md: var(--df-radius);
+  --radius-lg: var(--df-radius-lg);
+  --shadow-card: var(--df-shadow);
+  --shadow-pop: var(--df-shadow-lg);
+  --spacing: calc(0.25rem * var(--df-space, 1));
+}
+
+:root {
+  /* Fallbacks so the UI renders before a theme is applied. */
+  --df-bg: #f9fafb; --df-surface: #fff; --df-fg: #111827; --df-muted: #6b7280;
+  --df-border: #e5e7eb; --df-primary: #7c3aed; --df-primary-fg: #fff;
+  --df-accent: #a3e635; --df-accent-fg: #111; --df-success: #16a34a;
+  --df-warning: #d97706; --df-danger: #dc2626;
+  --df-font-sans: Inter, system-ui, sans-serif; --df-font-display: var(--df-font-sans);
+  --df-font-size: 16px; --df-heading-weight: 650;
+  --df-radius-sm: 6px; --df-radius: 12px; --df-radius-lg: 18px; --df-space: 1;
+  --df-shadow: 0 1px 3px rgb(0 0 0 / .08); --df-shadow-lg: 0 8px 24px rgb(0 0 0 / .12);
+}
+
+@layer base {
+  html { font-size: var(--df-font-size); }
+  body {
+    background: var(--df-bg); color: var(--df-fg); font-family: var(--df-font-sans);
+    -webkit-font-smoothing: antialiased; transition: background-color .2s, color .2s;
+  }
+  h1, h2, h3, h4 { font-family: var(--df-font-display); font-weight: var(--df-heading-weight); letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--df-primary); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(2px); }
+}
+
+@layer utilities {
+  .df-sheet-in { animation: df-sheet .22s cubic-bezier(.2,.8,.2,1); }
+  .df-fade-in { animation: df-fade .18s ease-out; }
+  .df-pop { animation: df-pop .18s ease-out; }
+}
+@keyframes df-sheet { from { transform: translateY(24px); opacity: 0; } }
+@keyframes df-fade { from { opacity: 0; } }
+@keyframes df-pop { from { transform: scale(.96); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .df-sheet-in, .df-fade-in, .df-pop { animation: none; }
+  * { transition-duration: 0s !important; }
+}

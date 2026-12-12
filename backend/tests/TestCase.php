@@ -3,8 +3,27 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
-    //
+    /**
+     * Force the test database. Container env vars (from .env) beat phpunit.xml,
+     * so the test DB is set here. RefreshDatabase runs migrate:fresh, so refuse
+     * anything that is not a *_test database to protect the dev database.
+     */
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+
+        $name = (string) env('DB_TEST_DATABASE', 'dineflow_test');
+        if (! str_ends_with($name, '_test')) {
+            throw new RuntimeException("Refusing to run tests against non-test database [$name].");
+        }
+        $app['config']->set('database.connections.pgsql.database', $name);
+        // Rate limits must not persist in Redis between test runs.
+        $app['config']->set('cache.default', 'array');
+
+        return $app;
+    }
 }

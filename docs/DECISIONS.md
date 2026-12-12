@@ -16,6 +16,7 @@ Format: ID · date · decision · reason. Change a decision by adding a new entr
 | D-010 | 2026-12-10 | One React monorepo: customer app, dashboard (incl. kitchen route), shared packages; Filament for platform admin | Limits number of front-ends |
 | D-011 | 2026-12-10 | Free-first dev: mock payment/SMS/WhatsApp, Mailpit, local storage, OpenRouter free / Ollama | No paid dependency to start |
 | D-012 | 2026-12-10 | Real build runs in Claude Code on the owner's machine; chat used for planning and review | Chat sandbox can't reliably install Laravel dependencies |
+| D-013 | 2026-12-12 | Theming = tenant theme JSON → CSS variables (`--df-*`) → Tailwind v4 `@theme inline`; components never use raw colors | Restyle per restaurant with no code change; platform brand stays the default theme |
 
 ## Pending decisions
 
