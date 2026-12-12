@@ -16,6 +16,8 @@ export const restaurant = {
   /** Settings come from config, never hardcoded in logic. Basis points. */
   taxBps: 500,
   serviceChargeBps: 500,
+  /** Supplementary duty on food. 0 unless the restaurant sets it. */
+  dutyBps: 0,
 };
 
 export interface MenuItem {
@@ -28,6 +30,8 @@ export interface MenuItem {
   emoji: string;
   image?: string;
   available: boolean;
+  calories?: number;
+  prepMinutes?: number;
   options?: { id: string; label: string; required: boolean; choices: { id: string; label: string; price: number }[] }[];
 }
 
@@ -91,6 +95,7 @@ export function formatMoney(minor: number, currency = restaurant.currency, local
 /** Estimate only. Same basis-point rounding the backend will use is NOT implied. */
 export function estimateTotals(subtotal: number) {
   const service = Math.round((subtotal * restaurant.serviceChargeBps) / 10_000);
-  const tax = Math.round(((subtotal + service) * restaurant.taxBps) / 10_000);
-  return { subtotal, service, tax, total: subtotal + service + tax };
+  const duty = Math.round((subtotal * restaurant.dutyBps) / 10_000);
+  const tax = Math.round(((subtotal + service + duty) * restaurant.taxBps) / 10_000);
+  return { subtotal, service, duty, tax, total: subtotal + service + duty + tax };
 }

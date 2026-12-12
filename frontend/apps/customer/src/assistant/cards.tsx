@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Badge, Button, Chip, Icon, Quantity, useToast, type IconName } from "@dineflow/ui";
 import { estimateTotals, formatMoney, type MenuItem } from "@dineflow/mocks";
 import { FoodVisual } from "../FoodVisual";
+import { api } from "../api";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import type { Tag } from "./engine";
@@ -29,7 +30,7 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
                 <Button size="sm" className="flex-1 px-2" variant={added.has(it.id) ? "soft" : "primary"} aria-label={needsChoice ? `Choose options for ${it.name}` : `Add ${it.name} to cart`}
                   onClick={() => {
                     if (needsChoice) return onOpenItem(it);
-                    add({ item: it, qty: 1, choices: {}, note: "", unit: it.price });
+                    add({ item: it, qty: 1, choices: {}, note: "" });
                     setAdded((s) => new Set(s).add(it.id));
                     toast(`${it.name} added`);
                   }}>{added.has(it.id) ? <>Added <Icon name="check" size={14} /></> : needsChoice ? "Options" : "Add"}</Button>
@@ -82,13 +83,17 @@ export function CartCard({ onOpenCart }: { onOpenCart: () => void }) {
 
 export function ActionsCard({ actions }: { actions: { id: "call-waiter" | "request-bill"; label: string; icon: IconName }[] }) {
   const toast = useToast();
+  const { token } = useMenu();
+  const send = (id: "call-waiter" | "request-bill") => {
+    if (!token) return toast("Scan a table QR to reach the staff");
+    api(`/t/${token}/requests`, { method: "POST", body: { type: id === "call-waiter" ? "call_server" : "bill" } })
+      .then(() => toast(id === "call-waiter" ? "A server is coming over" : "The bill is on its way"), (e: Error) => toast(e.message));
+  };
   return (
     <div className="df-glass-inner grid gap-2 rounded-lg p-3">
       {actions.map((a) => (
-        // Demo only: no staff alert is sent yet. The real flow raises an alert on the dashboard.
-        <Button key={a.id} variant="soft" block onClick={() => toast(a.id === "call-waiter" ? "Waiter notified (demo)" : "Bill requested (demo)")}><Icon name={a.icon} size={18} />{a.label}</Button>
+        <Button key={a.id} variant="soft" block onClick={() => send(a.id)}><Icon name={a.icon} size={18} />{a.label}</Button>
       ))}
-      <p className="text-xs text-muted">Demo only. No staff is actually notified yet.</p>
     </div>
   );
 }

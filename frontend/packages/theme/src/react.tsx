@@ -13,7 +13,7 @@ interface ThemeCtx {
 }
 
 const Ctx = createContext<ThemeCtx | null>(null);
-const KEY = "dineflow.theme.v2";
+const KEY = "dineflow.theme.v3";
 
 function load(initial: Theme, persist: boolean): Theme {
   if (!persist) return initial;

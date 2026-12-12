@@ -16,3 +16,16 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
   return data as T;
 }
+
+/** Random hex. crypto.randomUUID needs https; phones on a LAN use http during testing. */
+export const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+/** localStorage that never throws (private browsing, blocked storage). */
+export const store = {
+  get<T>(key: string, fallback: T): T {
+    try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
+  },
+  set(key: string, value: unknown) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* not saved */ }
+  },
+};

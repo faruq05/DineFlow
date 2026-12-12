@@ -13,6 +13,7 @@
     "@dineflow/mocks": "workspace:*",
     "@dineflow/theme": "workspace:*",
     "@dineflow/ui": "workspace:*",
+    "qrcode-generator": "^2.0.4",
     "react-router-dom": "^7.18.7"
   }
 }

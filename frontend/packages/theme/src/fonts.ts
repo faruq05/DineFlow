@@ -10,6 +10,7 @@ const fallback = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-seri
 export const FONT_OPTIONS: FontOption[] = [
   { id: "inter", name: "Inter", stack: `'Inter Variable', ${fallback}` },
   { id: "dm-sans", name: "DM Sans", stack: `'DM Sans Variable', ${fallback}` },
+  { id: "instrument-sans", name: "Instrument Sans", stack: `'Instrument Sans Variable', ${fallback}` },
   { id: "outfit", name: "Outfit", stack: `'Outfit Variable', ${fallback}` },
   { id: "space-grotesk", name: "Space Grotesk", stack: `'Space Grotesk Variable', ${fallback}` },
   { id: "fraunces", name: "Fraunces (serif)", stack: `'Fraunces Variable', Georgia, 'Times New Roman', serif` },

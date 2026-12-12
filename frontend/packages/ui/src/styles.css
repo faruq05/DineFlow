@@ -1,5 +1,8 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/dm-mono/400.css";
+@import "@fontsource/dm-mono/500.css";
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/fraunces";
@@ -22,6 +25,10 @@
   --color-success: var(--df-success);
   --color-warning: var(--df-warning);
   --color-danger: var(--df-danger);
+  --color-low: color-mix(in srgb, var(--df-accent) 7%, var(--df-bg));
+  --color-high: color-mix(in srgb, var(--df-accent) 14%, var(--df-bg));
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-button: var(--df-radius-button);
   --font-sans: var(--df-font-sans);
   --font-display: var(--df-font-display);
   --radius-sm: var(--df-radius-sm);
@@ -42,7 +49,7 @@
   --df-warning: #b45309; --df-danger: #dc2626;
   --df-font-sans: Inter, system-ui, sans-serif; --df-font-display: var(--df-font-sans);
   --df-font-size: 16px; --df-heading-weight: 650;
-  --df-radius-sm: 7px; --df-radius: 14px; --df-radius-lg: 21px; --df-space: 1;
+  --df-radius-sm: 6px; --df-radius: 12px; --df-radius-lg: 24px; --df-radius-button: 999px; --df-space: 1;
   --df-shadow: 0 1px 3px rgb(0 0 0 / .08); --df-shadow-lg: 0 8px 24px rgb(0 0 0 / .12);
   --df-glass-bg: rgb(255 255 255 / .6); --df-glass-border: rgb(255 255 255 / .75);
   --df-border-width: 1px; --df-glass-line: rgb(0 0 0 / .08); --df-glass-blur: 18px; --df-glass-shadow: 0 12px 40px rgb(60 40 120 / .16);
@@ -54,6 +61,7 @@
     background: var(--df-bg); color: var(--df-fg); font-family: var(--df-font-sans);
     -webkit-font-smoothing: antialiased; transition: background-color .25s, color .25s;
   }
+  body { overflow-x: clip; }
   h1, h2, h3, h4 { font-family: var(--df-font-display); font-weight: var(--df-heading-weight); letter-spacing: -0.015em; }
   :focus-visible { outline: 2px solid var(--df-primary); outline-offset: 2px; }
   dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(3px); }
@@ -91,6 +99,18 @@
 @utility df-tint-secondary { background: color-mix(in srgb, var(--df-secondary) 14%, var(--df-surface)); }
 @utility df-tint-accent { background: color-mix(in srgb, var(--df-accent) 28%, var(--df-surface)); }
 @utility df-tint-success { background: color-mix(in srgb, var(--df-success) 12%, var(--df-surface)); }
+
+/* Prices, order codes and times. */
+@utility df-price { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+/* Warm, quiet card: hairline border plus a soft shadow. */
+@utility df-card {
+  background: var(--df-surface);
+  border: var(--df-border-width, 1px) solid var(--df-border);
+  border-radius: var(--df-radius);
+  box-shadow: var(--df-shadow);
+}
+@utility df-bump { animation: df-bump .24s cubic-bezier(.34,1.56,.64,1); }
+@keyframes df-bump { 50% { transform: scale(1.06); } }
 
 @utility df-sheet-in { animation: df-sheet .24s cubic-bezier(.2,.8,.2,1); }
 @utility df-fade-in { animation: df-fade .2s ease-out; }

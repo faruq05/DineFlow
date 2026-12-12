@@ -35,7 +35,7 @@ export function Button({ variant = "primary", size = "md", loading, block, class
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-full font-medium transition duration-200 active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+        "inline-flex items-center justify-center gap-2 rounded-button font-medium transition duration-200 active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
         variants[variant], sizes[size], block && "w-full", className,
       )}
     >

@@ -39,6 +39,10 @@ export interface Theme {
   borderWidth: number;
   /** Glassmorphism: blur in px (0-40) and surface fill opacity (0.3-1; lower = more see-through). */
   glass: { blur: number; opacity: number };
+  /** Diner app choices the owner makes in the customization studio. */
+  hero: "bistro" | "garden" | "night";
+  menuStyle: "editorial" | "compact";
+  assistantStyle: "inline" | "floating";
 }
 
 export type ThemePatch = Partial<Omit<Theme, "colors" | "typography" | "glass">> & {

@@ -18,8 +18,11 @@ const orbGradient = "radial-gradient(circle at 30% 25%, color-mix(in srgb, var(-
  * panel of structured results (cards, forms, steps) rather than plain text.
  * The "brain" is injected via `respond`, so a mock and a real AI provider are interchangeable.
  */
-export function Assistant({ title, note, greeting, quickStarts, respond, placeholder = "Ask anything", storageKey = "dineflow.assistant" }: {
+export function Assistant({ title, note, greeting, quickStarts, respond, placeholder = "Ask anything", storageKey = "dineflow.assistant", request, hideOrb }: {
   title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; placeholder?: string; storageKey?: string;
+  /** A new id opens the panel; a non-empty text is asked straight away. */
+  request?: { id: number; text: string } | null;
+  hideOrb?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [orb, setOrb] = useState<Pos | null>(null);
@@ -50,7 +53,9 @@ export function Assistant({ title, note, greeting, quickStarts, respond, placeho
     e.preventDefault(); setOrb(clampPos({ x: orb.x + d.x, y: orb.y + d.y }, { w: ORB, h: ORB })); setPanel(null);
   };
 
-  if (!orb) return null;
+  useEffect(() => { if (request) setOpen(true); }, [request]);
+
+  if (!orb || (hideOrb && !open)) return null;
   const size = panelSize();
   const pp = panel ?? clampPos({ x: orb.x + ORB - size.w, y: orb.y + ORB - size.h }, size);
 
@@ -65,7 +70,7 @@ export function Assistant({ title, note, greeting, quickStarts, respond, placeho
     );
   }
   return (
-    <Panel title={title} note={note} greeting={greeting} quickStarts={quickStarts} respond={respond} placeholder={placeholder}
+    <Panel title={title} note={note} greeting={greeting} quickStarts={quickStarts} respond={respond} placeholder={placeholder} request={request}
       pos={pp} setPos={setPanel} size={size}
       onClose={() => { setOrb(clampPos({ x: pp.x + size.w - ORB, y: pp.y + size.h - ORB }, { w: ORB, h: ORB })); setPanel(null); setOpen(false); }} />
   );
@@ -78,8 +83,9 @@ function arrow(e: KeyboardEvent): Pos | null {
   return d[e.key] ?? null;
 }
 
-function Panel({ title, note, greeting, quickStarts, respond, placeholder, pos, setPos, size, onClose }: {
+function Panel({ title, note, greeting, quickStarts, respond, placeholder, request, pos, setPos, size, onClose }: {
   title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; placeholder: string;
+  request?: { id: number; text: string } | null;
   pos: Pos; setPos: (p: Pos) => void; size: { w: number; h: number }; onClose: () => void;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -104,6 +110,11 @@ function Panel({ title, note, greeting, quickStarts, respond, placeholder, pos, 
     ]);
     setTurns((t) => t.map((x) => (x.id === id ? { ...x, blocks: reply.blocks, understood: reply.understood } : x)));
   }
+
+  const asked = useRef<number | null>(null);
+  useEffect(() => {
+    if (request?.text && asked.current !== request.id) { asked.current = request.id; void ask(request.text); }
+  }, [request]);
 
   function act(turnId: number, a: AssistantAction) {
     const out = a.onSelect();

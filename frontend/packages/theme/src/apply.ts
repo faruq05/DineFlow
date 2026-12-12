@@ -22,6 +22,9 @@ const NEUTRAL = {
   dark: { background: "#0e1116", surface: "#171b22", foreground: "#f3f4f6", muted: "#a0a8b5", border: "#272d38" },
 } as const;
 
+const oneOf = <V extends string>(allowed: V[], value: unknown, fallback: V): V =>
+  (allowed.includes(value as V) ? (value as V) : fallback);
+
 /** Merge a partial theme over a base. Safe for untrusted API JSON: unknown keys are dropped. */
 export function mergeTheme(base: Theme, patch: ThemePatch = {}): Theme {
   return {
@@ -36,6 +39,9 @@ export function mergeTheme(base: Theme, patch: ThemePatch = {}): Theme {
     elevation: patch.elevation ?? base.elevation,
     borderWidth: patch.borderWidth ?? base.borderWidth,
     glass: { ...base.glass, ...patch.glass },
+    hero: oneOf(["bistro", "garden", "night"], patch.hero, base.hero),
+    menuStyle: oneOf(["editorial", "compact"], patch.menuStyle, base.menuStyle),
+    assistantStyle: oneOf(["inline", "floating"], patch.assistantStyle, base.assistantStyle),
   };
 }
 
@@ -78,7 +84,8 @@ export function themeToCssVars(theme: Theme): Record<string, string> {
     "--df-heading-weight": String(theme.typography.headingWeight),
     "--df-radius-sm": `${Math.round(r * 0.5)}px`,
     "--df-radius": `${r}px`,
-    "--df-radius-lg": `${Math.round(r * 1.5)}px`,
+    "--df-radius-lg": `${Math.min(32, r * 2)}px`,
+    "--df-radius-button": r >= 10 ? "999px" : `${r}px`,
     "--df-space": `${d}`,
     "--df-shadow": shadow,
     "--df-shadow-lg": shadowLg,
