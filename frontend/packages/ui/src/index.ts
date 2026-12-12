@@ -12,3 +12,6 @@ export { AppBackdrop } from "./Backdrop";
 export { ThemePanel, ThemeDrawer } from "./ThemePanel";
 export { ToastProvider, useToast } from "./Toast";
 export { cx } from "./cx";
+export { Icon, type IconName } from "./Icon";
+export { Assistant } from "./Assistant";
+export type { AssistantBlock, AssistantAction, AssistantItem, AssistantReply, AssistantRespond, AssistantQuickStart } from "./assistantTypes";

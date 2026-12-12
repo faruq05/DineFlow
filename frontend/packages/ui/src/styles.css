@@ -30,6 +30,7 @@
   --shadow-card: var(--df-shadow);
   --shadow-pop: var(--df-shadow-lg);
   --spacing: calc(0.25rem * var(--df-space, 1));
+  --default-border-width: var(--df-border-width, 1px);
 }
 
 :root {
@@ -44,7 +45,7 @@
   --df-radius-sm: 7px; --df-radius: 14px; --df-radius-lg: 21px; --df-space: 1;
   --df-shadow: 0 1px 3px rgb(0 0 0 / .08); --df-shadow-lg: 0 8px 24px rgb(0 0 0 / .12);
   --df-glass-bg: rgb(255 255 255 / .6); --df-glass-border: rgb(255 255 255 / .75);
-  --df-glass-line: rgb(0 0 0 / .08); --df-glass-blur: 18px; --df-glass-shadow: 0 12px 40px rgb(60 40 120 / .16);
+  --df-border-width: 1px; --df-glass-line: rgb(0 0 0 / .08); --df-glass-blur: 18px; --df-glass-shadow: 0 12px 40px rgb(60 40 120 / .16);
 }
 
 @layer base {
@@ -84,6 +85,12 @@
   &::before { width: 46rem; height: 46rem; top: -16rem; right: -14rem; background: radial-gradient(circle, var(--df-primary), transparent 65%); }
   &::after { width: 40rem; height: 40rem; bottom: -14rem; left: -12rem; background: radial-gradient(circle, var(--df-secondary), transparent 65%); animation-delay: -8s; }
 }
+
+/* Soft tinted panels (board columns, stat cards) derived from brand colors. */
+@utility df-tint-primary { background: color-mix(in srgb, var(--df-primary) 12%, var(--df-surface)); }
+@utility df-tint-secondary { background: color-mix(in srgb, var(--df-secondary) 14%, var(--df-surface)); }
+@utility df-tint-accent { background: color-mix(in srgb, var(--df-accent) 28%, var(--df-surface)); }
+@utility df-tint-success { background: color-mix(in srgb, var(--df-success) 12%, var(--df-surface)); }
 
 @utility df-sheet-in { animation: df-sheet .24s cubic-bezier(.2,.8,.2,1); }
 @utility df-fade-in { animation: df-fade .2s ease-out; }

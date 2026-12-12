@@ -35,11 +35,14 @@ export interface Theme {
   /** Spacing multiplier: compact 0.85, comfortable 1, spacious 1.2. */
   density: number;
   elevation: "flat" | "soft" | "lifted";
-  /** Glassmorphism strength 0-100 (translucency and blur of glass surfaces). */
-  glass: number;
+  /** Border thickness in px (0-3). */
+  borderWidth: number;
+  /** Glassmorphism: blur in px (0-40) and surface fill opacity (0.3-1; lower = more see-through). */
+  glass: { blur: number; opacity: number };
 }
 
-export type ThemePatch = Partial<Omit<Theme, "colors" | "typography">> & {
+export type ThemePatch = Partial<Omit<Theme, "colors" | "typography" | "glass">> & {
+  glass?: Partial<Theme["glass"]>;
   colors?: Partial<Theme["colors"]>;
   typography?: Partial<Theme["typography"]>;
 };

@@ -22,7 +22,8 @@ export type Block =
   | { kind: "items"; title: string; itemIds: string[] }
   | { kind: "filters"; tags: Tag[] }
   | { kind: "cart" }
-  | { kind: "actions"; actions: { id: "call-waiter" | "request-bill"; label: string; icon: string }[] };
+  | { kind: "progress" }
+  | { kind: "actions"; actions: { id: "call-waiter" | "request-bill"; label: string; icon: "bill" | "bell" }[] };
 
 export interface Turn {
   id: number;
@@ -74,11 +75,14 @@ export function respond(input: string, menu: MenuItem[]): { parsed: Parsed; bloc
   if (/\b(bill|check|pay|payment)\b/.test(s)) {
     return { parsed, blocks: [
       { kind: "text", text: "I can ask the restaurant to bring your bill. Payment is taken by the restaurant, not here." },
-      { kind: "actions", actions: [{ id: "request-bill", label: "Request the bill", icon: "🧾" }] },
+      { kind: "actions", actions: [{ id: "request-bill", label: "Request the bill", icon: "bill" }] },
     ] };
   }
   if (/\b(waiter|server|staff|help me|water|napkin)\b/.test(s)) {
-    return { parsed, blocks: [{ kind: "actions", actions: [{ id: "call-waiter", label: "Call a waiter", icon: "🛎" }] }] };
+    return { parsed, blocks: [{ kind: "actions", actions: [{ id: "call-waiter", label: "Call a waiter", icon: "bell" }] }] };
+  }
+  if (/\b(status|track|progress|where'?s my|where is my|how long)\b/.test(s)) {
+    return { parsed, blocks: [{ kind: "progress" }] };
   }
   if (/\b(cart|basket|my order|summary|total)\b/.test(s)) {
     return { parsed, blocks: [{ kind: "cart" }] };

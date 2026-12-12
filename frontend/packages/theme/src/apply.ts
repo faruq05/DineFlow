@@ -34,7 +34,8 @@ export function mergeTheme(base: Theme, patch: ThemePatch = {}): Theme {
     radius: patch.radius ?? base.radius,
     density: patch.density ?? base.density,
     elevation: patch.elevation ?? base.elevation,
-    glass: patch.glass ?? base.glass,
+    borderWidth: patch.borderWidth ?? base.borderWidth,
+    glass: { ...base.glass, ...patch.glass },
   };
 }
 
@@ -53,10 +54,9 @@ export function themeToCssVars(theme: Theme): Record<string, string> {
   const c = theme.colors;
   const r = clamp(theme.radius, 0, 32);
   const d = clamp(theme.density, 0.7, 1.4);
-  const g = clamp(theme.glass, 0, 100) / 100;
   const dark = theme.mode === "dark";
   const [shadow, shadowLg] = shadows[dark ? "dark" : "light"][theme.elevation];
-  const alpha = Math.round((0.88 - 0.55 * g) * 100); // stronger glass = more see-through
+  const alpha = Math.round(clamp(theme.glass.opacity, 0.3, 1) * 100);
   return {
     "--df-bg": c.background,
     "--df-surface": c.surface,
@@ -85,7 +85,8 @@ export function themeToCssVars(theme: Theme): Record<string, string> {
     "--df-glass-bg": `color-mix(in srgb, ${c.surface} ${alpha}%, transparent)`,
     "--df-glass-border": dark ? "rgb(255 255 255 / 0.16)" : "rgb(255 255 255 / 0.75)",
     "--df-glass-line": dark ? "rgb(255 255 255 / 0.10)" : `color-mix(in srgb, ${c.foreground} 8%, transparent)`,
-    "--df-glass-blur": `${Math.round(6 + g * 22)}px`,
+    "--df-glass-blur": `${Math.round(clamp(theme.glass.blur, 0, 40))}px`,
+    "--df-border-width": `${clamp(theme.borderWidth, 0, 3)}px`,
     "--df-glass-shadow": dark ? "0 12px 40px rgb(0 0 0 / 0.45)" : "0 12px 40px rgb(60 40 120 / 0.16)",
     "--df-scheme": dark ? "dark" : "light",
   };

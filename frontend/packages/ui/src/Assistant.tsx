@@ -1,0 +1,276 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import type { AssistantAction, AssistantBlock, AssistantQuickStart, AssistantReply, AssistantRespond } from "./assistantTypes";
+import { Badge } from "./Badge";
+import { Button } from "./Button";
+import { cx } from "./cx";
+import { Icon } from "./Icon";
+import { clampPos, useDrag, type Pos } from "./useDrag";
+
+interface Turn { id: number; ask: string; understood?: string[]; blocks: AssistantBlock[] | null }
+
+const ORB = 60;
+const panelSize = () => ({ w: Math.min(384, window.innerWidth - 16), h: Math.min(600, window.innerHeight - 16) });
+const orbGradient = "radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--df-primary) 55%, white), var(--df-primary) 60%, var(--df-secondary))";
+
+/**
+ * Draggable glassmorphism assistant. The orb and the open panel can both be moved
+ * (pointer drag, or arrow keys on the grip); Esc minimizes. Each request becomes its own
+ * panel of structured results (cards, forms, steps) rather than plain text.
+ * The "brain" is injected via `respond`, so a mock and a real AI provider are interchangeable.
+ */
+export function Assistant({ title, note, greeting, quickStarts, respond, placeholder = "Ask anything", storageKey = "dineflow.assistant" }: {
+  title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; placeholder?: string; storageKey?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [orb, setOrb] = useState<Pos | null>(null);
+  const [panel, setPanel] = useState<Pos | null>(null);
+
+  // Orb starts bottom-right above the cart bar; a saved position wins.
+  useLayoutEffect(() => {
+    let p: Pos | null = null;
+    try { p = JSON.parse(localStorage.getItem(storageKey) ?? "null"); } catch { /* ignore */ }
+    setOrb(clampPos(p ?? { x: window.innerWidth - ORB - 16, y: window.innerHeight - ORB - 96 }, { w: ORB, h: ORB }));
+  }, [storageKey]);
+  useEffect(() => {
+    const onResize = () => { setOrb((o) => o && clampPos(o, { w: ORB, h: ORB })); setPanel((p) => p && clampPos(p, panelSize())); };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  useEffect(() => { if (orb) try { localStorage.setItem(storageKey, JSON.stringify(orb)); } catch { /* ignore */ } }, [orb, storageKey]);
+
+  const orbDrag = useDrag({
+    get: useCallback(() => orb ?? { x: 0, y: 0 }, [orb]),
+    set: useCallback((p: Pos) => { setOrb(p); setPanel(null); }, []),
+    size: useCallback(() => ({ w: ORB, h: ORB }), []),
+    onTap: useCallback(() => setOpen(true), []),
+  });
+  const orbKey = (e: KeyboardEvent) => {
+    if (!orb) return;
+    const d = arrow(e); if (!d) return;
+    e.preventDefault(); setOrb(clampPos({ x: orb.x + d.x, y: orb.y + d.y }, { w: ORB, h: ORB })); setPanel(null);
+  };
+
+  if (!orb) return null;
+  const size = panelSize();
+  const pp = panel ?? clampPos({ x: orb.x + ORB - size.w, y: orb.y + ORB - size.h }, size);
+
+  if (!open) {
+    return (
+      <button type="button" aria-label={`Open ${title}. Drag to move.`} {...orbDrag} onKeyDown={orbKey}
+        style={{ transform: `translate(${orb.x}px, ${orb.y}px)`, touchAction: "none" }}
+        className="df-glass fixed left-0 top-0 z-40 grid size-[60px] cursor-grab place-items-center rounded-full transition-shadow hover:shadow-pop active:cursor-grabbing">
+        <span aria-hidden className="absolute inset-1 rounded-full" style={{ background: orbGradient, animation: "df-pulse 2.4s ease-out infinite" }} />
+        <Icon name="spark" size={26} className="df-float relative text-primary-fg" />
+      </button>
+    );
+  }
+  return (
+    <Panel title={title} note={note} greeting={greeting} quickStarts={quickStarts} respond={respond} placeholder={placeholder}
+      pos={pp} setPos={setPanel} size={size}
+      onClose={() => { setOrb(clampPos({ x: pp.x + size.w - ORB, y: pp.y + size.h - ORB }, { w: ORB, h: ORB })); setPanel(null); setOpen(false); }} />
+  );
+}
+
+
+function arrow(e: KeyboardEvent): Pos | null {
+  const step = e.shiftKey ? 64 : 20;
+  const d: Record<string, Pos> = { ArrowLeft: { x: -step, y: 0 }, ArrowRight: { x: step, y: 0 }, ArrowUp: { x: 0, y: -step }, ArrowDown: { x: 0, y: step } };
+  return d[e.key] ?? null;
+}
+
+function Panel({ title, note, greeting, quickStarts, respond, placeholder, pos, setPos, size, onClose }: {
+  title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; placeholder: string;
+  pos: Pos; setPos: (p: Pos) => void; size: { w: number; h: number }; onClose: () => void;
+}) {
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState("");
+  const nextId = useRef(1);
+  const scroller = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const busy = turns.some((t) => t.blocks === null);
+
+  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => { const el = scroller.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [turns]);
+
+  async function ask(text: string) {
+    const prompt = text.trim();
+    if (!prompt || busy) return;
+    const id = nextId.current++;
+    setDraft("");
+    setTurns((t) => [...t, { id, ask: prompt, blocks: null }]);
+    const [reply] = await Promise.all([
+      Promise.resolve().then(() => respond(prompt)).catch((): AssistantReply => ({ blocks: [{ type: "text", text: "Something went wrong. Please try again." }] })),
+      new Promise((r) => setTimeout(r, 500)),
+    ]);
+    setTurns((t) => t.map((x) => (x.id === id ? { ...x, blocks: reply.blocks, understood: reply.understood } : x)));
+  }
+
+  function act(turnId: number, a: AssistantAction) {
+    const out = a.onSelect();
+    if (out) setTurns((t) => t.map((x) => (x.id === turnId ? { ...x, blocks: [...(x.blocks ?? []), ...out] } : x)));
+  }
+
+  const drag = useDrag({ get: () => pos, set: setPos, size: () => size });
+
+  return (
+    <section role="dialog" aria-label={title} aria-modal="false" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
+      style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, width: size.w, height: size.h }}
+      className="df-glass df-pop fixed left-0 top-0 z-40 flex flex-col overflow-hidden rounded-[calc(var(--df-radius-lg)+6px)]">
+      <span aria-hidden className="pointer-events-none absolute inset-0 opacity-60" style={{ background: "radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--df-primary) 22%, transparent), transparent 60%), radial-gradient(90% 50% at 100% 100%, color-mix(in srgb, var(--df-secondary) 22%, transparent), transparent 60%)" }} />
+
+      <header {...drag} style={{ touchAction: "none" }} className="relative flex cursor-grab items-center gap-3 border-b border-[var(--df-glass-line)] px-4 py-3 active:cursor-grabbing">
+        <span aria-hidden className="grid size-10 place-items-center rounded-full text-primary-fg" style={{ background: orbGradient }}><Icon name="spark" size={20} /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base leading-tight">{title}</h2>
+          <p className="truncate text-xs text-muted">{note}</p>
+        </div>
+        <button type="button" onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => { const d = arrow(e); if (d) { e.preventDefault(); setPos(clampPos({ x: pos.x + d.x, y: pos.y + d.y }, size)); } }}
+          aria-label="Move assistant. Use arrow keys, hold Shift for bigger steps."
+          className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-grab"><Icon name="grip" size={18} /></button>
+        <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={onClose} aria-label="Minimize assistant"
+          className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-pointer"><Icon name="close" size={16} /></button>
+      </header>
+
+      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite" aria-relevant="additions">
+        {turns.length === 0 && (
+          <div className="df-fade-in">
+            <h3 className="text-2xl leading-tight">{greeting}</h3>
+            <p className="mt-1 text-sm text-muted">Pick a quick start or type your own request.</p>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              {quickStarts.map((q) => (
+                <button key={q.prompt} type="button" onClick={() => ask(q.prompt)}
+                  className="df-glass-inner group flex flex-col items-start gap-2 rounded-lg p-3 text-left text-sm font-medium transition duration-200 hover:-translate-y-0.5 hover:shadow-card active:scale-[.97] cursor-pointer">
+                  <span aria-hidden className="grid size-9 place-items-center rounded-full bg-primary/15 text-primary transition group-hover:scale-110"><Icon name={q.icon} size={18} /></span>
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <ol className="grid gap-4">
+          {turns.map((t) => (
+            <li key={t.id} className="df-pop grid gap-2.5">
+              <div className="justify-self-end max-w-[85%] rounded-lg rounded-br-sm bg-primary px-4 py-3 text-primary-fg shadow-[0_10px_22px_-12px_var(--df-primary)]">
+                <p className="text-sm">{t.ask}</p>
+                {!!t.understood?.length && (
+                  <p className="mt-2 flex flex-wrap gap-1.5" aria-label="Understood as">
+                    {t.understood.map((c) => <span key={c} className="rounded-full bg-black/20 px-2 py-0.5 text-xs">{c}</span>)}
+                  </p>
+                )}
+              </div>
+              {t.blocks === null ? (
+                <p className="df-glass-inner flex w-fit gap-1.5 rounded-full px-4 py-3" aria-label="Thinking">
+                  {[0, 1, 2].map((i) => <span key={i} className="size-2 rounded-full bg-primary" style={{ animation: `df-dot 1s ${i * 0.15}s infinite` }} />)}
+                </p>
+              ) : t.blocks.map((b, i) => <BlockView key={i} block={b} onAsk={ask} onAct={(a) => act(t.id, a)} />)}
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <footer className="relative border-t border-[var(--df-glass-line)] p-3">
+        {turns.length > 0 && (
+          <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" role="group" aria-label="Quick requests">
+            {quickStarts.slice(0, 4).map((q) => (
+              <button key={q.prompt} type="button" onClick={() => ask(q.prompt)}
+                className="df-glass-inner inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition hover:-translate-y-0.5 hover:text-primary cursor-pointer">
+                <Icon name={q.icon} size={14} />{q.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(draft); }} className="flex items-center gap-2">
+          <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask the assistant" placeholder={placeholder}
+            className="df-glass-inner h-11 min-w-0 flex-1 rounded-full px-4 text-sm placeholder:text-muted focus:border-primary" />
+          <Button type="submit" size="icon" aria-label="Send" disabled={!draft.trim() || busy}><Icon name="send" size={18} /></Button>
+        </form>
+      </footer>
+    </section>
+  );
+}
+
+function BlockView({ block, onAsk, onAct }: { block: AssistantBlock; onAsk: (p: string) => void; onAct: (a: AssistantAction) => void }) {
+  switch (block.type) {
+    case "custom":
+      return <>{block.node}</>;
+    case "text":
+      return <p className="df-glass-inner max-w-[92%] rounded-lg rounded-bl-sm px-4 py-3 text-sm">{block.text}</p>;
+    case "items":
+      return (
+        <div className="grid gap-2">
+          {block.title && <h3 className="px-1 font-sans text-xs font-medium uppercase tracking-wide text-muted">{block.title}</h3>}
+          {block.items.map((i) => (
+            <div key={i.id} className="df-glass-inner flex items-center gap-3 rounded-lg p-2.5">
+              {i.art}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{i.title}</p>
+                {i.detail && <p className="line-clamp-2 text-xs text-muted">{i.detail}</p>}
+                {i.meta && <p className="text-xs font-semibold text-primary">{i.meta}</p>}
+              </div>
+              {i.action && <Button size="sm" onClick={() => onAct(i.action!)}>{i.action.label}</Button>}
+            </div>
+          ))}
+        </div>
+      );
+    case "summary":
+      return (
+        <div className="df-glass-inner grid gap-2 rounded-lg p-3 text-sm">
+          <h3 className="text-sm">{block.title}</h3>
+          <dl className="grid gap-1">
+            {block.rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-3 text-muted"><dt>{k}</dt><dd className="tabular-nums">{v}</dd></div>)}
+            {block.total && <div className="mt-1 flex justify-between gap-3 border-t border-[var(--df-glass-line)] pt-2 font-semibold"><dt>{block.total[0]}</dt><dd className="tabular-nums">{block.total[1]}</dd></div>}
+          </dl>
+          {block.note && <p className="text-xs text-muted">{block.note}</p>}
+          {block.actions && <div className="flex flex-wrap gap-2">{block.actions.map((a) => <Button key={a.label} size="sm" variant={a.primary ? "primary" : "outline"} onClick={() => onAct(a)}>{a.label}</Button>)}</div>}
+        </div>
+      );
+    case "steps":
+      return (
+        <div className="df-glass-inner grid gap-3 rounded-lg p-3">
+          <h3 className="text-sm">{block.title}</h3>
+          <ol className="flex gap-1" aria-label={block.title}>
+            {block.steps.map((s, i) => (
+              <li key={s} aria-current={i === block.current ? "step" : undefined} className="grid flex-1 content-start gap-1 text-center">
+                <span className={cx("h-1.5 rounded-full transition", i <= block.current ? "bg-primary" : "bg-fg/15")} />
+                <span className={cx("text-[0.65rem]", i === block.current ? "font-semibold" : "text-muted")}>{s}</span>
+              </li>
+            ))}
+          </ol>
+          <Badge tone="primary" className="w-fit">{block.steps[block.current]}</Badge>
+        </div>
+      );
+    case "options":
+      return (
+        <div className="df-glass-inner grid gap-2 rounded-lg p-3">
+          <h3 className="text-sm">{block.title}</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {block.options.map((o) => (
+              <button key={o.label} type="button" onClick={() => onAsk(o.prompt)} className="rounded-md border border-line bg-surface/60 px-3 py-2 text-left text-sm font-medium transition hover:border-primary hover:text-primary cursor-pointer">{o.label}</button>
+            ))}
+          </div>
+        </div>
+      );
+    case "form":
+      return <FormBlock block={block} onAsk={onAsk} />;
+  }
+}
+
+function FormBlock({ block, onAsk }: { block: Extract<AssistantBlock, { type: "form" }>; onAsk: (p: string) => void }) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const complete = block.fields.every((f) => values[f.id]?.trim());
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (complete) onAsk(block.toPrompt(values)); }} className="df-glass-inner grid gap-2 rounded-lg p-3">
+      <h3 className="text-sm">{block.title}</h3>
+      {block.fields.map((f) => (
+        <label key={f.id} className="grid gap-1 text-xs font-medium">
+          {f.label}
+          <input value={values[f.id] ?? ""} inputMode={f.numeric ? "numeric" : undefined} placeholder={f.placeholder}
+            onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))}
+            className="h-9 rounded-md border border-line bg-surface/70 px-3 text-sm font-normal focus:border-primary" />
+        </label>
+      ))}
+      <Button size="sm" type="submit" disabled={!complete}>{block.submit}</Button>
+    </form>
+  );
+}

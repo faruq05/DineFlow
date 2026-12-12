@@ -17,7 +17,7 @@ Format: ID · date · decision · reason. Change a decision by adding a new entr
 | D-011 | 2026-12-10 | Free-first dev: mock payment/SMS/WhatsApp, Mailpit, local storage, OpenRouter free / Ollama | No paid dependency to start |
 | D-012 | 2026-12-10 | Real build runs in Claude Code on the owner's machine; chat used for planning and review | Chat sandbox can't reliably install Laravel dependencies |
 | D-013 | 2026-12-12 | Theming = tenant theme JSON → CSS variables (`--df-*`) → Tailwind v4 `@theme inline`; components never use raw colors | Restyle per restaurant with no code change; platform brand stays the default theme |
-| D-014 | 2026-12-12 | Theme JSON gains secondary color, light/dark mode, fonts and glass strength; one global customization panel edits it; assistant UI is a draggable glass component driven by a mock engine behind a future `AIProvider` | Matches the owner's visual direction; keeps AI optional and non-authoritative |
+| D-014 | 2026-12-12 | Theme JSON gains secondary color, light/dark mode, fonts and glass strength; one global customization panel edits it; one shared draggable glass `Assistant` in `packages/ui` takes an injected mock `respond` (future `AIProvider`); border width and glass blur/opacity are tokens | Matches the owner's visual direction; keeps AI optional and non-authoritative |
 
 ## Pending decisions
 

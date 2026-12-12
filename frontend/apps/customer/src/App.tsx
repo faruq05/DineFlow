@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { AppBackdrop, Badge, Button, Chip, ThemeDrawer, Tabs, useToast } from "@dineflow/ui";
+import { AppBackdrop, Assistant, Badge, Button, Chip, Icon, ThemeDrawer, Tabs, useToast } from "@dineflow/ui";
 import { categories, formatMoney, menu, restaurant, type MenuItem } from "@dineflow/mocks";
-import { Assistant } from "./assistant/Assistant";
+import { menuReply, quickStarts } from "./assistant/brain";
 import type { Tag } from "./assistant/engine";
 import { CartSheet, type Placed } from "./CartSheet";
 import { ItemSheet } from "./ItemSheet";
+import { FoodVisual } from "./FoodVisual";
 import { MenuCard } from "./MenuCard";
 import { useCart } from "./cart";
 
@@ -25,6 +26,8 @@ export function App() {
     (query ? true : m.category === cat) &&
     m.name.toLowerCase().includes(query.toLowerCase()) &&
     tags.every((t) => m.tags.includes(t))), [cat, query, tags]);
+
+  const featured = menu.find((m) => m.id === "i3" && m.available);
 
   function quickAdd(m: MenuItem) {
     if (m.options?.some((o) => o.required)) return setPicked(m); // required choices must be made first
@@ -48,7 +51,7 @@ export function App() {
             </div>
           </div>
           <div className="relative">
-            <span aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">⌕</span>
+            <Icon name="search" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the menu" aria-label="Search the menu"
               className="df-glass-inner h-11 w-full rounded-full pl-10 pr-4 text-sm placeholder:text-muted focus:border-primary" />
           </div>
@@ -62,6 +65,23 @@ export function App() {
           </div>
         </div>
       </header>
+
+      {!query && tags.length === 0 && featured && (
+        <section aria-label="Chef's pick" className="px-4 pt-2">
+          <div className="df-glass relative flex items-center gap-4 overflow-hidden rounded-lg p-4">
+            <div className="min-w-0 flex-1">
+              <Badge tone="accent">Chef's pick</Badge>
+              <h2 className="mt-2 text-xl leading-tight">{featured.name}</h2>
+              <p className="mt-1 line-clamp-2 text-sm text-muted">{featured.description}</p>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="font-semibold tabular-nums">{formatMoney(featured.price)}</span>
+                <Button size="sm" onClick={() => (featured.options?.some((o) => o.required) ? setPicked(featured) : quickAdd(featured))}><Icon name="plus" size={16} />Add</Button>
+              </div>
+            </div>
+            <FoodVisual item={featured} size="lg" className="size-28 shrink-0 sm:size-36" />
+          </div>
+        </section>
+      )}
 
       <main id={`panel-${cat}`} role="tabpanel" aria-labelledby={`tab-${cat}`} className="grid grid-cols-2 gap-3 px-4 pt-2 sm:grid-cols-3">
         {visible.length === 0 && <p className="col-span-full py-16 text-center text-sm text-muted">Nothing matches. Try clearing a filter.</p>}
@@ -79,7 +99,10 @@ export function App() {
 
       <ItemSheet item={picked} onClose={() => setPicked(null)} onAdd={(l) => { cart.add(l); toast(`${l.item.name} added`); setPicked(null); }} />
       <CartSheet open={cartOpen} onClose={() => setCartOpen(false)} placed={placed} setPlaced={setPlaced} />
-      <Assistant onOpenItem={setPicked} onOpenCart={() => setCartOpen(true)} onApplyFilters={(t) => { setTags(t); setQuery(""); }} />
+      <Assistant title="Plate assistant" note="Demo mode · you can always order from the menu"
+        greeting={<>Hey there, <span className="text-primary">what are you craving?</span></>} quickStarts={quickStarts} placeholder="Try “spicy under 600”"
+        storageKey="dineflow.customer.assistant"
+        respond={(p) => menuReply(p, { placed, onOpenItem: setPicked, onOpenCart: () => setCartOpen(true), onApplyFilters: (t) => { setTags(t); setQuery(""); } })} />
     </div>
   );
 }

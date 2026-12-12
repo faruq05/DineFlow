@@ -34,6 +34,11 @@ describe("assistant engine (mock)", () => {
     expect(respond("call a waiter", menu).blocks.some((b) => b.kind === "actions")).toBe(true);
   });
 
+  it("answers order-status questions with a progress block", () => {
+    expect(respond("where is my order", menu).blocks.some((b) => b.kind === "progress")).toBe(true);
+    expect(respond("show my cart", menu).blocks.some((b) => b.kind === "cart")).toBe(true);
+  });
+
   it("falls back gracefully when nothing matches", () => {
     const { blocks } = respond("gluten free halal dessert under 100", menu);
     expect(blocks[0]?.kind).toBe("text");

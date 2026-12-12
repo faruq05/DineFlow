@@ -15,11 +15,12 @@ describe("theme", () => {
     expect(vars["--df-secondary-fg"]).toBe("#111111");
   });
 
-  it("clamps unsafe radius, density and glass", () => {
-    const vars = themeToCssVars(mergeTheme(defaultTheme, { radius: 999, density: 9, glass: 500 }));
+  it("clamps unsafe radius, density, border and glass", () => {
+    const vars = themeToCssVars(mergeTheme(defaultTheme, { radius: 999, density: 9, borderWidth: 40, glass: { blur: 500 } }));
     expect(vars["--df-radius"]).toBe("32px");
     expect(vars["--df-space"]).toBe("1.4");
-    expect(vars["--df-glass-blur"]).toBe("28px");
+    expect(vars["--df-glass-blur"]).toBe("40px");
+    expect(vars["--df-border-width"]).toBe("3px");
   });
 
   it("ignores an invalid mode from untrusted JSON", () => {

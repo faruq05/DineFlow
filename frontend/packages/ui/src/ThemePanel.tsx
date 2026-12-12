@@ -2,6 +2,7 @@ import { useState } from "react";
 import { contrastRatio, FONT_OPTIONS, fontIdOf, font, isHex, mergeTheme, presets, setMode, useTheme, type Theme } from "@dineflow/theme";
 import { Button } from "./Button";
 import { ColorField, Range, Segmented, Select } from "./Controls";
+import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 import { Tabs } from "./Tabs";
 import { useToast } from "./Toast";
@@ -93,7 +94,9 @@ export function ThemePanel({ className }: { className?: string }) {
           <>
             <Range label="Corner radius" value={theme.radius} min={0} max={28} unit="px" onChange={(v) => patchTheme({ radius: v })} />
             <Range label="Spacing density" value={theme.density} min={0.85} max={1.2} step={0.05} unit="×" onChange={(v) => patchTheme({ density: v })} />
-            <Range label="Glass effect" value={theme.glass} min={0} max={100} step={5} unit="%" onChange={(v) => patchTheme({ glass: v })} />
+            <Range label="Border width" value={theme.borderWidth} min={0} max={3} step={0.5} unit="px" onChange={(v) => patchTheme({ borderWidth: v })} />
+            <Range label="Glass blur" value={theme.glass.blur} min={0} max={40} unit="px" onChange={(v) => patchTheme({ glass: { blur: v } })} />
+            <Range label="Glass transparency" value={Math.round((1 - theme.glass.opacity) * 100)} min={0} max={70} step={5} unit="%" onChange={(v) => patchTheme({ glass: { opacity: 1 - v / 100 } })} />
             <div className="grid gap-1.5">
               <p className="text-sm font-medium">Shadows</p>
               <Segmented<Theme["elevation"]> label="Shadow style" value={theme.elevation} onChange={(v) => patchTheme({ elevation: v })}
@@ -131,7 +134,7 @@ export function ThemeDrawer({ className, showLabel }: { className?: string; show
   return (
     <>
       <Button variant="glass" size={showLabel ? "md" : "icon"} aria-label="Customize appearance" aria-haspopup="dialog" onClick={() => setOpen(true)} className={className}>
-        <span aria-hidden>🎨</span>{showLabel && "Customize"}
+        <Icon name="palette" size={20} />{showLabel && "Customize"}
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Customize appearance" side="right">
         <p className="mb-4 text-sm text-muted">Changes apply instantly across the whole app and are saved on this device. In production the restaurant's saved theme is the default.</p>
