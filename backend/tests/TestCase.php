@@ -21,6 +21,8 @@ abstract class TestCase extends BaseTestCase
             throw new RuntimeException("Refusing to run tests against non-test database [$name].");
         }
         $app['config']->set('database.connections.pgsql.database', $name);
+        // Rate limits must not persist in Redis between test runs.
+        $app['config']->set('cache.default', 'array');
 
         return $app;
     }
