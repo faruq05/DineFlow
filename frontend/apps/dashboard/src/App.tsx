@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { restaurant } from "@dineflow/mocks";
 import { defaultTheme, mergeTheme, useTheme, type ThemePatch } from "@dineflow/theme";
-import { Assistant, Icon, Sheet, cx, type IconName } from "@dineflow/ui";
+import { Assistant, Icon, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
 import { api, ApiError, session, toOrder, type ApiOrder, type ServiceRequest } from "./api";
 import { staffReply } from "./brain";
 import { Login } from "./Login";
@@ -90,7 +90,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
   useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [pathname]);
 
-  if (!me || !settings) return <p role="status" className="grid min-h-dvh place-items-center text-muted">{offline ? "Can’t reach the server. Retrying…" : "Opening your workspace…"}</p>;
+  if (!me || !settings) return <StateScreen busy icon="table" title="Opening your workspace">{offline ? "Can’t reach the server. Retrying…" : "One moment…"}</StateScreen>;
 
   const role = me.role;
   const nav = NAV.filter((n) => n.roles.includes(role));

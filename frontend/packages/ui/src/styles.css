@@ -47,7 +47,7 @@
   --df-secondary: #396755; --df-secondary-fg: #fff;
   --df-accent: #e89b2d; --df-accent-fg: #111; --df-success: #2d6a4f;
   --df-warning: #704500; --df-danger: #ba1a1a;
-  --df-font-sans: Inter, system-ui, sans-serif; --df-font-display: var(--df-font-sans);
+  --df-font-sans: 'Instrument Sans Variable', system-ui, sans-serif; --df-font-display: 'DM Sans Variable', system-ui, sans-serif;
   --df-font-size: 16px; --df-heading-weight: 650;
   --df-radius-sm: 6px; --df-radius: 12px; --df-radius-lg: 24px; --df-radius-button: 999px; --df-space: 1;
   --df-shadow: 0 1px 3px rgb(0 0 0 / .08); --df-shadow-lg: 0 8px 24px rgb(0 0 0 / .12);

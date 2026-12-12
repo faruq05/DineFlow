@@ -15,3 +15,4 @@ export { cx } from "./cx";
 export { Icon, type IconName } from "./Icon";
 export { Assistant } from "./Assistant";
 export type { AssistantBlock, AssistantAction, AssistantItem, AssistantReply, AssistantRespond, AssistantQuickStart } from "./assistantTypes";
+export { StateScreen } from "./StateScreen";
