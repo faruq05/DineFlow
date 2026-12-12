@@ -25,6 +25,8 @@ class StoreItemRequest extends TenantFormRequest
             'options.*.choices.*.id' => ['required', 'string', 'max:40'],
             'options.*.choices.*.label' => ['required', 'string', 'max:60'],
             'options.*.choices.*.price_minor' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'calories' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'prep_minutes' => ['nullable', 'integer', 'min:1', 'max:240'],
             'is_available' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
             'image' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

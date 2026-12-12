@@ -27,12 +27,17 @@ class SettingsController extends Controller
             'timezone' => ['sometimes', 'timezone'],
             'service_charge_bps' => ['sometimes', 'integer', 'min:0', 'max:5000'],
             'tax_bps' => ['sometimes', 'integer', 'min:0', 'max:5000'],
+            'duty_bps' => ['sometimes', 'integer', 'min:0', 'max:5000'],
+            'branch' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'address' => ['sometimes', 'nullable', 'string', 'max:160'],
+            'hours' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'tagline' => ['sometimes', 'nullable', 'string', 'max:120'],
             'theme' => ['sometimes', 'nullable', 'array', fn ($a, $v, $fail) => strlen(json_encode($v)) > 8000 ? $fail('Theme is too large.') : null],
         ]);
 
         $tenant = $this->context->get();
         $settings = $tenant->settings ?? [];
-        foreach (['service_charge_bps', 'tax_bps', 'theme'] as $key) {
+        foreach (['service_charge_bps', 'tax_bps', 'duty_bps', 'theme', ...Tenant::PROFILE] as $key) {
             if (array_key_exists($key, $data)) {
                 $settings[$key] = $data[$key];
             }
@@ -54,7 +59,9 @@ class SettingsController extends Controller
             'timezone' => $t->timezone,
             'service_charge_bps' => $t->serviceChargeBps(),
             'tax_bps' => $t->taxBps(),
+            'duty_bps' => $t->dutyBps(),
             'theme' => $t->theme(),
+            ...$t->profile(),
         ];
     }
 }

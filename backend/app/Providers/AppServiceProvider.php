@@ -17,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(FileStorageProvider::class, LocalFileStorage::class);
         // Only the mock exists; a real SMS adapter is NEEDS CREDENTIALS (Stage 4).
         $this->app->bind(SmsProvider::class, MockSmsProvider::class);
+        // Only the mock exists; a real gateway (SSLCommerz) is NEEDS CREDENTIALS.
+        $this->app->bind(\App\Modules\Billing\PaymentGateway::class, \App\Modules\Billing\MockPaymentGateway::class);
     }
 
     public function boot(): void

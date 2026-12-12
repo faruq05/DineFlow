@@ -21,6 +21,11 @@ class Order extends Model
         static::creating(fn (Order $o) => $o->public_id ??= (string) Str::ulid());
     }
 
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(OrderStatusLog::class)->orderBy('id');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class)->orderBy('id');

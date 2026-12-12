@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Modules\Menu\Models\MenuCategory;
 use App\Modules\Menu\Models\MenuItem;
+use App\Modules\Operations\Models\StockItem;
 use App\Modules\QRManagement\Models\DiningTable;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
@@ -46,6 +47,15 @@ class UrbanPlateSeeder extends Seeder
         ]],
     ];
 
+    // name => [calories, minutes to prepare]
+    private const FACTS = [
+        'Chicken Wings' => [480, 15], 'Vegetable Spring Rolls' => [260, 10], 'Chicken Biryani' => [720, 20],
+        'Beef Burger' => [690, 18], 'Margherita Pizza' => [640, 16], 'Grilled Fish' => [430, 22],
+        'Fresh Lime Soda' => [90, 4], 'Iced Tea' => [110, 4],
+    ];
+
+    private const STOCK = [['Basmati rice', 'kg', 18, 10], ['Chicken', 'kg', 6, 12], ['Beef patties', 'pcs', 34, 20], ['Mozzarella', 'kg', 2.5, 4]];
+
     public function run(): void
     {
         $tenant = Tenant::firstOrCreate(['slug' => 'the-urban-plate'], [
@@ -56,13 +66,18 @@ class UrbanPlateSeeder extends Seeder
         ]);
 
         // Demo rates; `+` keeps whatever the owner has already set.
-        $tenant->settings = ($tenant->settings ?? []) + ['service_charge_bps' => 500, 'tax_bps' => 500];
+        $tenant->settings = ($tenant->settings ?? []) + [
+            'service_charge_bps' => 500, 'tax_bps' => 500,
+            'branch' => 'Gulshan', 'address' => 'Road 11, Gulshan 2, Dhaka', 'hours' => '11:00 AM – 11:00 PM',
+            'tagline' => 'Cooked to order, served at your table.',
+        ];
         $tenant->save();
 
         app(TenantContext::class)->runAs($tenant, function () use ($tenant) {
             $this->seedStaff($tenant);
             $this->seedMenu();
             $this->seedTables();
+            $this->seedStock();
         });
     }
 
@@ -101,6 +116,8 @@ class UrbanPlateSeeder extends Seeder
                 if ($en === 'Beef Burger') {
                     $item->options ??= self::BURGER_OPTIONS;
                 }
+                $item->calories ??= self::FACTS[$en][0] ?? null;
+                $item->prep_minutes ??= self::FACTS[$en][1] ?? null;
                 $item->save();
             }
         }
@@ -109,7 +126,16 @@ class UrbanPlateSeeder extends Seeder
     private function seedTables(): void
     {
         for ($n = 1; $n <= 6; $n++) {
-            DiningTable::firstOrCreate(['name' => "T{$n}"], ['capacity' => 4]);
+            $table = DiningTable::firstOrCreate(['name' => "T{$n}"], ['capacity' => 4]);
+            $table->area ??= $n <= 4 ? 'Main hall' : 'Terrace';
+            $table->save();
+        }
+    }
+
+    private function seedStock(): void
+    {
+        foreach (self::STOCK as [$name, $unit, $quantity, $par]) {
+            StockItem::firstOrCreate(['name' => $name], ['unit' => $unit, 'quantity' => $quantity, 'par_level' => $par]);
         }
     }
 }

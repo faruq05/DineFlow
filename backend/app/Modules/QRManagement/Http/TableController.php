@@ -26,11 +26,24 @@ class TableController extends Controller
             'name' => ['required', 'string', 'max:40', Rule::unique('dining_tables', 'name')
                 ->where('tenant_id', app(TenantContext::class)->requireId())],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'area' => ['nullable', 'string', 'max:40'],
         ]);
 
         $table = DiningTable::create($data);
 
         return response()->json(['data' => $this->payload($table)], 201);
+    }
+
+    public function update(Request $request, int $table): JsonResponse
+    {
+        $table = DiningTable::query()->findOrFail($table);
+        $table->update($request->validate([
+            'capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
+            'area' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'is_active' => ['sometimes', 'boolean'],
+        ]));
+
+        return response()->json(['data' => $this->payload($table)]);
     }
 
     /** Issues or rotates the table's QR. The raw token is returned only in this response. */
@@ -67,6 +80,7 @@ class TableController extends Controller
             'id' => $t->id,
             'name' => $t->name,
             'capacity' => $t->capacity,
+            'area' => $t->area,
             'is_active' => $t->is_active,
             'has_active_qr' => $t->qr_token_hash !== null,
             'qr_issued_at' => $t->qr_issued_at?->toIso8601String(),

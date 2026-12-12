@@ -18,9 +18,13 @@ final class OrderPayload
             'payment_status' => $o->payment_status,
             'currency' => $o->currency,
             'placed_at' => $o->created_at->toIso8601String(),
+            'eta_minutes' => self::remaining($o),
+            'cancel_reason' => $o->cancel_reason,
+            'timeline' => $o->statusLogs->map(fn ($l) => ['status' => $l->to_status, 'at' => $l->created_at->toIso8601String()])->values(),
             'totals' => [
                 'subtotal' => (int) $o->subtotal_minor,
                 'service_charge' => (int) $o->service_charge_minor,
+                'duty' => (int) $o->duty_minor,
                 'tax' => (int) $o->tax_minor,
                 'total' => (int) $o->total_minor,
             ],
@@ -37,5 +41,15 @@ final class OrderPayload
         }
 
         return $data;
+    }
+
+    /** Minutes left, from the slowest dish's preparation time. Null when unknown or done. */
+    private static function remaining(Order $o): ?int
+    {
+        if ($o->eta_minutes === null || ! in_array($o->status, [OrderStatus::New, OrderStatus::Accepted, OrderStatus::Preparing], true)) {
+            return null;
+        }
+
+        return max(1, (int) $o->eta_minutes - (int) $o->created_at->diffInMinutes(now()));
     }
 }

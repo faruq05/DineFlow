@@ -1,0 +1,163 @@
+<?php
+
+// Reuses dinerSetup / verifyPhone / orderBody from OrderingTest.
+
+function placeOrder(array $s, string $key): array
+{
+    $res = test()->postJson("/api/v1/t/{$s['token']}/orders", orderBody($s, verifyPhone($s['token'])), ['Idempotency-Key' => $key])
+        ->assertCreated();
+
+    return ['id' => $res->json('order.id'), 'track' => $res->json('track_token'), 'total' => $res->json('order.totals.total')];
+}
+
+function staffHeaders(string $role, string $slug = 'urban-plate'): array
+{
+    $user = \App\Models\User::factory()->make();
+    $user->tenant_id = \App\Modules\Tenancy\Models\Tenant::where('slug', $slug)->value('id');
+    $user->role = $role;
+    $user->save();
+
+    return ['Authorization' => 'Bearer '.$user->createToken('t')->plainTextToken];
+}
+
+it('adds supplementary duty on the food subtotal and taxes it', function () {
+    $s = dinerSetup();
+    $this->patchJson('/api/v1/dashboard/settings', ['duty_bps' => 1000], $s['h'])->assertOk()->assertJsonPath('data.duty_bps', 1000);
+
+    $this->postJson("/api/v1/t/{$s['token']}/quote", ['lines' => [['item_id' => $s['burger'], 'qty' => 1, 'choices' => ['patty' => ['single']]]]])
+        ->assertOk()
+        ->assertJsonPath('totals.subtotal', 45000)
+        ->assertJsonPath('totals.service_charge', 2250)
+        ->assertJsonPath('totals.duty', 4500)
+        ->assertJsonPath('totals.tax', 2588)   // 5% of 51750
+        ->assertJsonPath('totals.total', 54338);
+});
+
+it('settles a table once, closes it and ignores a repeat', function () {
+    $s = dinerSetup();
+    $order = placeOrder($s, 'key-bill-0001');
+    $waiter = staffHeaders('waiter');
+
+    $bill = $this->getJson('/api/v1/dashboard/bills', $waiter)->assertOk()->assertJsonCount(1, 'data')->json('data.0');
+    expect($bill['totals']['due'])->toBe($order['total']);
+
+    $url = "/api/v1/dashboard/bills/{$bill['id']}/settle";
+    $this->postJson($url, ['method' => 'cash'], $waiter)->assertStatus(422); // no key
+    $first = $this->postJson($url, ['method' => 'cash'], $waiter + ['Idempotency-Key' => 'settle-000001'])
+        ->assertOk()->assertJsonPath('payment.amount', $order['total']);
+    $this->postJson($url, ['method' => 'cash'], $waiter + ['Idempotency-Key' => 'settle-000001'])
+        ->assertOk()->assertJsonPath('payment.id', $first->json('payment.id'));
+    $this->postJson($url, ['method' => 'cash'], $waiter + ['Idempotency-Key' => 'settle-000002'])->assertStatus(409);
+
+    $this->getJson('/api/v1/dashboard/bills', $waiter)->assertJsonCount(0, 'data');
+    $this->getJson('/api/v1/dashboard/reports/daily', $s['h'])->assertOk()
+        ->assertJsonPath('data.paid.cash', $order['total'])->assertJsonPath('data.orders', 1);
+});
+
+it('does not let the kitchen take money or a waiter see reports', function () {
+    $s = dinerSetup();
+    $kitchen = staffHeaders('kitchen');
+    $waiter = staffHeaders('waiter');
+
+    $this->getJson('/api/v1/dashboard/bills', $kitchen)->assertForbidden();
+    $this->getJson('/api/v1/dashboard/reports/daily', $waiter)->assertForbidden();
+    $this->postJson('/api/v1/dashboard/staff', ['name' => 'X', 'email' => 'x@example.test', 'password' => 'long-enough-1', 'role' => 'waiter'], $waiter)->assertForbidden();
+    $this->postJson('/api/v1/dashboard/staff', ['name' => 'X', 'email' => 'x@example.test', 'password' => 'long-enough-1', 'role' => 'owner'], $s['h'])->assertStatus(422);
+});
+
+it('marks an online payment paid only after server confirmation, then allows refund before cancel', function () {
+    $s = dinerSetup();
+    $order = placeOrder($s, 'key-bill-0002');
+    $base = "/api/v1/t/{$s['token']}/orders/{$order['id']}";
+    $headers = ['X-Track-Token' => $order['track'], 'Idempotency-Key' => 'pay-000000001'];
+
+    $this->postJson("$base/payments", [], ['Idempotency-Key' => 'pay-000000001'])->assertNotFound(); // no track token
+    $payment = $this->postJson("$base/payments", [], $headers)->assertCreated()
+        ->assertJsonPath('payment.status', 'Pending')->json('payment.id');
+    $this->getJson($base, $headers)->assertJsonPath('order.payment_status', 'Pending');
+
+    $this->postJson("$base/payments/$payment/confirm", ['outcome' => 'success'], $headers)->assertOk()
+        ->assertJsonPath('order.payment_status', 'Paid');
+    $this->postJson("$base/payments", [], ['X-Track-Token' => $order['track'], 'Idempotency-Key' => 'pay-000000002'])->assertStatus(409);
+
+    $status = "/api/v1/dashboard/orders/{$order['id']}/status";
+    $this->patchJson($status, ['status' => 'Cancelled'], $s['h'])->assertStatus(409);
+    $this->postJson("/api/v1/dashboard/payments/$payment/refund", ['reason' => 'Out of fish'], $s['h'])->assertOk()
+        ->assertJsonPath('payment.status', 'Refunded');
+    $this->patchJson($status, ['status' => 'Cancelled', 'reason' => 'Out of fish'], $s['h'])->assertOk()
+        ->assertJsonPath('data.payment_status', 'Refunded');
+});
+
+it('shares one cart per table and stops the same lines being ordered twice', function () {
+    $s = dinerSetup();
+    $url = "/api/v1/t/{$s['token']}/cart";
+    $a = ['X-Diner-Key' => str_repeat('a', 32)];
+    $b = ['X-Diner-Key' => str_repeat('b', 32)];
+
+    $this->postJson($url, ['item_id' => $s['tea'], 'qty' => 1, 'name' => 'Rafi'], $a)->assertCreated();
+    $this->postJson($url, ['item_id' => $s['tea'], 'qty' => 2, 'name' => 'Rafi'], $a)->assertCreated()->assertJsonCount(1, 'lines');
+    $seen = $this->getJson($url, $b)->assertOk()
+        ->assertJsonPath('lines.0.qty', 3)->assertJsonPath('lines.0.mine', false)->assertJsonPath('diners', 2)
+        ->assertJsonMissingPath('lines.0.diner_key');
+
+    $ids = [$seen->json('lines.0.id')];
+    $body = ['name' => 'Rafi', 'phone' => '01712345678', 'verification_token' => verifyPhone($s['token']),
+        'lines' => [['item_id' => $s['tea'], 'qty' => 3]], 'cart_line_ids' => $ids];
+    $orders = "/api/v1/t/{$s['token']}/orders";
+    $this->postJson($orders, $body, ['Idempotency-Key' => 'key-cart-0001'])->assertCreated();
+    $this->postJson($orders, $body, ['Idempotency-Key' => 'key-cart-0002'])->assertStatus(409);
+    $this->getJson($url, $b)->assertJsonCount(0, 'lines');
+});
+
+it('raises a table call once and lets staff clear it', function () {
+    $s = dinerSetup();
+    $url = "/api/v1/t/{$s['token']}/requests";
+    $this->postJson($url, ['type' => 'call_server'])->assertCreated();
+    $this->postJson($url, ['type' => 'call_server'])->assertCreated();
+
+    $id = $this->getJson('/api/v1/dashboard/requests', $s['h'])->assertJsonCount(1, 'data')->assertJsonPath('data.0.table', 'T1')->json('data.0.id');
+    $this->patchJson("/api/v1/dashboard/requests/$id", [], $s['h'])->assertNoContent();
+    $this->getJson('/api/v1/dashboard/requests', $s['h'])->assertJsonCount(0, 'data');
+});
+
+it('lets a waiter take an order for a table', function () {
+    $s = dinerSetup();
+    $table = $this->getJson('/api/v1/dashboard/tables', $s['h'])->json('data.0.id');
+    $this->postJson('/api/v1/dashboard/orders', ['table_id' => $table, 'lines' => [['item_id' => $s['tea'], 'qty' => 2]]],
+        staffHeaders('waiter') + ['Idempotency-Key' => 'key-staff-001'])
+        ->assertCreated()->assertJsonPath('data.status', 'New')->assertJsonPath('data.totals.subtotal', 6666);
+});
+
+it('cross-tenant: bills, payments, carts, calls, stock and expenses stay private', function () {
+    $a = dinerSetup('Alpha Grill');
+    $b = dinerSetup('Beta Kitchen');
+    $order = placeOrder($a, 'key-cross-001');
+    $this->postJson("/api/v1/t/{$a['token']}/requests", ['type' => 'bill'])->assertCreated();
+    $diner = ['X-Diner-Key' => str_repeat('c', 32)];
+    $line = $this->postJson("/api/v1/t/{$a['token']}/cart", ['item_id' => $a['tea'], 'qty' => 1], $diner)->json('lines.0.id');
+    $stock = $this->postJson('/api/v1/dashboard/stock', ['name' => 'Rice', 'unit' => 'kg', 'quantity' => 5, 'par_level' => 10], $a['h'])->assertCreated()->json('data.id');
+    $expense = $this->postJson('/api/v1/dashboard/expenses', ['description' => 'Fish', 'category' => 'Ingredients', 'amount_minor' => 5000, 'spent_on' => '2026-01-05'], $a['h'])->assertCreated()->json('data.id');
+    $session = $this->getJson('/api/v1/dashboard/bills', $a['h'])->json('data.0.id');
+    $request = $this->getJson('/api/v1/dashboard/requests', $a['h'])->json('data.0.id');
+    $table = $this->getJson('/api/v1/dashboard/tables', $a['h'])->json('data.0.id');
+
+    foreach (['bills', 'requests', 'stock', 'expenses', 'payments', 'activity'] as $path) {
+        $this->getJson("/api/v1/dashboard/$path", $b['h'])->assertOk()->assertJsonCount(0, 'data');
+    }
+    $this->postJson("/api/v1/dashboard/bills/$session/settle", ['method' => 'cash'], $b['h'] + ['Idempotency-Key' => 'settle-cross1'])->assertNotFound();
+    $this->patchJson("/api/v1/dashboard/requests/$request", [], $b['h'])->assertNotFound();
+    $this->patchJson("/api/v1/dashboard/stock/$stock", ['quantity' => 0], $b['h'])->assertNotFound();
+    $this->deleteJson("/api/v1/dashboard/expenses/$expense", [], $b['h'])->assertNotFound();
+    $this->patchJson("/api/v1/dashboard/tables/$table", ['area' => 'x'], $b['h'])->assertNotFound();
+    $this->postJson('/api/v1/dashboard/orders', ['table_id' => $table, 'lines' => [['item_id' => $b['tea'], 'qty' => 1]]], $b['h'] + ['Idempotency-Key' => 'key-cross-002'])->assertNotFound();
+    $this->patchJson("/api/v1/t/{$b['token']}/cart/$line", ['qty' => 0], $diner)->assertNotFound();
+    $this->postJson("/api/v1/t/{$b['token']}/orders/{$order['id']}/payments", [], ['X-Track-Token' => $order['track'], 'Idempotency-Key' => 'pay-cross-001'])->assertNotFound();
+
+    // The owner of the data still can.
+    $this->patchJson("/api/v1/dashboard/stock/$stock", ['quantity' => 8], $a['h'])->assertOk()->assertJsonPath('data.quantity', 8);
+    $this->patchJson("/api/v1/dashboard/requests/$request", [], $a['h'])->assertNoContent();
+    $this->patchJson("/api/v1/t/{$a['token']}/cart/$line", ['qty' => 0], $diner)->assertOk();
+    $this->deleteJson("/api/v1/dashboard/expenses/$expense", [], $a['h'])->assertNoContent();
+    $this->patchJson("/api/v1/dashboard/tables/$table", ['area' => 'Patio'], $a['h'])->assertOk()->assertJsonPath('data.area', 'Patio');
+    $this->postJson("/api/v1/dashboard/bills/$session/settle", ['method' => 'card'], $a['h'] + ['Idempotency-Key' => 'settle-cross2'])->assertOk();
+});

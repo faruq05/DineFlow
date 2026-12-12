@@ -112,6 +112,9 @@ class MenuController extends Controller
     {
         return [
             'id' => $i->id,
+            'public_id' => $i->public_id,
+            'calories' => $i->calories,
+            'prep_minutes' => $i->prep_minutes,
             'menu_category_id' => $i->menu_category_id,
             'name_en' => $i->name_en,
             'name_bn' => $i->name_bn,

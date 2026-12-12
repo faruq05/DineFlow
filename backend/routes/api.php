@@ -1,13 +1,17 @@
 <?php
 
+use App\Http\Middleware\ResolveTableFromToken;
 use App\Http\Middleware\SetTenantFromUser;
 use App\Modules\Auth\Http\AuthController;
+use App\Modules\Billing\Http\BillController;
 use App\Modules\Menu\Http\MenuController;
-use App\Http\Middleware\ResolveTableFromToken;
+use App\Modules\Operations\Http\OperationsController;
+use App\Modules\Operations\Http\ReportController;
 use App\Modules\Ordering\Http\DinerController;
 use App\Modules\Ordering\Http\StaffOrderController;
-use App\Modules\Tenancy\Http\SettingsController;
+use App\Modules\Ordering\Http\TableCartController;
 use App\Modules\QRManagement\Http\TableController;
+use App\Modules\Tenancy\Http\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -21,8 +25,14 @@ Route::prefix('v1')->group(function () {
         Route::post('quote', [DinerController::class, 'quote']);
         Route::post('otp', [DinerController::class, 'sendOtp'])->middleware('throttle:20,1,otp');
         Route::post('otp/verify', [DinerController::class, 'verifyOtp'])->middleware('throttle:30,1,otp-verify');
+        Route::get('cart', [TableCartController::class, 'index']);
+        Route::post('cart', [TableCartController::class, 'store']);
+        Route::patch('cart/{line}', [TableCartController::class, 'update']);
+        Route::post('requests', [DinerController::class, 'requestService'])->middleware('throttle:20,1,service');
         Route::post('orders', [DinerController::class, 'placeOrder']);
         Route::get('orders/{order}', [DinerController::class, 'track']);
+        Route::post('orders/{order}/payments', [DinerController::class, 'pay']);
+        Route::post('orders/{order}/payments/{payment}/confirm', [DinerController::class, 'confirmPayment']);
     });
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -31,18 +41,29 @@ Route::prefix('v1')->group(function () {
 
         // Dashboard: tenant comes from the authenticated user only.
         Route::middleware(SetTenantFromUser::class)->prefix('dashboard')->group(function () {
+            // Every staff role.
             Route::get('restaurant', [AuthController::class, 'restaurant']);
+            Route::get('settings', [SettingsController::class, 'show']);
+            Route::get('menu', [MenuController::class, 'index']);
+            Route::get('tables', [TableController::class, 'index']);
             Route::get('orders', [StaffOrderController::class, 'index']);
             Route::patch('orders/{order}/status', [StaffOrderController::class, 'updateStatus']);
-            Route::get('settings', [SettingsController::class, 'show']);
+            Route::get('requests', [OperationsController::class, 'requests']);
+            Route::patch('requests/{serviceRequest}', [OperationsController::class, 'completeRequest']);
+            Route::get('stock', [OperationsController::class, 'stock']);
+            Route::patch('stock/{stock}', [OperationsController::class, 'updateStock']);
 
-            Route::get('menu', [MenuController::class, 'index']);
-
-            Route::get('tables', [TableController::class, 'index']);
+            // Floor: ordering for a table and taking money.
+            Route::middleware('role:owner,waiter')->group(function () {
+                Route::post('orders', [StaffOrderController::class, 'store']);
+                Route::get('bills', [BillController::class, 'index']);
+                Route::post('bills/{session}/settle', [BillController::class, 'settle']);
+            });
 
             Route::middleware('role:owner')->group(function () {
                 Route::patch('settings', [SettingsController::class, 'update']);
                 Route::post('tables', [TableController::class, 'store']);
+                Route::patch('tables/{table}', [TableController::class, 'update']);
                 Route::post('tables/{table}/qr', [TableController::class, 'issueQr']);
                 Route::delete('tables/{table}/qr', [TableController::class, 'revokeQr']);
                 Route::post('menu/categories', [MenuController::class, 'storeCategory']);
@@ -51,6 +72,18 @@ Route::prefix('v1')->group(function () {
                 Route::post('menu/items', [MenuController::class, 'storeItem']);
                 Route::post('menu/items/{item}', [MenuController::class, 'updateItem']); // POST for multipart uploads
                 Route::delete('menu/items/{item}', [MenuController::class, 'destroyItem']);
+
+                Route::get('payments', [BillController::class, 'payments']);
+                Route::post('payments/{payment}/refund', [BillController::class, 'refund']);
+                Route::get('reports/daily', [ReportController::class, 'daily']);
+                Route::get('activity', [ReportController::class, 'activity']);
+                Route::get('staff', [OperationsController::class, 'staff']);
+                Route::post('staff', [OperationsController::class, 'addStaff'])->middleware('throttle:20,1,staff');
+                Route::get('expenses', [OperationsController::class, 'expenses']);
+                Route::post('expenses', [OperationsController::class, 'addExpense']);
+                Route::delete('expenses/{expense}', [OperationsController::class, 'deleteExpense']);
+                Route::post('stock', [OperationsController::class, 'addStock']);
+                Route::delete('stock/{stock}', [OperationsController::class, 'deleteStock']);
             });
         });
     });

@@ -11,7 +11,7 @@ class DiningTable extends Model
 
     protected $table = 'dining_tables';
 
-    protected $fillable = ['name', 'capacity', 'is_active'];
+    protected $fillable = ['name', 'capacity', 'is_active', 'area'];
 
     protected $hidden = ['qr_token_hash'];
 
