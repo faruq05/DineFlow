@@ -120,3 +120,18 @@ it('cross-tenant: tenant B cannot read, edit, delete or attach to tenant A menu'
     // A's data is intact.
     expect(MenuItem::withoutGlobalScopes()->find($itemA)->name_en)->toBe('A-item');
 });
+
+it('owner can update and delete their own menu records', function () {
+    $h = ownerAuth('Urban Plate');
+    $cat = $this->postJson('/api/v1/dashboard/menu/categories', ['name_en' => 'Mains'], $h)->json('data.id');
+    $item = $this->postJson('/api/v1/dashboard/menu/items', [
+        'menu_category_id' => $cat, 'name_en' => 'Old', 'price_minor' => 100,
+    ], $h)->json('data.id');
+
+    $this->patchJson("/api/v1/dashboard/menu/categories/$cat", ['name_en' => 'Starters'], $h)
+        ->assertOk()->assertJsonPath('data.name_en', 'Starters');
+    $this->postJson("/api/v1/dashboard/menu/items/$item", ['name_en' => 'New', 'price_minor' => 250], $h)
+        ->assertOk()->assertJsonPath('data.price_minor', 250)->assertJsonPath('data.name_en', 'New');
+    $this->deleteJson("/api/v1/dashboard/menu/items/$item", [], $h)->assertNoContent();
+    expect(MenuItem::withoutGlobalScopes()->find($item))->toBeNull();
+});

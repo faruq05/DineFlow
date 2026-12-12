@@ -17,6 +17,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        \App\Support\Config\ProviderGuard::assertNoMockInProduction(
+            $this->app->environment(),
+            config('dineflow.drivers'),
+        );
     }
 }

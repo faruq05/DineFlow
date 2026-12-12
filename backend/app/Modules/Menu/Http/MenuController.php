@@ -31,15 +31,17 @@ class MenuController extends Controller
         return response()->json(['data' => $this->categoryPayload($category)], 201);
     }
 
-    public function updateCategory(UpdateCategoryRequest $request, MenuCategory $category): JsonResponse
+    public function updateCategory(UpdateCategoryRequest $request, int $category): JsonResponse
     {
+        $category = MenuCategory::query()->findOrFail($category); // tenant-scoped; runs after tenant middleware
         $category->update($request->validated());
 
         return response()->json(['data' => $this->categoryPayload($category)]);
     }
 
-    public function destroyCategory(MenuCategory $category): JsonResponse
+    public function destroyCategory(int $category): JsonResponse
     {
+        $category = MenuCategory::query()->findOrFail($category);
         $category->delete();
 
         return response()->json(null, 204);
@@ -55,8 +57,9 @@ class MenuController extends Controller
         return response()->json(['data' => $this->itemPayload($item)], 201);
     }
 
-    public function updateItem(UpdateItemRequest $request, MenuItem $item, FileStorageProvider $storage): JsonResponse
+    public function updateItem(UpdateItemRequest $request, int $item, FileStorageProvider $storage): JsonResponse
     {
+        $item = MenuItem::query()->findOrFail($item);
         $item->fill($request->safe()->except('image'));
         if ($path = $this->maybeStoreImage($request, $storage)) {
             if ($item->image_path) {
@@ -69,8 +72,9 @@ class MenuController extends Controller
         return response()->json(['data' => $this->itemPayload($item)]);
     }
 
-    public function destroyItem(MenuItem $item, FileStorageProvider $storage): JsonResponse
+    public function destroyItem(int $item, FileStorageProvider $storage): JsonResponse
     {
+        $item = MenuItem::query()->findOrFail($item);
         if ($item->image_path) {
             $storage->delete($item->image_path);
         }
