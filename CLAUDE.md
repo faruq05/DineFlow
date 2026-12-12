@@ -25,7 +25,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - [ ] Prod guard: refuse mock drivers when `APP_ENV=production`
 - [ ] Menu CRUD (categories, items, images on local disk)
 - [ ] Tables + QR tokens (random, revocable)
-- [ ] `frontend/` pnpm workspace: `apps/customer`, `apps/dashboard`, `packages/ui`
+- [x] `frontend/` pnpm workspace: `apps/customer`, `apps/dashboard`, `packages/{theme,ui,mocks}` — UI shell on mock data, themeable (see `frontend/README.md`). Still to do: `api-client`, `i18n` (EN/BN), wire to real API
 - [ ] Seeder: The Urban Plate (BDT, Asia/Dhaka, 8 items, tables, 3 staff)
 - [ ] Playwright/CI later (not yet)
 
@@ -72,5 +72,6 @@ Vendor lives in named volume `backend_vendor` (not Windows vendor). Reset only w
 - No secrets in git or frontend bundles; no `env()` outside config.
 - Don't delete volumes, databases or project files without owner approval.
 - Don't run `pest --init` or `migrate:fresh` against `dineflow`.
+- Don't use raw colors in components (use theme tokens like `bg-primary`) or format money by hand (`formatMoney`).
 - Don't build deferred items (see §1) until MVP ships.
 - Don't paste big files or whole docs; grep and show only failing test output.
