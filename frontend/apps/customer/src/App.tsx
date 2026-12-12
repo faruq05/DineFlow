@@ -35,53 +35,6 @@ export function App() {
     toast(`${m.name} added`);
   }
 
-  /** Items with a required choice open the dish sheet; the rest go straight to the cart. */
-  function quickAdd(m: MenuItem) {
-    if (m.options?.some((o) => o.required)) setPicked(m);
-    else add({ item: m, qty: 1, choices: {}, note: "", unit: m.price });
-  }
-
-  function respond(prompt: string): AssistantBlock[] {
-    return toBlocks(replyTo(prompt, { menu, order: placed, cart: cart.map((l) => ({ name: l.item.name, qty: l.qty, unit: l.unit })) }));
-  }
-
-  function toBlocks(r: Reply): AssistantBlock[] {
-    switch (r.kind) {
-      case "picks":
-        return [{ type: "items", title: r.title, items: r.items.map((m) => ({
-          id: m.id, title: m.name, detail: m.description, meta: m.available ? formatMoney(m.price) : "Sold out",
-          art: <DishArt glyph={m.emoji} size="sm" />,
-          action: m.available ? { label: m.options?.some((o) => o.required) ? "Choose" : "Add", onSelect: () => quickAdd(m) } : undefined,
-        })) }];
-      case "cart":
-        return [{ type: "summary", title: "Your cart", rows: r.rows, total: ["Estimated total", r.total], note: "The restaurant confirms the final total.",
-          actions: [{ label: "Review and order", primary: true, onSelect: () => setCartOpen(true) }] }];
-      case "order":
-        return [{ type: "steps", title: `Order ${r.number}`, steps: r.steps, current: r.current }];
-      case "budget":
-        return [{ type: "form", title: "What's your budget per dish?", submit: "Show dishes", fields: [{ id: "max", label: "Amount in taka", placeholder: "400", numeric: true }],
-          toPrompt: (v) => `Dishes under ${v.max} taka` }];
-      case "waiter":
-        return [{ type: "summary", title: "Call a waiter", rows: [["Table", "T4"]], note: "Demo only: nothing is sent to staff yet.",
-          actions: [{ label: "Call waiter", primary: true, onSelect: () => [{ type: "text", text: "This is where the request would reach staff. For now, please wave to them." }] }] }];
-      case "help":
-        return [{ type: "options", title: r.lead, options: [
-          { label: "Recommend something", prompt: "Recommend something" },
-          { label: "Set a budget", prompt: "I have a budget" },
-          { label: "Vegetarian", prompt: "Show vegetarian dishes" },
-          { label: "Call a waiter", prompt: "Call a waiter" },
-        ] }];
-      case "text":
-        return [{ type: "text", text: r.text }];
-    }
-  }
-
-  const suggestions = [
-    ...(placed ? ["Where's my order?"] : []),
-    ...(count ? ["What's in my cart?"] : ["Recommend something"]),
-    "Under 400 taka", "Vegetarian", `Show ${cat.toLowerCase()}`, "Call a waiter",
-  ];
-
   return (
     <div className="mx-auto min-h-dvh max-w-3xl pb-32">
       <AppBackdrop />
@@ -111,9 +64,6 @@ export function App() {
             {tags.length > 0 && <Button size="sm" variant="ghost" onClick={() => setTags([])}>Clear</Button>}
           </div>
         </div>
-        {placed && (
-          <button onClick={() => setCartOpen(true)} className="cursor-pointer"><Badge tone="primary" className="df-pop px-3 py-1.5">Order {placed.number} · {placed.status}</Badge></button>
-        )}
       </header>
 
       {!query && tags.length === 0 && featured && (

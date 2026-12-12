@@ -4,8 +4,6 @@
 @import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/fraunces";
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans";
-@import "@fontsource-variable/fraunces";
 
 /* Map Tailwind utilities onto theme variables set by @dineflow/theme.
    Components never use raw colors, so swapping the theme restyles everything. */
@@ -100,7 +98,6 @@
 @utility df-float { animation: df-float 5s ease-in-out infinite; }
 
 @keyframes df-sheet { from { transform: translateY(24px); opacity: 0; } }
-@keyframes df-drawer { from { transform: translateX(24px); opacity: 0; } }
 @keyframes df-fade { from { opacity: 0; } }
 @keyframes df-pop { from { transform: scale(.94) translateY(6px); opacity: 0; } }
 @keyframes df-float { 50% { transform: translateY(-5px); } }
@@ -110,8 +107,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }
-}
-/* People who ask for less transparency get solid surfaces. */
-@media (prefers-reduced-transparency: reduce) {
-  .df-glass, .df-card-glass { background: var(--df-surface); backdrop-filter: none; }
 }
