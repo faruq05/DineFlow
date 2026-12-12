@@ -24,21 +24,23 @@ export function Sheet({ open, onClose, title, children, side = "bottom", footer 
       onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
       className={cx(
-        "m-0 bg-transparent p-0 text-fg backdrop:bg-black/45 max-h-none max-w-none",
+        "m-0 max-h-none max-w-none bg-transparent p-0 text-fg backdrop:bg-black/45",
         side === "bottom" ? "fixed inset-x-0 bottom-0 top-auto w-full sm:inset-0 sm:m-auto sm:h-fit sm:w-fit" : "fixed inset-y-0 right-0 left-auto h-full",
       )}
     >
-      <div className={cx(
-        "flex flex-col bg-surface shadow-pop df-sheet-in max-h-[90dvh]",
-        side === "bottom" ? "w-full rounded-t-lg sm:w-[28rem] sm:rounded-lg" : "h-full max-h-none w-[min(26rem,100vw)]",
-      )}>
-        <header className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-lg">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-full text-muted hover:bg-line/60 hover:text-fg cursor-pointer">✕</button>
-        </header>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <footer className="border-t border-line px-5 py-4">{footer}</footer>}
-      </div>
+      {open && (
+        <div className={cx(
+          "df-glass df-sheet-in flex flex-col",
+          side === "bottom" ? "max-h-[90dvh] w-full rounded-t-lg sm:w-[28rem] sm:rounded-lg" : "h-full max-h-none w-[min(26rem,100vw)] rounded-l-lg",
+        )}>
+          <header className="flex items-center justify-between border-b border-[var(--df-glass-line)] px-5 py-4">
+            <h2 className="text-lg">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-pointer">✕</button>
+          </header>
+          <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          {footer && <footer className="border-t border-[var(--df-glass-line)] px-5 py-4">{footer}</footer>}
+        </div>
+      )}
     </dialog>
   );
 }

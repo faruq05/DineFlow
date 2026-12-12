@@ -1,9 +1,9 @@
-import { Badge, Button, Card, Icon, cx, tintClass, useToast, type IconName, type Tint } from "@dineflow/ui";
+import { Badge, Button, Card, Icon, cx, useToast, type IconName } from "@dineflow/ui";
 import { formatMoney, transitions, type MockOrder, type OrderStatus } from "@dineflow/mocks";
 
 const columns: OrderStatus[] = ["New", "Accepted", "Preparing", "Ready", "Served"];
 const tone: Record<string, "primary" | "warning" | "success" | "neutral"> = { New: "primary", Accepted: "neutral", Preparing: "warning", Ready: "success", Served: "neutral" };
-const tint: Record<string, Tint> = { New: "primary", Accepted: "secondary", Preparing: "accent", Ready: "success", Served: "primary" };
+const tint: Record<string, string> = { New: "df-tint-primary", Accepted: "df-tint-secondary", Preparing: "df-tint-accent", Ready: "df-tint-success", Served: "df-tint-primary" };
 const verb: Partial<Record<OrderStatus, string>> = { New: "Accept", Accepted: "Prepare", Preparing: "Mark ready", Ready: "Mark served" };
 const total = (o: MockOrder) => o.items.reduce((n, i) => n + i.qty * i.price, 0);
 const minutes = (o: MockOrder) => Math.max(1, Math.round((Date.now() - o.placedAt) / 60000));
@@ -36,7 +36,7 @@ export function Kitchen({ orders, setOrders }: { orders: MockOrder[]; setOrders:
         {columns.map((col) => {
           const list = orders.filter((o) => o.status === col);
           return (
-            <div key={col} className={cx("rounded-lg border border-line p-2", tintClass[tint[col]!])}>
+            <div key={col} className={cx("rounded-lg border border-line p-2", tint[col])}>
               <h2 className="mb-2 flex items-center justify-between px-2 pt-1 text-sm">{col}<Badge tone={tone[col]} className="bg-surface">{list.length}</Badge></h2>
               <div className="grid content-start gap-2">
                 {list.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">Nothing here</p>}
@@ -67,8 +67,8 @@ export function Kitchen({ orders, setOrders }: { orders: MockOrder[]; setOrders:
 
 function Stat({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
-    <Card className="flex items-center gap-3 p-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Icon name={icon} /></span>
+    <Card glass className="flex items-center gap-3 p-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary/12 text-primary"><Icon name={icon} /></span>
       <div className="min-w-0">
         <dt className="truncate text-xs text-muted">{label}</dt>
         <dd className="truncate font-display text-xl font-bold tabular-nums">{value}</dd>

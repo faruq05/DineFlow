@@ -3,9 +3,13 @@
  * It only reads; changing an order goes through the same buttons and state machine as the board.
  */
 import { estimateTotals, formatMoney, type MockOrder } from "@dineflow/mocks";
-import type { AssistantBlock } from "@dineflow/ui";
+import type { AssistantBlock, AssistantReply } from "@dineflow/ui";
 
-export function staffReply(prompt: string, orders: MockOrder[], go: (path: string) => void): AssistantBlock[] {
+export function staffReply(prompt: string, orders: MockOrder[], go: (path: string) => void): AssistantReply {
+  return { blocks: blocks(prompt, orders, go) };
+}
+
+function blocks(prompt: string, orders: MockOrder[], go: (path: string) => void): AssistantBlock[] {
   const q = prompt.toLowerCase();
   const open = orders.filter((o) => o.status !== "Completed" && o.status !== "Cancelled");
   const value = (o: MockOrder) => o.items.reduce((n, i) => n + i.qty * i.price, 0);

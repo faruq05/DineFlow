@@ -23,7 +23,21 @@ export type AssistantBlock =
   | { type: "summary"; title: string; rows: [string, string][]; total?: [string, string]; note?: string; actions?: AssistantAction[] }
   | { type: "steps"; title: string; steps: string[]; current: number }
   | { type: "options"; title: string; options: { label: string; prompt: string }[] }
-  | { type: "form"; title: string; fields: { id: string; label: string; placeholder?: string; numeric?: boolean }[]; submit: string; toPrompt: (values: Record<string, string>) => string };
+  | { type: "form"; title: string; fields: { id: string; label: string; placeholder?: string; numeric?: boolean }[]; submit: string; toPrompt: (values: Record<string, string>) => string }
+  /** App-specific card (e.g. a product carousel). Rendered as-is, so it may use hooks and context. */
+  | { type: "custom"; node: ReactNode };
+
+export interface AssistantReply {
+  blocks: AssistantBlock[];
+  /** What the assistant understood, shown as chips under the user's request. */
+  understood?: string[];
+}
+
+export interface AssistantQuickStart {
+  icon: import("./Icon").IconName;
+  label: string;
+  prompt: string;
+}
 
 /** The only contract with the "brain". A real AI provider replaces the mock behind this. */
-export type AssistantRespond = (prompt: string) => AssistantBlock[] | Promise<AssistantBlock[]>;
+export type AssistantRespond = (prompt: string) => AssistantReply | Promise<AssistantReply>;
