@@ -37,7 +37,7 @@ export function Tabs({ items, value, onChange, label, className }: {
             onClick={() => onChange(t.id)}
             className={cx(
               "shrink-0 rounded-full px-4 h-9 text-sm font-medium transition cursor-pointer",
-              active ? "bg-fg text-bg" : "text-muted hover:text-fg hover:bg-line/50",
+              active ? "bg-primary text-primary-fg shadow-card" : "text-muted hover:text-fg hover:bg-line/60",
             )}
           >
             {t.label}

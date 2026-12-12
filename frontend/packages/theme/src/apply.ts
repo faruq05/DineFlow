@@ -8,6 +8,8 @@ const shadows: Record<Theme["elevation"], [string, string]> = {
   lifted: ["0 2px 6px rgb(40 20 10 / 0.10)", "0 16px 40px rgb(40 20 10 / 0.20)"],
 };
 
+const clamp = (v: number, min: number, max: number) => (Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : min);
+
 /** Merge a partial theme over a base. Safe for untrusted API JSON: unknown keys are dropped. */
 export function mergeTheme(base: Theme, patch: ThemePatch = {}): Theme {
   return {
@@ -19,6 +21,8 @@ export function mergeTheme(base: Theme, patch: ThemePatch = {}): Theme {
     radius: patch.radius ?? base.radius,
     density: patch.density ?? base.density,
     elevation: patch.elevation ?? base.elevation,
+    borderWidth: patch.borderWidth ?? base.borderWidth,
+    glass: { ...base.glass, ...patch.glass },
   };
 }
 
@@ -36,6 +40,8 @@ export function themeToCssVars(theme: Theme): Record<string, string> {
     "--df-border": c.border,
     "--df-primary": c.primary,
     "--df-primary-fg": c.primaryForeground ?? readableOn(c.primary),
+    "--df-secondary": c.secondary,
+    "--df-secondary-fg": c.secondaryForeground ?? readableOn(c.secondary),
     "--df-accent": c.accent,
     "--df-accent-fg": c.accentForeground ?? readableOn(c.accent),
     "--df-success": c.success,
@@ -51,6 +57,9 @@ export function themeToCssVars(theme: Theme): Record<string, string> {
     "--df-space": `${d}`,
     "--df-shadow": shadow,
     "--df-shadow-lg": shadowLg,
+    "--df-border-width": `${clamp(theme.borderWidth, 0, 3)}px`,
+    "--df-glass-blur": `${clamp(theme.glass.blur, 0, 40)}px`,
+    "--df-glass-opacity": `${Math.round(clamp(theme.glass.opacity, 0.3, 1) * 100)}%`,
   };
 }
 

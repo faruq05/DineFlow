@@ -10,11 +10,14 @@ export interface Theme {
     muted: string;
     border: string;
     primary: string;
+    /** Second brand color: gradients, highlights, assistant glow. */
+    secondary: string;
     accent: string;
     success: string;
     warning: string;
     danger: string;
     primaryForeground?: string;
+    secondaryForeground?: string;
     accentForeground?: string;
   };
   typography: {
@@ -31,9 +34,14 @@ export interface Theme {
   density: number;
   /** Elevation style. */
   elevation: "flat" | "soft" | "lifted";
+  /** Border thickness in px. */
+  borderWidth: number;
+  /** Glassmorphism: blur in px and surface opacity (0-1). */
+  glass: { blur: number; opacity: number };
 }
 
-export type ThemePatch = Partial<Omit<Theme, "colors" | "typography">> & {
+export type ThemePatch = Partial<Omit<Theme, "colors" | "typography" | "glass">> & {
+  glass?: Partial<Theme["glass"]>;
   colors?: Partial<Theme["colors"]>;
   typography?: Partial<Theme["typography"]>;
 };

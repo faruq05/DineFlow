@@ -77,8 +77,6 @@ it('dashboard returns only the caller restaurant (cross-tenant leak test)', func
 
     $this->getJson('/api/v1/dashboard/restaurant', ['Authorization' => 'Bearer '.$a['token']])
         ->assertOk()->assertJsonPath('restaurant.slug', 'alpha-grill');
-    // Test client reuses one app; reset the cached guard user so request B authenticates as B.
-    app('auth')->forgetGuards();
     $this->getJson('/api/v1/dashboard/restaurant', ['Authorization' => 'Bearer '.$b['token']])
         ->assertOk()->assertJsonPath('restaurant.slug', 'beta-kitchen');
 });

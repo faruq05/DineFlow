@@ -26,4 +26,16 @@ abstract class TestCase extends BaseTestCase
 
         return $app;
     }
+
+    /**
+     * Each HTTP request in production gets a fresh container. The test client reuses one,
+     * so reset the cached auth user and scoped instances (e.g. TenantContext) before every request.
+     */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $this->app['auth']->forgetGuards();
+        $this->app->forgetScopedInstances();
+
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
 }
