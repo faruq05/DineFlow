@@ -1,6 +1,7 @@
 export * from "./types";
-export * from "./presets";
-export * from "./fonts";
-export * from "./apply";
 export * from "./color";
+export * from "./palette";
+export * from "./fonts";
+export * from "./presets";
+export * from "./apply";
 export { ThemeProvider, useTheme } from "./react";

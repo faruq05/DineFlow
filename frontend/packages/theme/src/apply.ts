@@ -1,95 +1,99 @@
-import { readableOn } from "./color";
+import { kebab } from "./palette";
+import { contrastRatio, isHex } from "./color";
 import { defaultTheme } from "./presets";
-import type { Theme, ThemePatch } from "./types";
+import { generateRoles } from "./palette";
+import type { Roles, Theme, ThemePatch } from "./types";
 
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : lo));
 
-const shadows: Record<Theme["mode"], Record<Theme["elevation"], [string, string]>> = {
-  light: {
-    flat: ["none", "0 0 0 1px rgb(0 0 0 / 0.06)"],
-    soft: ["0 1px 2px rgb(16 24 40 / 0.06), 0 2px 8px rgb(16 24 40 / 0.06)", "0 12px 32px rgb(16 24 40 / 0.14)"],
-    lifted: ["0 4px 12px rgb(30 20 40 / 0.10)", "0 20px 48px rgb(30 20 40 / 0.22)"],
-  },
-  dark: {
-    flat: ["none", "0 0 0 1px rgb(255 255 255 / 0.08)"],
-    soft: ["0 2px 8px rgb(0 0 0 / 0.30)", "0 16px 40px rgb(0 0 0 / 0.45)"],
-    lifted: ["0 6px 16px rgb(0 0 0 / 0.40)", "0 24px 56px rgb(0 0 0 / 0.60)"],
-  },
+const RADII: Record<Theme["radius"], Record<"sm" | "base" | "md" | "lg" | "xl" | "full", string>> = {
+  pill: { sm: "6px", base: "12px", md: "16px", lg: "24px", xl: "32px", full: "9999px" },
+  soft: { sm: "4px", base: "8px", md: "12px", lg: "16px", xl: "20px", full: "14px" },
+  crisp: { sm: "2px", base: "4px", md: "6px", lg: "8px", xl: "10px", full: "6px" },
 };
 
-const NEUTRAL = {
-  light: { background: "#f9fafb", surface: "#ffffff", foreground: "#111827", muted: "#5f6675", border: "#e5e7eb" },
-  dark: { background: "#0e1116", surface: "#171b22", foreground: "#f3f4f6", muted: "#a0a8b5", border: "#272d38" },
-} as const;
+const SHADOWS: Record<Theme["elevation"], [string, string, string]> = {
+  flat: ["none", "none", "none"],
+  soft: ["0 1px 2px rgb(31 27 23 / 0.06)", "0 4px 12px rgb(31 27 23 / 0.08)", "0 12px 32px rgb(31 27 23 / 0.16)"],
+  lifted: ["0 2px 6px rgb(31 27 23 / 0.12)", "0 10px 24px rgb(31 27 23 / 0.16)", "0 24px 56px rgb(31 27 23 / 0.28)"],
+};
 
-/** Merge a partial theme over a base. Safe for untrusted API JSON: unknown keys are dropped. */
+/** Only keep valid hex values from untrusted JSON. */
+function cleanRoles(base: Roles, patch?: Partial<Roles>): Roles {
+  const out = { ...base };
+  if (!patch) return out;
+  for (const k of Object.keys(base) as Array<keyof Roles>) {
+    const v = patch[k];
+    if (typeof v === "string" && isHex(v)) out[k] = v.toUpperCase();
+  }
+  return out;
+}
+
+/** Merge a partial theme over a base. Safe for untrusted API JSON: unknown keys and invalid values are dropped. */
 export function mergeTheme(base: Theme, patch: ThemePatch = {}): Theme {
+  const seeds = { ...base.seeds };
+  for (const k of ["primary", "secondary", "tertiary", "neutral"] as const) {
+    const v = patch.seeds?.[k];
+    if (typeof v === "string" && isHex(v)) seeds[k] = v.toUpperCase();
+  }
+  const str = (v: unknown, fallback: string) => (typeof v === "string" && v.length > 0 && v.length < 300 ? v : fallback);
   return {
-    ...base,
-    ...(patch.id ? { id: patch.id } : {}),
-    ...(patch.name ? { name: patch.name } : {}),
+    id: str(patch.id, base.id).slice(0, 40),
+    name: str(patch.name, base.name).slice(0, 60),
     mode: patch.mode === "dark" || patch.mode === "light" ? patch.mode : base.mode,
-    colors: { ...base.colors, ...patch.colors },
-    typography: { ...base.typography, ...patch.typography },
-    radius: patch.radius ?? base.radius,
-    density: patch.density ?? base.density,
-    elevation: patch.elevation ?? base.elevation,
-    borderWidth: patch.borderWidth ?? base.borderWidth,
-    glass: { ...base.glass, ...patch.glass },
+    seeds,
+    palette: { light: cleanRoles(base.palette.light, patch.palette?.light), dark: cleanRoles(base.palette.dark, patch.palette?.dark) },
+    typography: {
+      display: str(patch.typography?.display, base.typography.display),
+      body: str(patch.typography?.body, base.typography.body),
+      mono: str(patch.typography?.mono, base.typography.mono),
+      baseSize: clamp(patch.typography?.baseSize ?? base.typography.baseSize, 14, 20),
+    },
+    radius: patch.radius === "pill" || patch.radius === "soft" || patch.radius === "crisp" ? patch.radius : base.radius,
+    density: clamp(patch.density ?? base.density, 0.85, 1.2),
+    elevation: patch.elevation === "flat" || patch.elevation === "soft" || patch.elevation === "lifted" ? patch.elevation : base.elevation,
+    glass: { blur: clamp(patch.glass?.blur ?? base.glass.blur, 0, 40), opacity: clamp(patch.glass?.opacity ?? base.glass.opacity, 0.3, 1) },
+    layout: {
+      menu: patch.layout?.menu === "compact" || patch.layout?.menu === "editorial" ? patch.layout.menu : base.layout.menu,
+      assistant: patch.layout?.assistant === "floating" || patch.layout?.assistant === "inline" ? patch.layout.assistant : base.layout.assistant,
+    },
+    branding: {
+      tagline: typeof patch.branding?.tagline === "string" ? patch.branding.tagline.slice(0, 80) : base.branding.tagline,
+      heroImage: typeof patch.branding?.heroImage === "string" && /^https?:\/\//.test(patch.branding.heroImage) ? patch.branding.heroImage.slice(0, 500) : base.branding.heroImage,
+    },
   };
 }
 
-/** Switch light/dark while keeping the brand colors (primary, secondary, accent). */
-export function setMode(theme: Theme, mode: Theme["mode"]): Theme {
-  if (theme.mode === mode) return theme;
-  const n = NEUTRAL[mode];
-  const status = mode === "dark"
-    ? { success: "#4ade80", warning: "#fbbf24", danger: "#f87171" }
-    : { success: "#15803d", warning: "#b45309", danger: "#dc2626" };
-  return { ...theme, mode, id: "custom", name: "Custom", colors: { ...theme.colors, ...n, ...status } };
+/** Change brand colors: regenerates both light and dark palettes from the new seeds. */
+export function withSeeds(theme: Theme, seeds: Partial<Theme["seeds"]>): Theme {
+  const next = { ...theme.seeds, ...seeds };
+  return { ...theme, id: "custom", name: "Custom", seeds: next, palette: { light: generateRoles(next, "light"), dark: generateRoles(next, "dark") } };
 }
 
-/** Theme → CSS custom properties. The only contract between themes and components. */
+/** Theme to CSS custom properties. The only contract between themes and components. */
 export function themeToCssVars(theme: Theme): Record<string, string> {
-  const c = theme.colors;
-  const r = clamp(theme.radius, 0, 32);
-  const d = clamp(theme.density, 0.7, 1.4);
+  const roles = theme.palette[theme.mode];
   const dark = theme.mode === "dark";
-  const [shadow, shadowLg] = shadows[dark ? "dark" : "light"][theme.elevation];
+  const vars: Record<string, string> = {};
+  for (const [k, v] of Object.entries(roles)) vars[`--c-${kebab(k)}`] = v;
+
+  const r = RADII[theme.radius];
+  const [s1, s2, s3] = SHADOWS[theme.elevation];
+  const d = clamp(theme.density, 0.85, 1.2);
   const alpha = Math.round(clamp(theme.glass.opacity, 0.3, 1) * 100);
-  return {
-    "--df-bg": c.background,
-    "--df-surface": c.surface,
-    "--df-fg": c.foreground,
-    "--df-muted": c.muted,
-    "--df-border": c.border,
-    "--df-primary": c.primary,
-    "--df-primary-fg": c.primaryForeground ?? readableOn(c.primary),
-    "--df-secondary": c.secondary,
-    "--df-secondary-fg": c.secondaryForeground ?? readableOn(c.secondary),
-    "--df-accent": c.accent,
-    "--df-accent-fg": c.accentForeground ?? readableOn(c.accent),
-    "--df-success": c.success,
-    "--df-warning": c.warning,
-    "--df-danger": c.danger,
-    "--df-font-sans": theme.typography.fontSans,
-    "--df-font-display": theme.typography.fontDisplay,
-    "--df-font-size": `${theme.typography.baseSize}px`,
-    "--df-heading-weight": String(theme.typography.headingWeight),
-    "--df-radius-sm": `${Math.round(r * 0.5)}px`,
-    "--df-radius": `${r}px`,
-    "--df-radius-lg": `${Math.round(r * 1.5)}px`,
-    "--df-space": `${d}`,
-    "--df-shadow": shadow,
-    "--df-shadow-lg": shadowLg,
-    "--df-glass-bg": `color-mix(in srgb, ${c.surface} ${alpha}%, transparent)`,
-    "--df-glass-border": dark ? "rgb(255 255 255 / 0.16)" : "rgb(255 255 255 / 0.75)",
-    "--df-glass-line": dark ? "rgb(255 255 255 / 0.10)" : `color-mix(in srgb, ${c.foreground} 8%, transparent)`,
-    "--df-glass-blur": `${Math.round(clamp(theme.glass.blur, 0, 40))}px`,
-    "--df-border-width": `${clamp(theme.borderWidth, 0, 3)}px`,
-    "--df-glass-shadow": dark ? "0 12px 40px rgb(0 0 0 / 0.45)" : "0 12px 40px rgb(60 40 120 / 0.16)",
-    "--df-scheme": dark ? "dark" : "light",
-  };
+  Object.assign(vars, {
+    "--r-sm": r.sm, "--r-base": r.base, "--r-md": r.md, "--r-lg": r.lg, "--r-xl": r.xl, "--r-full": r.full,
+    "--space": String(d),
+    "--shadow-sm": s1, "--shadow-md": s2, "--shadow-lg": s3,
+    "--font-display": theme.typography.display,
+    "--font-body": theme.typography.body,
+    "--font-mono": theme.typography.mono,
+    "--font-size": `${clamp(theme.typography.baseSize, 14, 20)}px`,
+    "--glass-bg": `color-mix(in srgb, ${roles.surfaceContainerLowest} ${alpha}%, transparent)`,
+    "--glass-blur": `${Math.round(clamp(theme.glass.blur, 0, 40))}px`,
+    "--glass-border": dark ? "rgb(255 255 255 / 0.14)" : "rgb(255 255 255 / 0.7)",
+  });
+  return vars;
 }
 
 export function applyTheme(theme: Theme, el: HTMLElement = document.documentElement): void {
@@ -98,8 +102,28 @@ export function applyTheme(theme: Theme, el: HTMLElement = document.documentElem
   el.dataset.theme = theme.id;
   el.dataset.mode = theme.mode;
   if (el === document.documentElement) {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.colors.background);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.palette[theme.mode].background);
   }
+}
+
+/** The accessibility pairs the design system guarantees (WCAG AA 4.5:1 for text). */
+export function contrastReport(theme: Theme): Array<{ label: string; ratio: number; ok: boolean }> {
+  const out: Array<{ label: string; ratio: number; ok: boolean }> = [];
+  for (const mode of ["light", "dark"] as const) {
+    const r = theme.palette[mode];
+    const pairs: Array<[string, string, string]> = [
+      ["Text on background", r.onBackground, r.background],
+      ["Text on cards", r.onSurface, r.surfaceContainerLowest],
+      ["Button text", r.onPrimary, r.primary],
+      ["Secondary button text", r.onSecondary, r.secondary],
+      ["Muted text", r.onSurfaceVariant, r.surfaceVariant],
+    ];
+    for (const [label, fg, bg] of pairs) {
+      const ratio = contrastRatio(fg, bg);
+      out.push({ label: `${label} (${mode})`, ratio, ok: ratio >= 4.5 });
+    }
+  }
+  return out;
 }
 
 export { defaultTheme };
