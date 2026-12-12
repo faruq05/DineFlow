@@ -21,7 +21,7 @@ export function Field({ label, hint, error, className, id, ...rest }: FieldProps
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? msgId : undefined}
         className={cx(
-          "h-10 rounded-md border bg-surface px-3 text-sm placeholder:text-muted transition",
+          "h-11 rounded-md border bg-surface px-3.5 text-sm placeholder:text-muted transition",
           error ? "border-danger" : "border-line hover:border-muted focus:border-primary",
         )}
       />
