@@ -13,25 +13,36 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Demo restaurant (fictional). Idempotent: safe to run twice.
+ * Demo restaurant (fictional). Idempotent: safe to run twice, and owner edits are kept.
  * Staff passwords are random and printed once; they are not stored in the repo.
  */
 class UrbanPlateSeeder extends Seeder
 {
+    // name, name_bn, price (poisha), emoji, tags, description
     private const MENU = [
         ['Starters', [
-            ['Chicken Wings', 'মুরগির উইংস', 22000],
-            ['Vegetable Spring Rolls', null, 15000],
+            ['Chicken Wings', 'মুরগির উইংস', 22000, '🍗', ['halal', 'spicy'], 'Six wings tossed in house chilli glaze.'],
+            ['Vegetable Spring Rolls', null, 15000, '🥟', ['vegetarian'], 'Crisp rolls with sweet chilli dip.'],
         ]],
         ['Mains', [
-            ['Chicken Biryani', 'মুরগির বিরিয়ানি', 28000],
-            ['Beef Burger', null, 45000],
-            ['Margherita Pizza', null, 39000],
-            ['Grilled Fish', null, 52000],
+            ['Chicken Biryani', 'মুরগির বিরিয়ানি', 28000, '🍛', ['halal'], 'Fragrant rice, tender chicken, raita.'],
+            ['Beef Burger', null, 45000, '🍔', ['halal'], 'Grilled patty, cheddar, house pickles.'],
+            ['Margherita Pizza', null, 39000, '🍕', ['vegetarian'], 'Tomato, mozzarella, basil.'],
+            ['Grilled Fish', null, 52000, '🐟', ['halal'], 'Catch of the day with lemon butter.'],
         ]],
         ['Drinks', [
-            ['Fresh Lime Soda', null, 9500],
-            ['Iced Tea', null, 12000],
+            ['Fresh Lime Soda', null, 9500, '🍋', ['vegetarian'], 'Sweet, salty or mixed.'],
+            ['Iced Tea', null, 12000, '🧋', ['vegetarian'], 'Slow brewed, over ice.'],
+        ]],
+    ];
+
+    private const BURGER_OPTIONS = [
+        ['id' => 'patty', 'label' => 'Patty', 'required' => true, 'choices' => [
+            ['id' => 'single', 'label' => 'Single', 'price_minor' => 0],
+            ['id' => 'double', 'label' => 'Double', 'price_minor' => 18000],
+        ]],
+        ['id' => 'extras', 'label' => 'Extras', 'required' => false, 'choices' => [
+            ['id' => 'egg', 'label' => 'Fried egg', 'price_minor' => 5000],
         ]],
     ];
 
@@ -43,6 +54,10 @@ class UrbanPlateSeeder extends Seeder
             'timezone' => 'Asia/Dhaka',
             'locale' => 'en',
         ]);
+
+        // Demo rates; `+` keeps whatever the owner has already set.
+        $tenant->settings = ($tenant->settings ?? []) + ['service_charge_bps' => 500, 'tax_bps' => 500];
+        $tenant->save();
 
         app(TenantContext::class)->runAs($tenant, function () use ($tenant) {
             $this->seedStaff($tenant);
@@ -70,19 +85,23 @@ class UrbanPlateSeeder extends Seeder
 
     private function seedMenu(): void
     {
-        if (MenuCategory::exists()) {
-            return;
-        }
         foreach (self::MENU as $i => [$category, $items]) {
-            $cat = MenuCategory::create(['name_en' => $category, 'sort_order' => $i + 1]);
-            foreach ($items as $j => [$en, $bn, $price]) {
-                MenuItem::create([
+            $cat = MenuCategory::firstOrCreate(['name_en' => $category], ['sort_order' => $i + 1]);
+            foreach ($items as $j => [$en, $bn, $price, $emoji, $tags, $description]) {
+                $item = MenuItem::firstOrCreate(['name_en' => $en], [
                     'menu_category_id' => $cat->id,
-                    'name_en' => $en,
                     'name_bn' => $bn,
-                    'price_minor' => $price, // BDT poisha
+                    'price_minor' => $price,
                     'sort_order' => $j + 1,
                 ]);
+                // Display fields are filled only when empty, so the owner's edits survive.
+                $item->emoji ??= $emoji;
+                $item->tags ??= $tags;
+                $item->description_en ??= $description;
+                if ($en === 'Beef Burger') {
+                    $item->options ??= self::BURGER_OPTIONS;
+                }
+                $item->save();
             }
         }
     }

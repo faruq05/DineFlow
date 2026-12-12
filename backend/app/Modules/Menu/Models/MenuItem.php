@@ -12,10 +12,17 @@ class MenuItem extends Model
 
     protected $fillable = [
         'menu_category_id', 'name_en', 'name_bn', 'description_en',
-        'price_minor', 'is_available', 'sort_order',
+        'price_minor', 'is_available', 'sort_order', 'tags', 'options', 'emoji',
     ];
 
-    protected $casts = ['is_available' => 'boolean', 'price_minor' => 'integer'];
+    protected $casts = [
+        'is_available' => 'boolean', 'price_minor' => 'integer', 'tags' => 'array', 'options' => 'array',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(fn (MenuItem $i) => $i->public_id ??= (string) \Illuminate\Support\Str::ulid());
+    }
 
     public function category(): BelongsTo
     {

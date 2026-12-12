@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\Sms\MockSmsProvider;
+use App\Support\Sms\SmsProvider;
 use App\Support\Storage\FileStorageProvider;
 use App\Support\Storage\LocalFileStorage;
 use App\Support\Tenancy\TenantContext;
@@ -13,6 +15,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(TenantContext::class);
         $this->app->bind(FileStorageProvider::class, LocalFileStorage::class);
+        // Only the mock exists; a real SMS adapter is NEEDS CREDENTIALS (Stage 4).
+        $this->app->bind(SmsProvider::class, MockSmsProvider::class);
     }
 
     public function boot(): void

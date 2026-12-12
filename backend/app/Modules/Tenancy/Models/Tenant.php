@@ -28,6 +28,23 @@ class Tenant extends Model
         return TenantFactory::new();
     }
 
+    // Restaurant settings are data (rule 19): no hardcoded tax or service charge.
+    public function serviceChargeBps(): int
+    {
+        return (int) ($this->settings['service_charge_bps'] ?? 0);
+    }
+
+    public function taxBps(): int
+    {
+        return (int) ($this->settings['tax_bps'] ?? 0);
+    }
+
+    /** @return array<string, mixed>|null Theme JSON used by the customer app. */
+    public function theme(): ?array
+    {
+        return $this->settings['theme'] ?? null;
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
