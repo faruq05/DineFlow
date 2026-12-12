@@ -7,8 +7,8 @@ Read this file at session start; open other docs only for the current task. Upda
 ## 1. Current plan (simplified MVP, ~8 wks)
 - Scope: one branch per restaurant, roles `owner|waiter|kitchen`, polling (no Reverb), minimal admin.
 - Deferred: AI, embeds, loyalty, CRM, WhatsApp, plans/metering, WP plugin, Postgres RLS, custom roles, multi-branch.
-- **S1 (wk 1–2)** scaffold ✅, Docker ✅, auth + signup ✅, menu + images ✅, tables + QR ✅, seed ✅, mock guard ✅, frontend shell ✅ (Omor, PR #2). Left: wire frontend to the API.
-- **S2 (wk 3–4)** public menu via QR, cart, pay-at-restaurant order, mock OTP, live order + kitchen (polling).
+- **S1 (wk 1–2)** scaffold ✅, Docker ✅, auth + signup ✅, menu + images ✅, tables + QR ✅, seed ✅, mock guard ✅, frontend shell ✅ (Omor, PR #2), wired to API ✅.
+- **S2 (wk 3–4)** ✅ QR menu, cart, mock OTP, pay-at-restaurant order, live board + tracking (polling), restaurant settings + theme.
 - **S3 (wk 5–6)** running bill, cash, close table, receipt, EN/BN, tax/service-charge settings.
 - **S4 (wk 7–8)** pilot 3 restaurants, real SMS, backups, VPS. Then SSLCommerz → subscriptions → AI.
 
@@ -24,16 +24,24 @@ Read this file at session start; open other docs only for the current task. Upda
 - Seeder `UrbanPlateSeeder` (idempotent): tenant BDT/Asia/Dhaka, 8 items, 6 tables T1–T6, 3 staff (owner/waiter/kitchen @urbanplate.test). Passwords written to `C:\Users\User\urbanplate-seed-output.txt` (local only, not in repo).
 - Tests: **27 passing on PostgreSQL** (`dineflow_test`): money, tenant isolation, auth (incl. cross-tenant dashboard), menu (incl. cross-tenant + waiter 403 + image), QR (token storage, rotate/revoke, cross-tenant), seeder + mock guard.
 
-## 3. Left (S1)
-- [ ] Wire frontend to the API: `api-client`, `i18n` (EN/BN), real data (shell done by Omor, PR #2)
-- [ ] Route-level CI check (none yet; Pint/Larastan later)
-- [ ] Then S2: public menu via QR token, cart, OTP mock, order, kitchen polling
+- **S2:** diner API `/api/v1/t/{token}/{menu,quote,otp,otp/verify,orders}` (tracking needs `X-Track-Token`); staff `dashboard/{orders,orders/{id}/status,settings}`. `OrderPlacer` locks the tenant row (numbers from #1001, idempotent). Money rules in `BillCalculator` (tax on subtotal + service charge). Dishes have `public_id`, `emoji`, `tags`, `options`.
+- Frontend: apps call `/api` through the Vite proxy; `/` without a token is a demo preview; dashboard needs staff sign-in.
+- Tests: **34 backend** (PostgreSQL), **30 frontend**.
+
+## 3. Left
+- [ ] Dashboard menu editor (dishes, photos, options, sold out): API exists, no screen yet
+- [ ] S3: cash payment, close table, receipt, EN/BN
+- [ ] CI check (none yet; Pint/Larastan later)
+- [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
 
 ## 4. Errors faced (open)
 - Host port 5432 is used by native Windows PostgreSQL (14, 19). Docker Postgres is on 5433. Don't stop those services without asking.
 - Host-side tools use `127.0.0.1` (`backend/.env`); containers get `postgres`/`redis`/`mailpit` from compose `environment:`.
 
 ## 5. Errors solved
+- Mock SMS → 500: bind-mounted `laravel.log` is root-owned, php-fpm is `www-data` → `LOG_CHANNEL=stderr` in compose.
+- Unnamed `throttle:x,y` routes share one counter per IP → give each a prefix (`throttle:20,1,otp`).
+- `python -` / a stuck Docker Desktop hung a command; use `docker desktop start`, never leave `python -` waiting on stdin.
 - No Composer → `~/bin/composer.phar` (sha256-verified) + wrapper. XAMPP PHP missing zip/pgsql/intl/sodium → `C:/Users/User/php-conf.d/dineflow.ini`.
 - Laravel 13 installer adds Boost `CLAUDE.md`/`AGENTS.md` → deleted; this file is canonical.
 - `pest --init` hangs on a prompt → don't run it.
@@ -84,12 +92,12 @@ Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner appr
 - Don't paste big files or whole docs; show only failing test output.
 
 ## Frontend (Omor, PR #2 — do not overwrite)
-`frontend/` pnpm workspace (Node 22+; pnpm 12 works). Data is mock until the API client exists.
+`frontend/` pnpm workspace (Node 22+; pnpm 12 works). Both apps use the real API; `packages/mocks` holds types, the demo menu and `formatMoney`.
 Design system (2026-12-12 redesign): all looks come from theme tokens in `packages/theme`; `AppearancePanel` edits them;
 glass `Assistant` in `packages/ui` takes a `respond` provider. Its replies are a **mock** (`apps/*/src/brain.ts`); real AI stays deferred.
 ```
 cd frontend && pnpm install --frozen-lockfile
-pnpm dev:customer    # http://localhost:5173  (/t/{token} resolves via API; menu shows mock data)
+pnpm dev:customer    # http://localhost:5173  (/t/{token} = real menu and ordering)
 pnpm dev:dashboard   # http://localhost:5174
 pnpm typecheck && pnpm test && pnpm build
 ```

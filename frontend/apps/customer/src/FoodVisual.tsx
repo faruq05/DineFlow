@@ -7,6 +7,7 @@ const order = ["Starters", "Mains", "Desserts", "Drinks"];
 /** Placeholder food visual: themed tinted tile with a large emoji. Real photos replace this later (menu images, P2). */
 export function FoodVisual({ item, className, size = "md" }: { item: MenuItem; className?: string; size?: "sm" | "md" | "lg" }) {
   const tint = TINTS[Math.max(0, order.indexOf(item.category)) % TINTS.length]!;
+  if (item.image) return <img src={item.image} alt="" className={cx("rounded-lg object-cover", className)} />;
   return (
     <div
       aria-hidden

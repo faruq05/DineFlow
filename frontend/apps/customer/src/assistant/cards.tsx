@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Badge, Button, Chip, Icon, Quantity, useToast, type IconName } from "@dineflow/ui";
-import { estimateTotals, formatMoney, menu, type MenuItem } from "@dineflow/mocks";
+import { estimateTotals, formatMoney, type MenuItem } from "@dineflow/mocks";
 import { FoodVisual } from "../FoodVisual";
 import { useCart } from "../cart";
+import { useMenu } from "../data";
 import type { Tag } from "./engine";
 
 /** Menu-specific assistant cards. They read prices and availability from the menu, never from the assistant. */
 
 export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: string[]; onOpenItem: (i: MenuItem) => void }) {
   const { add } = useCart();
+  const { menu } = useMenu();
   const toast = useToast();
   const [added, setAdded] = useState<Set<string>>(new Set());
   const items = ids.map((id) => menu.find((m) => m.id === id)).filter((m): m is MenuItem => !!m);

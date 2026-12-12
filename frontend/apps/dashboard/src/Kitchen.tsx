@@ -8,7 +8,7 @@ const verb: Partial<Record<OrderStatus, string>> = { New: "Accept", Accepted: "P
 const total = (o: MockOrder) => o.items.reduce((n, i) => n + i.qty * i.price, 0);
 const minutes = (o: MockOrder) => Math.max(1, Math.round((Date.now() - o.placedAt) / 60000));
 
-export function Kitchen({ orders, setOrders }: { orders: MockOrder[]; setOrders: (f: (o: MockOrder[]) => MockOrder[]) => void }) {
+export function Kitchen({ orders, onMove }: { orders: MockOrder[]; onMove: (o: MockOrder, to: OrderStatus) => Promise<void> }) {
   const toast = useToast();
   const open = orders.filter((o) => o.status !== "Completed" && o.status !== "Cancelled");
   const waiting = open.filter((o) => o.status !== "Served");
@@ -16,14 +16,13 @@ export function Kitchen({ orders, setOrders }: { orders: MockOrder[]; setOrders:
   function move(o: MockOrder, to: OrderStatus) {
     // Mirror of the backend state machine: illegal moves are rejected.
     if (!transitions[o.status].includes(to)) return toast(`Can't move ${o.status} to ${to}`);
-    setOrders((all) => all.map((x) => (x.id === o.id ? { ...x, status: to } : x)));
-    toast(`${o.number} → ${to}`);
+    onMove(o, to).then(() => toast(`${o.number} → ${to}`), (e: Error) => toast(e.message));
   }
 
   return (
     <section aria-labelledby="orders-h">
       <h1 id="orders-h" className="text-3xl">Live orders</h1>
-      <p className="mb-5 text-sm text-muted">Mock data. Order status and payment status are tracked separately.</p>
+      <p className="mb-5 text-sm text-muted">Updates every few seconds. Order status and payment status are tracked separately.</p>
 
       <dl className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon="orders" label="Open orders" value={String(open.length)} />

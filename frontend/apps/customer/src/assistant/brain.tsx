@@ -1,5 +1,5 @@
 import type { AssistantBlock, AssistantQuickStart, AssistantReply } from "@dineflow/ui";
-import { menu, orderFlow, type MenuItem } from "@dineflow/mocks";
+import { orderFlow, type MenuItem } from "@dineflow/mocks";
 import type { Placed } from "../CartSheet";
 import { ActionsCard, CartCard, FiltersCard, ItemsCard } from "./cards";
 import { respond, summarize, type Block, type Tag } from "./engine";
@@ -13,11 +13,11 @@ export const quickStarts: AssistantQuickStart[] = [
   { icon: "clock", label: "Order status", prompt: "where is my order" },
 ];
 
-interface Ctx { placed: Placed | null; onOpenItem: (i: MenuItem) => void; onOpenCart: () => void; onApplyFilters: (t: Tag[]) => void }
+interface Ctx { menu: MenuItem[]; placed: Placed | null; onOpenItem: (i: MenuItem) => void; onOpenCart: () => void; onApplyFilters: (t: Tag[]) => void }
 
 /** Adapts the menu engine's domain blocks to the shared assistant's block types. MOCK brain, see engine.ts. */
 export function menuReply(prompt: string, ctx: Ctx): AssistantReply {
-  const { parsed, blocks } = respond(prompt, menu);
+  const { parsed, blocks } = respond(prompt, ctx.menu);
   return { understood: summarize(parsed), blocks: blocks.map((b) => adapt(b, ctx)) };
 }
 

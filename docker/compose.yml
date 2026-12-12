@@ -16,6 +16,8 @@ services:
       REDIS_HOST: redis
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
+      # The bind-mounted log file is owned by root, which php-fpm (www-data) cannot append to.
+      LOG_CHANNEL: stderr
     volumes:
       - ../backend:/var/www/backend
       - backend_vendor:/var/www/backend/vendor
@@ -35,6 +37,8 @@ services:
       REDIS_HOST: redis
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
+      # The bind-mounted log file is owned by root, which php-fpm (www-data) cannot append to.
+      LOG_CHANNEL: stderr
     volumes:
       - ../backend:/var/www/backend
       - backend_vendor:/var/www/backend/vendor

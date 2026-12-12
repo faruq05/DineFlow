@@ -1,4 +1,4 @@
-import { categories, type MenuItem } from "@dineflow/mocks";
+import type { MenuItem } from "@dineflow/mocks";
 
 /**
  * MOCK ASSISTANT ENGINE. A deterministic keyword matcher standing in for the future
@@ -53,7 +53,7 @@ export function parse(input: string, menu: MenuItem[]): Parsed {
   const m = /(?:under|below|less than|within|max|upto|up to)\s*(?:bdt|tk|taka|৳)?\s*(\d{2,5})/.exec(s) ?? /(?:bdt|tk|৳)\s*(\d{2,5})/.exec(s);
   const maxPrice = m ? Number(m[1]) * 100 : undefined;
   const named = menu.find((i) => s.includes(i.name.toLowerCase()) || i.name.toLowerCase().split(" ").some((w) => w.length > 4 && s.includes(w)));
-  return { tags, maxPrice, category: category && (categories as readonly string[]).includes(category) ? category : undefined, query: named?.name };
+  return { tags, maxPrice, category: category && menu.some((i) => i.category === category) ? category : undefined, query: named?.name };
 }
 
 export function summarize(p: Parsed): string[] {

@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppBackdrop, Assistant, Badge, Button, Chip, Icon, ThemeDrawer, Tabs, useToast } from "@dineflow/ui";
-import { categories, formatMoney, menu, restaurant, type MenuItem } from "@dineflow/mocks";
+import { formatMoney, restaurant, type MenuItem, type OrderStatus } from "@dineflow/mocks";
+import { api } from "./api";
+import { useMenu } from "./data";
 import { menuReply, quickStarts } from "./assistant/brain";
 import type { Tag } from "./assistant/engine";
 import { CartSheet, type Placed } from "./CartSheet";
@@ -15,19 +17,38 @@ const ICONS: Record<string, string> = { Starters: "🥖", Mains: "🍔", Dessert
 export function App() {
   const toast = useToast();
   const cart = useCart();
-  const [cat, setCat] = useState<string>(categories[0]);
+  const { token, tableName, menu, categories } = useMenu();
+  const [cat, setCat] = useState<string>(categories[0] ?? "");
   const [query, setQuery] = useState("");
   const [tags, setTags] = useState<Tag[]>([]);
   const [picked, setPicked] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [placed, setPlaced] = useState<Placed | null>(null);
+  // The placed order survives a page refresh, so the diner can keep tracking it.
+  const [placed, setPlaced] = useState<Placed | null>(() => {
+    try { return token ? JSON.parse(localStorage.getItem(`dineflow.order.${token}`) ?? "null") : null; } catch { return null; }
+  });
+  useEffect(() => {
+    if (token && placed) localStorage.setItem(`dineflow.order.${token}`, JSON.stringify(placed));
+  }, [token, placed]);
+
+  const orderId = placed?.id, track = placed?.track, done = placed?.status === "Completed" || placed?.status === "Cancelled";
+  useEffect(() => {
+    if (!token || !orderId || !track || done) return;
+    const timer = setInterval(() => {
+      api<{ order: { status: OrderStatus } }>(`/t/${token}/orders/${orderId}`, { headers: { "X-Track-Token": track } })
+        .then((r) => setPlaced((p) => (p && p.status !== r.order.status ? { ...p, status: r.order.status } : p)))
+        .catch(() => {}); // a missed poll is retried on the next tick
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [token, orderId, track, done]);
 
   const visible = useMemo(() => menu.filter((m) =>
     (query ? true : m.category === cat) &&
     m.name.toLowerCase().includes(query.toLowerCase()) &&
-    tags.every((t) => m.tags.includes(t))), [cat, query, tags]);
+    tags.every((t) => m.tags.includes(t))), [menu, cat, query, tags]);
 
-  const featured = menu.find((m) => m.id === "i3" && m.available);
+  const featured = menu.find((m) => m.available && m.options?.length) ?? menu.find((m) => m.available);
+  const usedTags = TAGS.filter((t) => menu.some((m) => m.tags.includes(t)));
 
   function quickAdd(m: MenuItem) {
     if (m.options?.some((o) => o.required)) return setPicked(m); // required choices must be made first
@@ -42,7 +63,7 @@ export function App() {
         <div className="df-glass -mx-1 grid gap-3 rounded-[calc(var(--df-radius-lg)+4px)] px-4 py-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-muted">{restaurant.name} · {restaurant.branch} · Table T4</p>
+              <p className="text-xs font-medium text-muted">{[restaurant.name, restaurant.branch].filter(Boolean).join(" · ")} · Table {tableName}</p>
               <h1 className="mt-0.5 text-xl leading-tight sm:text-2xl">What would you like <span className="text-primary">today?</span></h1>
             </div>
             <div className="flex items-center gap-2">
@@ -56,9 +77,9 @@ export function App() {
               className="df-glass-inner h-11 w-full rounded-full pl-10 pr-4 text-sm placeholder:text-muted focus:border-primary" />
           </div>
           <Tabs label="Menu categories" value={cat} onChange={(c) => { setCat(c); setQuery(""); }}
-            items={categories.map((c) => ({ id: c, label: c, icon: ICONS[c] }))} />
+            items={categories.map((c) => ({ id: c, label: c, icon: ICONS[c] ?? "🍽️" }))} />
           <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label="Dietary filters">
-            {TAGS.map((t) => (
+            {usedTags.map((t) => (
               <Chip key={t} className="h-8 text-xs" pressed={tags.includes(t)} onClick={() => setTags((s) => (s.includes(t) ? s.filter((x) => x !== t) : [...s, t]))}>{t}</Chip>
             ))}
             {tags.length > 0 && <Button size="sm" variant="ghost" onClick={() => setTags([])}>Clear</Button>}
@@ -102,7 +123,7 @@ export function App() {
       <Assistant title="Plate assistant" note="Demo mode · you can always order from the menu"
         greeting={<>Hey there, <span className="text-primary">what are you craving?</span></>} quickStarts={quickStarts} placeholder="Try “spicy under 600”"
         storageKey="dineflow.customer.assistant"
-        respond={(p) => menuReply(p, { placed, onOpenItem: setPicked, onOpenCart: () => setCartOpen(true), onApplyFilters: (t) => { setTags(t); setQuery(""); } })} />
+        respond={(p) => menuReply(p, { menu, placed, onOpenItem: setPicked, onOpenCart: () => setCartOpen(true), onApplyFilters: (t) => { setTags(t); setQuery(""); } })} />
     </div>
   );
 }

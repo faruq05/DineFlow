@@ -10,13 +10,14 @@ Legend: ✅ done (on `dev`) · 🔄 in progress · ⬜ to do · 🧑 needs you (
 ## Status at a glance
 | Stage | Scope | Status |
 |---|---|---|
-| S1 (wk 1–2) | Scaffold, Docker, auth, menu + images, tables + QR, seed | ✅ backend done · frontend shell done · wiring to API 🔄 |
-| S2 (wk 3–4) | Public menu via QR, cart, order, mock OTP, live kitchen | ⬜ next |
+| S1 (wk 1–2) | Scaffold, Docker, auth, menu + images, tables + QR, seed | ✅ done (menu editor screen still to do) |
+| S2 (wk 3–4) | Public menu via QR, cart, order, mock OTP, live kitchen | ✅ done on `dev` |
 | S3 (wk 5–6) | Running bill, cash, close table, receipt, EN/BN, tax settings | ⬜ |
 | S4 (wk 7–8) | Pilot 3 restaurants, real SMS, backups, VPS | ⬜ 🧑 |
 | After | SSLCommerz → subscriptions → AI | ⬜ deferred |
 
-Tests: 27 backend tests passing on PostgreSQL · frontend 26 tests passing · both builds pass.
+Tests: 34 backend tests passing on PostgreSQL · frontend 30 tests passing · both builds pass.
+Checked by hand on localhost: QR link → order with OTP → accept → prepare → diner sees the status.
 
 ---
 
@@ -47,7 +48,7 @@ Tests: 27 backend tests passing on PostgreSQL · frontend 26 tests passing · bo
 - ✅ **Font pins** — fraunces 5.2.9 and inter 5.2.8, to pass the one-day release-age policy.
 - ⬜ **`packages/api-client`** — typed client, generated from the OpenAPI spec.
 - ⬜ **`packages/i18n`** — EN/BN strings, locale-aware money and dates.
-- ⬜ **Wire both apps to the real API** — replace mock data. Start with the menu and QR pages.
+- ✅ **Wire both apps to the real API** — diner menu, cart, OTP, order and tracking; staff sign-in, board, bills, tables, branding.
 - ⬜ **More frontend tests** — cart logic and checkout validation.
 
 ## 2. Tenancy, auth & setup (Phase 1)
@@ -56,7 +57,7 @@ Tests: 27 backend tests passing on PostgreSQL · frontend 26 tests passing · bo
 - ✅ **Dashboard route** — tenant comes only from the authenticated user.
 - ✅ **Owner-only writes** — `role:owner` middleware; waiters and kitchen can read.
 - ⬜ **Staff management** — owner creates waiter and kitchen accounts.
-- ⬜ **Restaurant settings API** — currency, timezone, locale, tax and service charge.
+- ✅ **Restaurant settings API** — name, currency, locale, timezone, service charge, tax and theme (owner only).
 - ⬜ **Public slug resolver** — for restaurant pages.
 - ⬜ **Platform admin (minimal)** — list tenants; Filament later.
 - ⬜ **Password reset** — via Mailpit locally.
@@ -67,30 +68,31 @@ Tests: 27 backend tests passing on PostgreSQL · frontend 26 tests passing · bo
 - ✅ **Table management API** — create tables; `dining_tables`.
 - ✅ **QR tokens** — 32 random bytes; only the SHA-256 is stored; raw token shown once; rotate and revoke.
 - ✅ **Public table lookup** — `GET /api/v1/t/{token}` returns table and restaurant name only.
-- ⬜ **Dashboard menu and table UI** — wired to the API.
+- ✅ **Dashboard table UI** — add tables, create QR links.
+- ⬜ **Dashboard menu editor** — add and edit dishes, photos, options and sold-out from the dashboard. Next.
 - ⬜ **Printable QR codes** — per table.
-- ⬜ **Public menu endpoint** — items by QR token, themed customer menu from real data.
+- ✅ **Public menu endpoint** — items by QR token; customer app shows the real menu and the restaurant's saved theme.
 - ⬜ **Sold-out toggle** — `is_available` in the UI.
 - ⬜ **Variants, modifiers, allergens** — deferred unless you confirm they're needed for MVP. 🧑
 
 ## 4. Cart, order & OTP (Phase 3 / S2)
-- ⬜ **Server-side cart and pricing** — totals computed only on the backend.
-- ⬜ **Mock OTP for guest checkout** — resend and cooldown.
-- ⬜ **Idempotent order submit** — `Idempotency-Key`; pay at restaurant.
-- ⬜ **Order and order_items snapshot** — names and prices at order time.
-- ⬜ **Table session** — one active per table, several orders each.
-- ⬜ **Order state machine** — New → Accepted → Preparing → Ready → Served → Completed | Cancelled, with logged transitions.
+- ✅ **Server-side cart and pricing** — totals computed only on the backend (`quote` and order submit).
+- ✅ **Mock OTP for guest checkout** — 6-digit code, 5 minutes, 5 tries, 60s resend. Code shown on screen in test mode.
+- ✅ **Idempotent order submit** — `Idempotency-Key`; pay at restaurant.
+- ✅ **Order and order_items snapshot** — names, prices and choices at order time.
+- ✅ **Table session** — one open session per table. It is closed in Stage 3.
+- ✅ **Order state machine** — New → Accepted → Preparing → Ready → Served → Completed | Cancelled, with logged transitions.
 
 ## 5. Restaurant operations (Phase 4 / S2–S3)
-- ⬜ **Live order board** — polling every few seconds.
-- ⬜ **Kitchen display** — polling; UI exists on mock data.
-- ⬜ **Accept, reject, cancel** orders.
-- ⬜ **Customer order tracking** — status on the diner's phone.
+- ✅ **Live order board** — polls every 4 seconds.
+- ✅ **Kitchen display** — same board, on live data.
+- ✅ **Accept, reject, cancel** — orders from the board.
+- ✅ **Customer order tracking** — status on the diner's phone, polls every 5 seconds.
 - ⬜ **Running bill** per table session.
 - ⬜ **Cash payment** — payment state kept separate from order state.
 - ⬜ **Close table** — ends the session.
 - ⬜ **Receipt and kitchen ticket**.
-- ⬜ **Tax and service-charge settings** — `BillCalculator` service, unit-tested.
+- ✅ **Tax and service-charge settings** — `BillCalculator`, set per restaurant on the Branding page.
 - ⬜ **EN/BN translations** — in both apps.
 - ⬜ **M1 gate** — Playwright E2E: scan → order → kitchen → bill → close.
 

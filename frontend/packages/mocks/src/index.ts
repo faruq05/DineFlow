@@ -26,6 +26,7 @@ export interface MenuItem {
   price: number;
   tags: Array<"vegetarian" | "spicy" | "halal" | "gluten-free">;
   emoji: string;
+  image?: string;
   available: boolean;
   options?: { id: string; label: string; required: boolean; choices: { id: string; label: string; price: number }[] }[];
 }
