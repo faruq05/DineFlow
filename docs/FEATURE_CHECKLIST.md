@@ -1,102 +1,92 @@
-# DineFlow — Feature Checklist (install → finalisation)
+# DineFlow — Feature Checklist
 
-Snapshot: 2026-12-12. `[x]` = done, `[ ]` = left. An item is ticked only if code or docs show it.
+Updated 2026-12-12. Read top to bottom: stages run in build order. Each stage ends in a demo you can check.
 
-**Where things live (not all merged yet):**
-- `main` — scaffold, Docker, tenancy core, auth/signup, frontend UI shell (PR #2, #3 merged).
-- `claude/stage1-scaffold` — **ahead of `main`**: menu CRUD + images, tables + QR tokens, seeder, production mock guard (no open PR yet).
-- PR #4 `claude/ui-design-system` (open) — includes the stage1 work above plus design system v2, theme customization panel, draggable assistant UI (frontend only, mock data).
+**Legend**
+- ✅ Done and merged to `main`
+- 🔀 Done, but only on a branch or open PR (not in `main` yet)
+- ⬜ Not started
+- 👉 **You are here**
 
-Legend: ✅ merged to `main` · 🔀 on a branch/PR only · ⬜ not started
+**Where things are right now**
+- `main`: scaffold, Docker, tenancy core, login and signup, frontend UI shell, this checklist (PR #5).
+- `claude/stage1-scaffold`: menu, images, tables, QR tokens, seeder, production guard. No PR yet.
+- PR #4 (`claude/ui-design-system`): includes the stage1 work plus design system v2 and assistant UI.
 
 ---
 
-## 0. Installation & foundation (P0)
-- [x] ✅ Monorepo layout (`backend/`, `frontend/`, `docker/`, `docs/`)
-- [x] ✅ Docker Compose: app (php-fpm), queue, nginx, Postgres 17, Redis 7, Mailpit
-- [x] ✅ Laravel 13 API-only + Sanctum + Pest 4; tests run on PostgreSQL `dineflow_test` (dev DB protected)
-- [x] ✅ `TenantContext`, `BelongsToTenant` (fails closed), `SetTenantFromUser` middleware
-- [x] ✅ `Money` value object (minor units)
-- [x] ✅ Tenant isolation test harness (cross-tenant leak tests)
-- [x] ✅ Docs: CLAUDE.md, RULES, ROADMAP, DEVELOPMENT_PLAN, FUNCTIONAL_FLOWS, DECISIONS
-- [x] 🔀 Seeder: The Urban Plate (BDT, Asia/Dhaka, 8 items, 6 tables, 3 staff)
-- [x] 🔀 Production guard: refuse mock drivers when `APP_ENV=production`
-- [x] 🔀 `FileStorageProvider` interface + local adapter
-- [ ] ⬜ `.env.example` config validation at boot (beyond the mock guard)
-- [ ] ⬜ CI pipeline (lint, types, tests block merges)
-- [ ] ⬜ Pint / Larastan; ESLint strict
-- [ ] ⬜ Pest arch tests (tenant trait present, no vendor SDK outside adapters, no `env()` outside config)
-- [ ] ⬜ `Idempotency` support class
-- [ ] ⬜ `Audit` support class / audit log
-- [ ] ⬜ `ARCHITECTURE.md`, `DATABASE.md`, `API.md` skeletons; OpenAPI spec
-- [ ] ⬜ Playwright E2E setup
+## Stage 0 — Foundation ✅ (done)
+Set up the project so everything else can run.
+- ✅ Repo layout: `backend/` (Laravel API), `frontend/` (React apps and shared packages), `docker/`, `docs/`
+- ✅ Docker dev environment: app, queue worker, nginx, PostgreSQL 17, Redis, Mailpit (fake email inbox)
+- ✅ Tests run on a separate PostgreSQL database, so they never touch dev data
+- ✅ Multi-tenant core: each restaurant's data is tied to its tenant, and a fail-closed guard blocks access without one
+- ✅ `Money` class: stores amounts as whole minor units (e.g. paisa), never floats
+- ✅ Cross-tenant leak tests: one restaurant cannot read another's data
+- ✅ Project docs: CLAUDE.md, RULES, ROADMAP, DEVELOPMENT_PLAN, FUNCTIONAL_FLOWS, DECISIONS
 
-## 1. Frontend foundation
-- [x] ✅ pnpm workspace: `apps/customer`, `apps/dashboard`, `packages/{theme,ui,mocks}`
-- [x] ✅ Themeable UI shell on mock data (customer menu/cart, dashboard bills/kitchen/branding) — PR #2
-- [x] 🔀 Design system v2, theme customization panel, fonts, presets — PR #4
-- [x] 🔀 Draggable glass assistant UI + staff assistant (mock engine only) — PR #4
-- [ ] ⬜ `packages/api-client` (typed client from OpenAPI)
-- [ ] ⬜ `packages/i18n` (EN/BN) and locale-aware money/date
-- [ ] ⬜ Wire customer + dashboard apps to the real API (replace mocks)
-- [ ] ⬜ Frontend tests beyond theme/UI units (cart, checkout validation)
-- [ ] ⬜ Merge PR #4; open PR for `claude/stage1-scaffold` backend work
+## Stage 1 — Accounts, menu and tables (weeks 1–2) 👉 you are here
+Goal: a restaurant can sign up, build its menu, and get table QR codes.
+- ✅ Restaurant signup (creates the restaurant and its owner), login, logout, "who am I"
+- ✅ Owner-only permission for changes; dashboard routes scoped to the user's restaurant
+- ✅ Frontend UI shell (customer and dashboard) on mock data, themeable (PR #2)
+- 🔀 Menu categories and items: create, edit, delete, prices in minor units
+- 🔀 Menu item image upload (jpg, png, webp, max 2 MB)
+- 🔀 Tables and QR tokens: random 32-byte token, stored hashed, can be rotated or revoked
+- 🔀 Public table lookup from a QR token (returns table and restaurant name only)
+- 🔀 Seeder: The Urban Plate demo restaurant (BDT, Dhaka time, 8 items, 6 tables, 3 staff)
+- 🔀 Production guard: the app refuses to start with mock services in production
+- ⬜ Wire the frontend apps to the real API (replace mock data) — needs `api-client`
+- ⬜ Language support (English and Bangla) — needs `i18n`
+- ⬜ Small CI check on routes and formatting
+- ⬜ Dashboard screens for menu and tables (create, edit, print QR codes)
+- ⬜ Platform super-admin view (list restaurants)
 
-## 2. Tenancy, auth & setup (P1)
-- [x] ✅ Auth: restaurant signup (tenant + owner), login, logout, `me` (Sanctum, throttled)
-- [x] ✅ Tenant-scoped dashboard route; cross-tenant auth test
-- [x] 🔀 `role:owner` gate for writes (`EnsureRole`)
-- [ ] ⬜ Staff management (invite/create waiter + kitchen users)
-- [ ] ⬜ Restaurant settings screen/API (currency, timezone, locale, tax, service charge)
-- [ ] ⬜ Tenant/slug resolver for public pages
-- [ ] ⬜ Platform super-admin (list tenants) — minimal admin
-- [ ] ⬜ Password reset / email via Mailpit
+**Stage 1 is done when:** a new owner signs up, adds menu items with images, creates tables, and prints a QR code that opens the restaurant's menu.
 
-## 3. Menu & tables (P2)
-- [x] 🔀 Categories + items CRUD (price in minor units), tenant-isolated, tested
-- [x] 🔀 Image upload (jpg/png/webp ≤2MB) on local disk
-- [x] 🔀 Tables (`dining_tables`) + QR tokens (32-byte random, SHA-256 stored, rotate, revoke)
-- [x] 🔀 Public `GET /api/v1/t/{token}` resolves table + restaurant name
-- [ ] ⬜ Dashboard UI for menu CRUD wired to API
-- [ ] ⬜ Table management UI + printable QR codes
-- [ ] ⬜ Public menu endpoint (items/categories by QR token) + themed customer menu from real data
-- [ ] ⬜ Item availability / sold-out toggle
-- [ ] ⬜ Variants, modifiers, allergens (deferred/optional for MVP — confirm)
+## Stage 2 — Customer ordering via QR (weeks 3–4)
+Goal: a diner scans a table QR and places an order that the kitchen sees live.
+- ⬜ Public menu from the QR token, showing the restaurant's theme
+- ⬜ Cart on the server (the app calculates totals, never the phone)
+- ⬜ Guest checkout with a mock OTP code (resend cooldown included)
+- ⬜ Pay-at-restaurant order, safe to submit twice (idempotency key)
+- ⬜ Order records that snapshot names and prices at order time
+- ⬜ Table session: one open session per table, several orders allowed
+- ⬜ Order status flow: New → Accepted → Preparing → Ready → Served → Completed (or Cancelled)
+- ⬜ Live order board for staff (polling)
+- ⬜ Kitchen screen (polling), built on the existing mock UI
 
-## 4. Cart, order & OTP (S2 / P3)
-- [ ] ⬜ Server-side cart + price calculation (no frontend totals)
-- [ ] ⬜ Mock OTP (guest checkout) with resend/cooldown
-- [ ] ⬜ Idempotent order submit (`Idempotency-Key`), pay-at-restaurant
-- [ ] ⬜ Order + order_items snapshot (name/price at order time)
-- [ ] ⬜ Table session (one active per table, multiple orders)
-- [ ] ⬜ Order state machine (New→Accepted→Preparing→Ready→Served→Completed|Cancelled) with logged transitions
+**Stage 2 is done when:** a diner orders from a phone, and the order appears on the kitchen screen and updates as staff change its status.
 
-## 5. Restaurant operations (S2–S3 / P4)
-- [ ] ⬜ Live order dashboard (polling)
-- [ ] ⬜ Kitchen display (polling) — UI exists on mock data only
-- [ ] ⬜ Accept/reject/cancel orders
-- [ ] ⬜ Customer on-screen order tracking
-- [ ] ⬜ Running bill per table session
-- [ ] ⬜ Cash payment recording (payment state separate from order state)
-- [ ] ⬜ Close table / session
-- [ ] ⬜ Receipt + kitchen ticket
-- [ ] ⬜ Tax / service-charge settings and bill calculator (`BillCalculator`, unit-tested)
-- [ ] ⬜ EN/BN translations in apps
-- [ ] ⬜ **M1 gate:** Playwright E2E scan → order → kitchen → bill → close
+## Stage 3 — Bill and table close (weeks 5–6)
+Goal: staff can see the running bill, record cash, close the table, and print a receipt.
+- ⬜ Running bill per table, with tax and service charge from restaurant settings
+- ⬜ Tax and service-charge settings (no hardcoded values)
+- ⬜ Cash payment recording (payment status kept separate from order status)
+- ⬜ Close table once paid
+- ⬜ Receipt and kitchen ticket printing
+- ⬜ Customer order tracking screen
+- ⬜ Bangla translations across the apps
 
-## 6. Pilot & production readiness (S4 / P10)
-- [ ] ⬜ Real SMS provider (`NEEDS CREDENTIALS`)
-- [ ] ⬜ Backups + restore drill
-- [ ] ⬜ VPS, HTTPS, DNS, production config
-- [ ] ⬜ Rate limits and audit-log review
-- [ ] ⬜ Load + security tests
-- [ ] ⬜ Legal docs, data export/deletion
-- [ ] ⬜ Pilot with 3 restaurants
+**Stage 3 is done when:** a table can be ordered, billed, paid in cash, and closed, with a receipt, and an end-to-end browser test passes this whole path.
 
-## 7. After MVP (deferred — do not build before M1)
-- [ ] ⬜ Online payments: gateway interface, mock gateway, webhooks, SSLCommerz sandbox/live (`NEEDS CREDENTIALS`), refunds
-- [ ] ⬜ Subscriptions / plans / usage metering
-- [ ] ⬜ AI assistant backend (provider interface, tenant-scoped tools, shared cart)
-- [ ] ⬜ Embeds / iframe widget / hosted page / WordPress plugin
-- [ ] ⬜ Growth: CRM, loyalty, coupons, feedback, WhatsApp, email automation
-- [ ] ⬜ Multi-branch, custom roles/permissions, Postgres RLS, Reverb realtime
+## Stage 4 — Pilot and launch (weeks 7–8)
+Goal: run three real restaurants safely on a server.
+- ⬜ Real SMS provider for OTP (needs credentials)
+- ⬜ Backups, with a tested restore
+- ⬜ Server with HTTPS and a domain
+- ⬜ Rate limits and audit log review
+- ⬜ Security and load tests
+- ⬜ Legal pages, data export and deletion
+- ⬜ Pilot with three restaurants
+
+**Stage 4 is done when:** the three pilot restaurants take live orders on the production server.
+
+## Later stages (not started, after the MVP)
+These wait until the MVP ships. Do not start them early.
+1. ⬜ Online payments (SSLCommerz sandbox first, then live, needs credentials)
+2. ⬜ Subscriptions and plan limits
+3. ⬜ AI assistant that shares the customer's cart
+4. ⬜ Embeddable widget, hosted menu page, WordPress plugin
+5. ⬜ Growth tools: customer records, loyalty, coupons, reviews, WhatsApp, email campaigns
+6. ⬜ Multiple branches, custom staff roles, database row-level security, live updates via Reverb
