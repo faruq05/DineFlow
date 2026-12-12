@@ -174,7 +174,7 @@ function Staff() {
           <Field label="Name" required maxLength={120} autoComplete="off" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           <Field label="Email" type="email" required autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
           <Field label="Password" type="password" required minLength={10} autoComplete="new-password" hint="At least 10 characters. Hand it to them in person." value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-          <Select label="Role" value={f.role} onChange={(role) => setF({ ...f, role })} options={[{ value: "waiter", label: "Waiter: floor, orders, cashier" }, { value: "kitchen", label: "Kitchen: tickets and stock" }]} />
+          <Select label="Role" value={f.role} onChange={(role) => setF({ ...f, role })} options={[{ value: "waiter", label: "Waiter: floor, orders, cashier" }, { value: "kitchen", label: "Kitchen: tickets and orders" }]} />
           <Button type="submit" loading={busy}>Create account</Button>
         </form>
       </Card>

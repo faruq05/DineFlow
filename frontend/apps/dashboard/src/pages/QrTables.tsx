@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import qrcode from "qrcode-generator";
 import { restaurant } from "@dineflow/mocks";
-import { Badge, Button, Card, Field, Icon } from "@dineflow/ui";
+import { Badge, Button, Card, Field, Icon, Sheet, Switch } from "@dineflow/ui";
 import { api, type Table } from "../api";
 import { Empty, PageHeader, tableNo, useAction, useLoad } from "../kit";
 
@@ -18,6 +18,7 @@ export function QrTables({ owner }: { owner: boolean }) {
   // A link is only returned when it is made, so it lives in this screen until you leave it.
   const [links, setLinks] = useState<Record<number, string>>({});
   const [printing, setPrinting] = useState<number | null>(null);
+  const [editing, setEditing] = useState<Table | null>(null);
   const [form, setForm] = useState({ name: "", area: "", seats: "4" });
   const { run, busy } = useAction();
   const sorted = [...(tables ?? [])].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -41,6 +42,14 @@ export function QrTables({ owner }: { owner: boolean }) {
     e.preventDefault();
     const ok = await run(() => api("/dashboard/tables", { method: "POST", body: { name: form.name.trim(), area: form.area.trim() || null, capacity: Number(form.seats) || null } }), "Table added");
     if (ok) { setForm((f) => ({ ...f, name: "" })); await reload(); }
+  }
+  async function revoke(t: Table) {
+    if (!window.confirm(`Turn off the QR for ${t.name}? Guests can no longer order with the printed code.`)) return;
+    const ok = await run(() => api(`/dashboard/tables/${t.id}/qr`, { method: "DELETE" }), "QR turned off");
+    if (!ok) return;
+    setLinks(({ [t.id]: _old, ...rest }) => rest);
+    setEditing(null);
+    await reload();
   }
   function print(id: number | null) {
     setPrinting(id);
@@ -82,18 +91,47 @@ export function QrTables({ owner }: { owner: boolean }) {
               <p className="hidden text-sm print:block">Scan to see the menu and order</p>
             </div>
             <div className="grid w-full gap-2 print:hidden">
-              <Badge tone={t.has_active_qr ? "success" : "neutral"} className="justify-self-center">{t.has_active_qr ? "QR active" : "No QR yet"}</Badge>
+              <Badge tone={!t.is_active ? "warning" : t.has_active_qr ? "success" : "neutral"} className="justify-self-center">{!t.is_active ? "Table closed" : t.has_active_qr ? "QR active" : "No QR yet"}</Badge>
               {links[t.id] && <a href={links[t.id]} target="_blank" rel="noreferrer" className="break-all font-mono text-xs text-primary underline">{links[t.id]}</a>}
               {owner && (
                 <div className="grid grid-cols-2 gap-2">
                   <Button size="sm" variant="outline" disabled={!links[t.id]} onClick={() => print(t.id)}>Print card</Button>
                   <Button size="sm" variant="soft" disabled={busy} onClick={() => void rotate(t)}>{t.has_active_qr ? "New code" : "Make code"}</Button>
+                  <Button size="sm" variant="ghost" className="col-span-2" onClick={() => setEditing(t)}><Icon name="edit" size={14} />Edit table</Button>
                 </div>
               )}
             </div>
           </Card>
         ))}
       </div>
+      {editing && (
+        <TableForm table={editing} onClose={() => setEditing(null)} onRevoke={() => void revoke(editing)}
+          onSaved={async () => { setEditing(null); await reload(); }} />
+      )}
     </section>
+  );
+}
+
+function TableForm({ table, onClose, onRevoke, onSaved }: { table: Table; onClose: () => void; onRevoke: () => void; onSaved: () => void }) {
+  const [area, setArea] = useState(table.area ?? "");
+  const [seats, setSeats] = useState(table.capacity ? String(table.capacity) : "");
+  const [active, setActive] = useState(table.is_active);
+  const { run, busy } = useAction();
+  async function save() {
+    const ok = await run(() => api(`/dashboard/tables/${table.id}`, { method: "PATCH", body: { area: area.trim() || null, capacity: Number(seats) || null, is_active: active } }), "Table saved");
+    if (ok) onSaved();
+  }
+  return (
+    <Sheet open onClose={onClose} title={`Table ${tableNo(table.name)}`} footer={<Button block size="lg" loading={busy} onClick={() => void save()}>Save</Button>}>
+      <div className="grid gap-4">
+        <Field label="Area" maxLength={40} value={area} onChange={(e) => setArea(e.target.value)} />
+        <Field label="Seats" type="number" min={1} max={100} value={seats} onChange={(e) => setSeats(e.target.value)} />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm"><span className="block font-medium">Table in use</span><span className="text-muted">A closed table cannot take orders.</span></span>
+          <Switch label="Table in use" checked={active} onChange={setActive} />
+        </div>
+        {table.has_active_qr && <Button variant="outline" onClick={onRevoke}>Turn off this QR code</Button>}
+      </div>
+    </Sheet>
   );
 }

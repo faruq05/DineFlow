@@ -10,7 +10,7 @@ import { Kitchen, Pipeline } from "./pages/Board";
 import { Floor } from "./pages/Floor";
 import { MenuEditor } from "./pages/MenuEditor";
 import { Cancellations, Cashier } from "./pages/Money";
-import { Activity, Alerts, Expenses, Inventory, Report } from "./pages/Office";
+import { Activity, Alerts, Report } from "./pages/Office";
 import { QrTables } from "./pages/QrTables";
 import { SettingsPage, type RestaurantSettings } from "./pages/Settings";
 import { TakeOrder } from "./pages/TakeOrder";
@@ -30,15 +30,13 @@ const NAV: { to: string; label: string; icon: IconName; roles: Role[] }[] = [
   { to: "/menu", label: "Menu editor", icon: "book", roles: ALL },
   { to: "/qr", label: "QR management", icon: "qr", roles: OWNER },
   { to: "/report", label: "Daily report", icon: "chart", roles: OWNER },
-  { to: "/inventory", label: "Inventory", icon: "box", roles: ALL },
-  { to: "/expenses", label: "Expenses", icon: "coin", roles: OWNER },
   { to: "/alerts", label: "Notifications", icon: "bell", roles: ALL },
   { to: "/activity", label: "Activity log", icon: "log", roles: OWNER },
   { to: "/settings", label: "Settings", icon: "settings", roles: OWNER },
 ];
 const HOME: Record<Role, string> = { owner: "/tables", waiter: "/tables", kitchen: "/kitchen" };
 /** The four destinations kept within thumb reach on phones. */
-const DOCK: Record<Role, string[]> = { owner: ["/tables", "/orders", "/bills", "/alerts"], waiter: ["/tables", "/orders", "/bills", "/alerts"], kitchen: ["/kitchen", "/orders", "/inventory", "/alerts"] };
+const DOCK: Record<Role, string[]> = { owner: ["/tables", "/orders", "/bills", "/alerts"], waiter: ["/tables", "/orders", "/bills", "/alerts"], kitchen: ["/kitchen", "/orders", "/menu", "/alerts"] };
 
 export function App() {
   const [signedIn, setSignedIn] = useState(() => !!session.get());
@@ -154,8 +152,6 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           <Route path="/menu" element={<MenuEditor owner={role === "owner"} />} />
           <Route path="/qr" element={allow("/qr", <QrTables owner />)} />
           <Route path="/report" element={allow("/report", <Report />)} />
-          <Route path="/inventory" element={<Inventory owner={role === "owner"} />} />
-          <Route path="/expenses" element={allow("/expenses", <Expenses />)} />
           <Route path="/alerts" element={<Alerts orders={orders} requests={requests} refresh={refresh} />} />
           <Route path="/activity" element={allow("/activity", <Activity />)} />
           <Route path="/settings" element={allow("/settings", <SettingsPage settings={settings} onSaved={applySettings} />)} />

@@ -20,6 +20,20 @@ export function MenuEditor({ owner }: { owner: boolean }) {
     await run(() => api("/dashboard/menu/categories", { method: "POST", body: { name_en: name.slice(0, 80) } }), "Category added");
     await reload();
   }
+  const current = categories.find((c) => c.id === cat);
+  async function changeCategory(body: object, done: string) {
+    await run(() => api(`/dashboard/menu/categories/${cat}`, { method: "PATCH", body }), done);
+    await reload();
+  }
+  async function renameCategory() {
+    const name = window.prompt("New name for this category", current?.name_en)?.trim();
+    if (name) await changeCategory({ name_en: name.slice(0, 80) }, "Category renamed");
+  }
+  async function deleteCategory() {
+    if (!window.confirm(`Delete the empty category “${current?.name_en}”?`)) return;
+    const ok = await run(() => api(`/dashboard/menu/categories/${cat}`, { method: "DELETE" }), "Category deleted");
+    if (ok) { setCat(0); await reload(); }
+  }
   async function toggle(d: Dish) {
     await run(() => api(`/dashboard/menu/items/${d.id}`, { method: "POST", body: { is_available: !d.is_available } }), d.is_available ? `${d.name_en} marked sold out` : `${d.name_en} is back`);
     await reload();
@@ -40,6 +54,16 @@ export function MenuEditor({ owner }: { owner: boolean }) {
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter dishes" aria-label="Filter dishes"
           className="h-10 rounded-full border border-line bg-surface px-4 text-sm focus:border-primary" />
       </div>
+      {owner && current && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {!current.is_active && <Badge tone="warning">Hidden from guests</Badge>}
+          <Button size="sm" variant="outline" onClick={() => void renameCategory()}><Icon name="edit" size={14} />Rename</Button>
+          <Button size="sm" variant="outline" onClick={() => void changeCategory({ is_active: !current.is_active }, current.is_active ? "Category hidden" : "Category shown")}>
+            {current.is_active ? "Hide from guests" : "Show to guests"}
+          </Button>
+          {current.items.length === 0 && <Button size="sm" variant="ghost" onClick={() => void deleteCategory()}><Icon name="trash" size={14} />Delete category</Button>}
+        </div>
+      )}
       {menu && shown.length === 0 && <Empty icon="book">{categories.length === 0 ? "Start by adding a category, then dishes." : "No dishes match."}</Empty>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((d) => (

@@ -27,10 +27,11 @@ Read this file at session start; open other docs only for the current task. Upda
 - **S2:** diner API `/api/v1/t/{token}/{menu,quote,otp,otp/verify,orders}` (tracking needs `X-Track-Token`); staff `dashboard/{orders,orders/{id}/status,settings}`. `OrderPlacer` locks the tenant row (numbers from #1001, idempotent). Money rules in `BillCalculator` (tax on subtotal + service charge). Dishes have `public_id`, `emoji`, `tags`, `options`.
 - Frontend: apps call `/api` through the Vite proxy; `/` without a token is a demo preview; dashboard needs staff sign-in.
 - Tests: **34 backend** (PostgreSQL), **30 frontend**.
-- **Stitch design (2026-12-13, branch `claude/project-thread-o2i5cg`):** all diner and staff screens built from the owner's 24-screen export. New: shared table cart, service requests (call server / bill), counter settle + refunds, **test** online payment (`PaymentGateway`), staff orders, daily report, stock, expenses, activity log, staff accounts, supplementary duty. Routes in `backend/routes/api.php`.
+- **Stitch design (2026-12-13, branch `claude/project-thread-o2i5cg`):** all diner and staff screens built from the owner's 24-screen export. New: shared table cart, service requests (call server / bill), counter settle + refunds, **test** online payment (`PaymentGateway`), staff orders, daily report, activity log, staff accounts, supplementary duty. Stock and expenses have API and tables but no screen (not in the feature list). Routes in `backend/routes/api.php`.
 - Tests now: **42 backend**, **28 frontend**.
 
 ## 3. Left
+- [ ] Platform admin and password reset (server work needed)
 - [ ] EN/BN language; emailed receipts (print only today)
 - [ ] Real SMS and online payment providers (both mocked)
 - [ ] Owner to confirm VAT base: we charge VAT on food + service + duty; the design mockup used food only
@@ -73,6 +74,7 @@ Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner appr
 
 ## 6. Do's / Don'ts
 **Do**
+- Owner's design mockups show the **style only**: apply it to real features, design any missing page to match, and don't report differences between mockup and product.
 - `tenant_id` NOT NULL + FK + index on every tenant table; use `BelongsToTenant`; add a cross-tenant test per endpoint **plus a positive owner test** (cross-tenant tests can pass for the wrong reason).
 - Look up tenant-owned records in the controller via scoped queries after tenant middleware (not route-model binding).
 - Resolve tenant server-side (auth user / QR token). Ignore client-sent tenant, price, role.
