@@ -1,13 +1,30 @@
-import { useState, type FormEvent } from "react";
-import { AppBackdrop, Button, Card, Field } from "@dineflow/ui";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Button, Card, Field, Icon, cx } from "@dineflow/ui";
 import { api, session } from "./api";
 
 export function Login({ onDone }: { onDone: () => void }) {
+  const [signup, setSignup] = useState(false);
+  return signup ? <Signup onDone={onDone} onBack={() => setSignup(false)} /> : <SignIn onDone={onDone} onSignup={() => setSignup(true)} />;
+}
+
+function Frame({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  return (
+    <main className="min-h-dvh">
+      <div className="bg-fg px-4 pb-24 pt-10 text-center text-bg">
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-primary text-primary-fg"><Icon name="table" /></span>
+        <h1 className="mt-3 text-3xl">{title}</h1>
+        <p className="mt-1 text-sm opacity-75">{subtitle}</p>
+      </div>
+      <div className="mx-auto -mt-16 w-full max-w-md px-4 pb-10">{children}</div>
+    </main>
+  );
+}
+
+function SignIn({ onDone, onSignup }: { onDone: () => void; onSignup: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -21,22 +38,121 @@ export function Login({ onDone }: { onDone: () => void }) {
       setBusy(false);
     }
   }
-
   return (
-    <main className="grid min-h-dvh place-items-center p-4">
-      <AppBackdrop />
-      <Card glass className="w-full max-w-sm p-6">
-        <form onSubmit={submit} className="grid gap-4">
-          <div>
-            <h1 className="text-2xl">Staff sign in</h1>
-            <p className="text-sm text-muted">DineFlow restaurant dashboard</p>
-          </div>
+    <Frame title="Service terminal" subtitle="DineFlow staff sign in">
+      <Card className="p-6">
+        <form onSubmit={(e) => void submit(e)} className="grid gap-4">
           <Field label="Email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
           <Field label="Password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <Button type="submit" size="lg" loading={busy}>Sign in</Button>
+          <Button type="submit" size="lg" loading={busy}>Clock in</Button>
         </form>
       </Card>
-    </main>
+      <p className="mt-4 text-center text-sm text-muted">New restaurant? <button type="button" onClick={onSignup} className="cursor-pointer font-medium text-primary underline">Create your workspace</button></p>
+    </Frame>
+  );
+}
+
+const DRAFT = "dineflow.signup.draft";
+const EMPTY = { restaurant: "", branch: "", owner: "", email: "", password: "", tables: "6", vat: "5", duty: "0", service: "5", staffName: "", staffEmail: "", staffPassword: "", staffRole: "waiter" };
+const STEPS = ["Restaurant", "Tables and tax", "Invite staff"];
+
+function Signup({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+  const [step, setStep] = useState(0);
+  const [f, setF] = useState<typeof EMPTY>(() => {
+    try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(DRAFT) ?? "{}") }; } catch { return EMPTY; }
+  });
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const bind = (k: keyof typeof EMPTY) => ({ value: f[k], onChange: (e: { target: { value: string } }) => { setSaved(false); setF((s) => ({ ...s, [k]: e.target.value })); } });
+
+  function saveDraft() {
+    const { password: _a, staffPassword: _b, ...rest } = f; // passwords are never stored
+    localStorage.setItem(DRAFT, JSON.stringify(rest));
+    setSaved(true);
+  }
+
+  async function launch() {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api<{ token: string }>("/auth/signup", { method: "POST", body: { restaurant_name: f.restaurant.trim(), name: f.owner.trim(), email: f.email.trim(), password: f.password } });
+      session.set(r.token);
+    } catch (x) {
+      setError((x as Error).message);
+      setBusy(false);
+      return;
+    }
+    // The workspace exists now; anything that fails below can be finished in Settings.
+    const bps = (v: string) => Math.round((Number(v) || 0) * 100);
+    const work: Promise<unknown>[] = [api("/dashboard/settings", { method: "PATCH", body: { branch: f.branch.trim() || null, tax_bps: bps(f.vat), duty_bps: bps(f.duty), service_charge_bps: bps(f.service) } })];
+    const count = Math.min(40, Math.max(0, Math.floor(Number(f.tables) || 0)));
+    for (let n = 1; n <= count; n++) work.push(api("/dashboard/tables", { method: "POST", body: { name: `T${n}`, capacity: 4 } }));
+    if (f.staffEmail.trim()) work.push(api("/dashboard/staff", { method: "POST", body: { name: f.staffName.trim() || "Staff", email: f.staffEmail.trim(), password: f.staffPassword, role: f.staffRole } }));
+    const failed = (await Promise.allSettled(work)).filter((x) => x.status === "rejected").length;
+    localStorage.removeItem(DRAFT);
+    if (failed) window.alert(`Your workspace is ready, but ${failed} setup step(s) did not finish. Check Settings and QR management.`);
+    onDone();
+  }
+
+  function next(e: FormEvent) {
+    e.preventDefault();
+    if (step < STEPS.length - 1) setStep(step + 1);
+    else void launch();
+  }
+
+  return (
+    <Frame title="DineFlow partner" subtitle="Set up your dine-in workspace">
+      <Card className="p-6">
+        <ol className="mb-5 grid grid-cols-3 gap-2" aria-label="Setup steps">
+          {STEPS.map((s, i) => (
+            <li key={s} aria-current={i === step ? "step" : undefined} className="grid gap-1.5">
+              <span className={cx("h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-high")} />
+              <span className={cx("text-xs", i === step ? "font-semibold" : "text-muted")}>{i + 1}. {s}</span>
+            </li>
+          ))}
+        </ol>
+        <form onSubmit={next} className="grid gap-3">
+          {step === 0 && (
+            <>
+              <Field label="Restaurant name" required maxLength={120} {...bind("restaurant")} />
+              <Field label="Primary branch" maxLength={80} placeholder="Gulshan" {...bind("branch")} />
+              <Field label="Your name" required maxLength={120} autoComplete="name" {...bind("owner")} />
+              <Field label="Owner email" type="email" required autoComplete="username" {...bind("email")} />
+              <Field label="Password" type="password" required minLength={10} autoComplete="new-password" hint="At least 10 characters" {...bind("password")} />
+            </>
+          )}
+          {step === 1 && (
+            <>
+              <Field label="Number of tables" type="number" min={0} max={40} required {...bind("tables")} />
+              <div className="grid grid-cols-3 gap-2">
+                <Field label="VAT %" type="number" min={0} max={50} step="0.01" required {...bind("vat")} />
+                <Field label="Duty %" type="number" min={0} max={50} step="0.01" required {...bind("duty")} />
+                <Field label="Service %" type="number" min={0} max={50} step="0.01" required {...bind("service")} />
+              </div>
+              <p className="text-xs text-muted">You can change all of these later.</p>
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <p className="text-sm text-muted">Optional. Add your first team member now, or later in Settings.</p>
+              <Field label="Name" maxLength={120} autoComplete="off" {...bind("staffName")} />
+              <Field label="Email" type="email" autoComplete="off" {...bind("staffEmail")} />
+              <Field label="Password" type="password" minLength={10} required={!!f.staffEmail} autoComplete="new-password" {...bind("staffPassword")} />
+              <label className="grid gap-1 text-sm font-medium">Role
+                <select {...bind("staffRole")} className="h-11 rounded-md border border-line bg-surface px-3 font-normal"><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option></select>
+              </label>
+            </>
+          )}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button variant="ghost" onClick={step === 0 ? onBack : () => setStep(step - 1)}>Back</Button>
+            <Button variant="outline" onClick={saveDraft}>{saved ? "Draft saved" : "Save draft"}</Button>
+            <Button type="submit" size="lg" className="ml-auto" loading={busy}>{step === STEPS.length - 1 ? "Launch workspace" : "Continue"}</Button>
+          </div>
+        </form>
+      </Card>
+    </Frame>
   );
 }

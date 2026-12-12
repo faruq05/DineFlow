@@ -1,0 +1,183 @@
+/** Restaurant profile, charges, the customization studio and staff accounts. */
+import { useState, type FormEvent } from "react";
+import { formatMoney } from "@dineflow/mocks";
+import { font, FONT_OPTIONS, fontIdOf, presets, useTheme, type Theme } from "@dineflow/theme";
+import { Badge, Button, Card, Field, Icon, Segmented, Select, Tabs, ThemePanel, cx, useToast } from "@dineflow/ui";
+import { api } from "../api";
+import { PageHeader, useAction, useLoad } from "../kit";
+
+export interface RestaurantSettings {
+  name: string; currency: string; locale: string; service_charge_bps: number; duty_bps: number; tax_bps: number; theme: object | null;
+  branch: string | null; address: string | null; hours: string | null; tagline: string | null;
+}
+
+export function SettingsPage({ settings, onSaved }: { settings: RestaurantSettings; onSaved: (s: RestaurantSettings) => void }) {
+  const [tab, setTab] = useState("restaurant");
+  const toast = useToast();
+  const { run, busy } = useAction();
+  const save = (body: object, done: string) => run(async () => {
+    const r = await api<{ data: RestaurantSettings }>("/dashboard/settings", { method: "PATCH", body });
+    onSaved(r.data);
+    toast(done);
+  });
+  return (
+    <section>
+      <PageHeader title="Settings" subtitle="Branch profile, charges, look and staff" />
+      <Tabs wrap label="Settings sections" value={tab} onChange={setTab}
+        items={[{ id: "restaurant", label: "Restaurant" }, { id: "look", label: "Customization studio" }, { id: "staff", label: "Staff" }]} />
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-4">
+        {tab === "restaurant" && <Profile settings={settings} busy={busy} save={save} />}
+        {tab === "look" && <Studio busy={busy} save={save} name={settings.name} />}
+        {tab === "staff" && <Staff />}
+      </div>
+    </section>
+  );
+}
+
+type Save = (body: object, done: string) => Promise<boolean>;
+
+function Profile({ settings, save, busy }: { settings: RestaurantSettings; save: Save; busy: boolean }) {
+  const pct = (bps: number) => String(bps / 100);
+  const [f, setF] = useState({
+    name: settings.name, branch: settings.branch ?? "", address: settings.address ?? "", hours: settings.hours ?? "", tagline: settings.tagline ?? "",
+    tax: pct(settings.tax_bps), duty: pct(settings.duty_bps), service: pct(settings.service_charge_bps),
+  });
+  const bind = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value })) });
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const bps = (v: string) => Math.round(Number(v) * 100);
+    void save({
+      name: f.name.trim(), branch: f.branch.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, tagline: f.tagline.trim() || null,
+      tax_bps: bps(f.tax), duty_bps: bps(f.duty), service_charge_bps: bps(f.service),
+    }, "Settings saved");
+  }
+  return (
+    <form onSubmit={submit} className="grid max-w-4xl gap-4">
+      <Card className="grid gap-3 p-5 sm:grid-cols-2">
+        <h2 className="text-lg sm:col-span-2">Branch profile <span className="font-sans text-sm font-normal text-muted">shown on the QR welcome screen</span></h2>
+        <Field label="Restaurant name" required maxLength={120} {...bind("name")} />
+        <Field label="Branch" maxLength={80} placeholder="Gulshan" {...bind("branch")} />
+        <Field label="Address" maxLength={160} {...bind("address")} />
+        <Field label="Opening hours" maxLength={80} placeholder="11 AM – 11 PM" {...bind("hours")} />
+        <Field className="sm:col-span-2" label="Tagline" maxLength={120} {...bind("tagline")} />
+      </Card>
+      <Card className="grid gap-3 p-5 sm:grid-cols-3">
+        <h2 className="text-lg sm:col-span-3">Tax and service charge rules</h2>
+        <Field label="VAT (%)" type="number" min={0} max={50} step="0.01" required {...bind("tax")} />
+        <Field label="Supplementary duty (%)" type="number" min={0} max={50} step="0.01" required {...bind("duty")} />
+        <Field label="Service charge (%)" type="number" min={0} max={50} step="0.01" required {...bind("service")} />
+        <p className="text-xs text-muted sm:col-span-3">Service charge and duty are worked out on the food price. VAT is charged on food, service charge and duty together. Check these rules with your accountant.</p>
+      </Card>
+      <Button type="submit" size="lg" loading={busy} className="justify-self-start">Save changes</Button>
+    </form>
+  );
+}
+
+const SHAPES = [{ value: "24", label: "Pill" }, { value: "12", label: "Soft" }, { value: "4", label: "Crisp" }];
+const COVERS = [{ value: "bistro", label: "Warm bistro" }, { value: "garden", label: "Garden" }, { value: "night", label: "Evening" }] as const;
+
+function Studio({ save, busy, name }: { save: Save; busy: boolean; name: string }) {
+  const { theme, setTheme, patchTheme } = useTheme();
+  const shape = theme.radius >= 18 ? "24" : theme.radius >= 8 ? "12" : "4";
+  return (
+    <div className="grid gap-4 xl:grid-cols-[1fr_22rem] xl:items-start">
+      <div className="grid gap-4">
+        <Card className="p-5">
+          <h2 className="mb-3 text-lg">Theme presets</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {presets.map((p) => (
+              <button key={p.id} type="button" aria-pressed={theme.id === p.id}
+                // Keep the layout choices below when switching palettes.
+                onClick={() => setTheme({ ...p, hero: theme.hero, menuStyle: theme.menuStyle, assistantStyle: theme.assistantStyle })}
+                className={cx("cursor-pointer rounded-md border p-2 text-left", theme.id === p.id ? "border-primary ring-2 ring-primary/30" : "border-line")}>
+                <span className="flex h-12 overflow-hidden rounded-sm border border-line" aria-hidden>
+                  {[p.colors.background, p.colors.primary, p.colors.secondary, p.colors.accent].map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}
+                </span>
+                <span className="mt-2 block text-sm font-medium">{p.name}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+        <Card className="grid gap-4 p-5 sm:grid-cols-2">
+          <Select label="Display and UI font" value={fontIdOf(theme.typography.fontDisplay)} options={FONT_OPTIONS.map((f) => ({ value: f.id, label: f.name }))}
+            onChange={(id) => patchTheme({ typography: { fontDisplay: font(id) } })} />
+          <Choice label="Button and card corners" value={shape} options={SHAPES} onChange={(v) => patchTheme({ radius: Number(v) })} />
+          <Choice label="Menu presentation" value={theme.menuStyle} options={[{ value: "editorial", label: "Editorial cards" }, { value: "compact", label: "Compact list" }]} onChange={(menuStyle) => patchTheme({ menuStyle: menuStyle as Theme["menuStyle"] })} />
+          <Choice label="Chef AI assistant" value={theme.assistantStyle} options={[{ value: "inline", label: "Inline card" }, { value: "floating", label: "Floating button" }]} onChange={(assistantStyle) => patchTheme({ assistantStyle: assistantStyle as Theme["assistantStyle"] })} />
+          <div className="sm:col-span-2"><Choice label="Cover art on the welcome screen" value={theme.hero} options={[...COVERS]} onChange={(hero) => patchTheme({ hero: hero as Theme["hero"] })} /></div>
+        </Card>
+        <details className="df-card p-5">
+          <summary className="cursor-pointer font-medium">Fine-tune colors, type and shape</summary>
+          <ThemePanel className="mt-4" />
+        </details>
+      </div>
+
+      <Card className="grid gap-3 p-4 xl:sticky xl:top-6">
+        <h2 className="text-sm font-medium text-muted">Guest preview</h2>
+        <div className="overflow-hidden rounded-lg border border-line bg-bg">
+          <div className="p-4 text-white" style={{ background: `linear-gradient(150deg, color-mix(in srgb, var(${theme.hero === "garden" ? "--df-secondary" : theme.hero === "night" ? "--df-fg" : "--df-primary"}) 75%, black), color-mix(in srgb, var(--df-primary) 30%, black))` }}>
+            <p className="pt-8 font-display text-2xl font-bold">{name}</p>
+          </div>
+          <div className="grid gap-3 p-3">
+            <div className="df-card flex items-center gap-3 p-3">
+              <span className="grid size-12 place-items-center rounded-full bg-low text-2xl">🍛</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">Chicken Biryani</span><span className="df-price text-sm text-primary">{formatMoney(28000)}</span></span>
+              <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-fg"><Icon name="plus" size={16} /></span>
+            </div>
+            <div className="flex gap-2"><Badge tone="primary">Primary</Badge><Badge tone="secondary">Secondary</Badge><Badge tone="accent">Accent</Badge></div>
+            <Button block>Start ordering</Button>
+          </div>
+        </div>
+        <Button size="lg" loading={busy} onClick={() => void save({ theme }, "Theme published to guests")}>Publish theme</Button>
+        <p className="text-xs text-muted">Guests see it the next time they open the menu.</p>
+      </Card>
+    </div>
+  );
+}
+
+function Choice({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  return (
+    <div className="grid gap-1.5">
+      <p className="text-sm font-medium">{label}</p>
+      <Segmented label={label} value={value} options={options} onChange={onChange} />
+    </div>
+  );
+}
+
+interface Person { id: number; name: string; email: string; role: string }
+
+function Staff() {
+  const [people, reload] = useLoad<Person[]>("/dashboard/staff");
+  const { run, busy } = useAction();
+  const [f, setF] = useState({ name: "", email: "", password: "", role: "waiter" });
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    const ok = await run(() => api("/dashboard/staff", { method: "POST", body: f }), "Account created");
+    if (ok) { setF({ name: "", email: "", password: "", role: "waiter" }); await reload(); }
+  }
+  return (
+    <div className="grid max-w-4xl gap-4 lg:grid-cols-2 lg:items-start">
+      <Card className="p-2">
+        <ul className="divide-y divide-line">
+          {people?.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 p-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 font-display font-bold text-primary">{p.name.charAt(0)}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{p.name}</span><span className="block truncate text-xs text-muted">{p.email}</span></span>
+              <Badge tone={p.role === "owner" ? "primary" : "neutral"} className="capitalize">{p.role}</Badge>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card className="p-5">
+        <form onSubmit={(e) => void add(e)} className="grid gap-3">
+          <h2 className="text-lg">Add a staff account</h2>
+          <Field label="Name" required maxLength={120} autoComplete="off" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <Field label="Email" type="email" required autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+          <Field label="Password" type="password" required minLength={10} autoComplete="new-password" hint="At least 10 characters. Hand it to them in person." value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          <Select label="Role" value={f.role} onChange={(role) => setF({ ...f, role })} options={[{ value: "waiter", label: "Waiter: floor, orders, cashier" }, { value: "kitchen", label: "Kitchen: tickets and stock" }]} />
+          <Button type="submit" loading={busy}>Create account</Button>
+        </form>
+      </Card>
+    </div>
+  );
+}

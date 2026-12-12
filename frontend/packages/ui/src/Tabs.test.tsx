@@ -27,7 +27,7 @@ describe("Quantity", () => {
 describe("ThemePanel", () => {
   it("applies the chosen preset and primary color to CSS variables app-wide", () => {
     render(<ThemeProvider><ThemePanel /></ThemeProvider>);
-    fireEvent.click(screen.getByRole("button", { name: /Ember/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Espresso/ }));
     expect(document.documentElement.dataset.mode).toBe("dark");
     fireEvent.click(screen.getByRole("tab", { name: "Colors" }));
     fireEvent.change(screen.getByLabelText("Primary color", { selector: "input[type=text], input:not([type])" }), { target: { value: "#112233" } });

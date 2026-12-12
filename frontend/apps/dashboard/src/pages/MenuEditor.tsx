@@ -1,0 +1,173 @@
+import { useState, type FormEvent } from "react";
+import { formatMoney } from "@dineflow/mocks";
+import { Badge, Button, Card, Field, Icon, Select, Sheet, Switch, cx } from "@dineflow/ui";
+import { api, photo, type Category, type Dish, type Option } from "../api";
+import { Empty, PageHeader, Pills, useAction, useLoad } from "../kit";
+
+export function MenuEditor({ owner }: { owner: boolean }) {
+  const [menu, reload] = useLoad<Category[]>("/dashboard/menu");
+  const [cat, setCat] = useState(0);
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<Dish | "new" | null>(null);
+  const { run } = useAction();
+  const categories = menu ?? [];
+  const all = categories.flatMap((c) => c.items);
+  const shown = all.filter((d) => (!cat || d.menu_category_id === cat) && d.name_en.toLowerCase().includes(query.toLowerCase()));
+
+  async function addCategory() {
+    const name = window.prompt("Name of the new category")?.trim();
+    if (!name) return;
+    await run(() => api("/dashboard/menu/categories", { method: "POST", body: { name_en: name.slice(0, 80) } }), "Category added");
+    await reload();
+  }
+  async function toggle(d: Dish) {
+    await run(() => api(`/dashboard/menu/items/${d.id}`, { method: "POST", body: { is_available: !d.is_available } }), d.is_available ? `${d.name_en} marked sold out` : `${d.name_en} is back`);
+    await reload();
+  }
+
+  return (
+    <section>
+      <PageHeader title="Menu editor" subtitle={`${all.length} dishes · changes reach the QR menu at once`}
+        action={owner && (
+          <>
+            <Button variant="outline" onClick={() => void addCategory()}>+ Category</Button>
+            <Button disabled={categories.length === 0} onClick={() => setEditing("new")}>+ Add dish</Button>
+          </>
+        )} />
+      <div className="mb-4 grid gap-3 md:grid-cols-[1fr_16rem]">
+        <Pills label="Categories" value={cat} onChange={setCat}
+          items={[{ value: 0, label: "All", count: all.length }, ...categories.map((c) => ({ value: c.id, label: c.name_en, count: c.items.length }))]} />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter dishes" aria-label="Filter dishes"
+          className="h-10 rounded-full border border-line bg-surface px-4 text-sm focus:border-primary" />
+      </div>
+      {menu && shown.length === 0 && <Empty icon="book">{categories.length === 0 ? "Start by adding a category, then dishes." : "No dishes match."}</Empty>}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {shown.map((d) => (
+          <Card key={d.id} className="grid gap-3 p-4">
+            <div className="flex items-start gap-3">
+              <span aria-hidden className={cx("grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-low text-3xl", !d.is_available && "grayscale")}>
+                {d.image_url ? <img src={photo(d.image_url)!} alt="" className="size-full object-cover" /> : d.emoji ?? "🍽️"}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-base">{d.name_en}</h2>
+                <p className="df-price text-sm text-primary">{formatMoney(d.price_minor)}</p>
+                <p className="truncate text-xs text-muted">{categories.find((c) => c.id === d.menu_category_id)?.name_en}{d.options.length > 0 && ` · ${d.options.length} option groups`}</p>
+              </div>
+              <Badge tone={d.is_available ? "success" : "danger"}>{d.is_available ? "In stock" : "Sold out"}</Badge>
+            </div>
+            {owner && (
+              <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+                <Switch label="On sale" checked={d.is_available} onChange={() => void toggle(d)} />
+                <Button size="sm" variant="soft" onClick={() => setEditing(d)}><Icon name="edit" size={14} />Edit</Button>
+              </div>
+            )}
+          </Card>
+        ))}
+      </div>
+      {editing && <DishForm dish={editing === "new" ? null : editing} categories={categories} defaultCategory={cat} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
+    </section>
+  );
+}
+
+interface DraftGroup { label: string; required: boolean; choices: { label: string; price: string }[] }
+const toDraft = (o: Option[]): DraftGroup[] => o.map((g) => ({ label: g.label, required: g.required, choices: g.choices.map((c) => ({ label: c.label, price: c.price_minor ? String(c.price_minor / 100) : "" })) }));
+/** Keeps the ids an existing choice already has, so carts that hold it stay valid. */
+function toOptions(groups: DraftGroup[], before: Option[]): Option[] {
+  const slug = (s: string, i: number) => `${s.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30) || "o"}-${i + 1}`;
+  return groups.filter((g) => g.label.trim() && g.choices.some((c) => c.label.trim())).map((g, i) => {
+    const old = before.find((o) => o.label === g.label.trim());
+    return {
+      id: old?.id ?? slug(g.label, i), label: g.label.trim(), required: g.required,
+      choices: g.choices.filter((c) => c.label.trim()).map((c, j) => ({
+        id: old?.choices.find((x) => x.label === c.label.trim())?.id ?? slug(c.label, j),
+        label: c.label.trim(), price_minor: Math.max(0, Math.round(Number(c.price || 0) * 100)),
+      })),
+    };
+  });
+}
+
+function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dish: Dish | null; categories: Category[]; defaultCategory: number; onClose: () => void; onSaved: () => void }) {
+  const [f, setF] = useState({
+    name: dish?.name_en ?? "", price: dish ? String(dish.price_minor / 100) : "", category: String(dish?.menu_category_id ?? (defaultCategory || categories[0]?.id)),
+    description: dish?.description_en ?? "", emoji: dish?.emoji ?? "", tags: dish?.tags.join(", ") ?? "",
+    calories: dish?.calories?.toString() ?? "", prep: dish?.prep_minutes?.toString() ?? "",
+  });
+  const [groups, setGroups] = useState<DraftGroup[]>(() => toDraft(dish?.options ?? []));
+  const [image, setImage] = useState<File | null>(null);
+  const { run, busy } = useAction();
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const setGroup = (i: number, g: DraftGroup) => setGroups((list) => list.map((x, k) => (k === i ? g : x)));
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const body = {
+      menu_category_id: Number(f.category), name_en: f.name.trim(), price_minor: Math.round(Number(f.price) * 100),
+      description_en: f.description.trim() || null, emoji: f.emoji.trim() || null,
+      tags: f.tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 10),
+      options: toOptions(groups, dish?.options ?? []),
+      calories: f.calories ? Number(f.calories) : null, prep_minutes: f.prep ? Number(f.prep) : null,
+    };
+    const ok = await run(async () => {
+      const saved = await api<{ data: Dish }>(dish ? `/dashboard/menu/items/${dish.id}` : "/dashboard/menu/items", { method: "POST", body });
+      if (image) {
+        const form = new FormData();
+        form.append("image", image);
+        await api(`/dashboard/menu/items/${saved.data.id}`, { method: "POST", body: form });
+      }
+    }, "Dish saved");
+    if (ok) onSaved();
+  }
+
+  async function remove() {
+    if (!dish || !window.confirm(`Delete ${dish.name_en} from the menu? Past orders keep their record.`)) return;
+    if (await run(() => api(`/dashboard/menu/items/${dish.id}`, { method: "DELETE" }), "Dish deleted")) onSaved();
+  }
+
+  return (
+    <Sheet open onClose={onClose} title={dish ? "Edit dish" : "New dish"} side="right">
+      <form onSubmit={(e) => void save(e)} className="grid gap-3">
+        <Field label="Name" required maxLength={120} value={f.name} onChange={set("name")} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={`Price`} type="number" min={0} step="0.01" required value={f.price} onChange={set("price")} />
+          <Field label="Emoji" maxLength={8} placeholder="🍛" value={f.emoji} onChange={set("emoji")} />
+        </div>
+        <Select label="Category" value={f.category} onChange={(v) => setF((s) => ({ ...s, category: v }))} options={categories.map((c) => ({ value: String(c.id), label: c.name_en }))} />
+        <label className="grid gap-1 text-sm font-medium">Description
+          <textarea rows={3} maxLength={1000} value={f.description} onChange={set("description")} className="rounded-md border border-line bg-surface p-3 font-normal focus:border-primary" />
+        </label>
+        <Field label="Tags" hint="Comma separated: halal, spicy, vegetarian, gluten-free" value={f.tags} onChange={set("tags")} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Calories" type="number" min={0} value={f.calories} onChange={set("calories")} />
+          <Field label="Minutes to cook" type="number" min={1} max={240} value={f.prep} onChange={set("prep")} />
+        </div>
+        <label className="grid gap-1 text-sm font-medium">Photo (JPG, PNG or WebP, up to 2 MB)
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImage(e.target.files?.[0] ?? null)} className="text-sm font-normal" />
+        </label>
+
+        <div className="grid gap-3 border-t border-line pt-3">
+          <p className="text-sm font-medium">Portions and add-ons</p>
+          {groups.map((g, i) => (
+            <div key={i} className="grid gap-2 rounded-md border border-line p-3">
+              <div className="flex items-end gap-2">
+                <Field className="flex-1" label="Group name" placeholder="Portion size" maxLength={60} value={g.label} onChange={(e) => setGroup(i, { ...g, label: e.target.value })} />
+                <Button size="icon" variant="ghost" aria-label="Remove group" onClick={() => setGroups((l) => l.filter((_, k) => k !== i))}><Icon name="trash" size={16} /></Button>
+              </div>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={g.required} onChange={(e) => setGroup(i, { ...g, required: e.target.checked })} className="size-4 accent-[var(--df-primary)]" />Guest must pick one</label>
+              {g.choices.map((c, j) => (
+                <div key={j} className="grid grid-cols-[1fr_6rem] gap-2">
+                  <input aria-label="Choice name" placeholder="Choice" maxLength={60} value={c.label} onChange={(e) => setGroup(i, { ...g, choices: g.choices.map((x, k) => (k === j ? { ...x, label: e.target.value } : x)) })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
+                  <input aria-label="Extra price" placeholder="+ price" type="number" min={0} step="0.01" value={c.price} onChange={(e) => setGroup(i, { ...g, choices: g.choices.map((x, k) => (k === j ? { ...x, price: e.target.value } : x)) })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
+                </div>
+              ))}
+              <Button size="sm" variant="ghost" onClick={() => setGroup(i, { ...g, choices: [...g.choices, { label: "", price: "" }] })}>+ Choice</Button>
+            </div>
+          ))}
+          <Button size="sm" variant="outline" onClick={() => setGroups((l) => [...l, { label: "", required: false, choices: [{ label: "", price: "" }] }])}>+ Option group</Button>
+        </div>
+
+        <Button type="submit" size="lg" loading={busy}>Save dish</Button>
+        {dish && <Button variant="ghost" className="text-danger" onClick={() => void remove()}>Delete dish</Button>}
+      </form>
+    </Sheet>
+  );
+}
