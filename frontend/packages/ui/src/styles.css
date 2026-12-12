@@ -1,3 +1,8 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/fraunces";
 @import "tailwindcss";
 
 /* Map Tailwind utilities onto theme variables set by @dineflow/theme.
@@ -10,6 +15,8 @@
   --color-line: var(--df-border);
   --color-primary: var(--df-primary);
   --color-primary-fg: var(--df-primary-fg);
+  --color-secondary: var(--df-secondary);
+  --color-secondary-fg: var(--df-secondary-fg);
   --color-accent: var(--df-accent);
   --color-accent-fg: var(--df-accent-fg);
   --color-success: var(--df-success);
@@ -27,36 +34,70 @@
 
 :root {
   /* Fallbacks so the UI renders before a theme is applied. */
-  --df-bg: #f9fafb; --df-surface: #fff; --df-fg: #111827; --df-muted: #6b7280;
-  --df-border: #e5e7eb; --df-primary: #7c3aed; --df-primary-fg: #fff;
-  --df-accent: #a3e635; --df-accent-fg: #111; --df-success: #16a34a;
-  --df-warning: #d97706; --df-danger: #dc2626;
+  --df-bg: #f7f6fb; --df-surface: #fff; --df-fg: #17151f; --df-muted: #625f73;
+  --df-border: #e6e3f0; --df-primary: #6d28d9; --df-primary-fg: #fff;
+  --df-secondary: #0d9488; --df-secondary-fg: #fff;
+  --df-accent: #a3e635; --df-accent-fg: #111; --df-success: #15803d;
+  --df-warning: #b45309; --df-danger: #dc2626;
   --df-font-sans: Inter, system-ui, sans-serif; --df-font-display: var(--df-font-sans);
   --df-font-size: 16px; --df-heading-weight: 650;
-  --df-radius-sm: 6px; --df-radius: 12px; --df-radius-lg: 18px; --df-space: 1;
+  --df-radius-sm: 7px; --df-radius: 14px; --df-radius-lg: 21px; --df-space: 1;
   --df-shadow: 0 1px 3px rgb(0 0 0 / .08); --df-shadow-lg: 0 8px 24px rgb(0 0 0 / .12);
+  --df-glass-bg: rgb(255 255 255 / .6); --df-glass-border: rgb(255 255 255 / .75);
+  --df-glass-line: rgb(0 0 0 / .08); --df-glass-blur: 18px; --df-glass-shadow: 0 12px 40px rgb(60 40 120 / .16);
 }
 
 @layer base {
   html { font-size: var(--df-font-size); }
   body {
     background: var(--df-bg); color: var(--df-fg); font-family: var(--df-font-sans);
-    -webkit-font-smoothing: antialiased; transition: background-color .2s, color .2s;
+    -webkit-font-smoothing: antialiased; transition: background-color .25s, color .25s;
   }
-  h1, h2, h3, h4 { font-family: var(--df-font-display); font-weight: var(--df-heading-weight); letter-spacing: -0.01em; }
+  h1, h2, h3, h4 { font-family: var(--df-font-display); font-weight: var(--df-heading-weight); letter-spacing: -0.015em; }
   :focus-visible { outline: 2px solid var(--df-primary); outline-offset: 2px; }
-  dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(2px); }
+  dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(3px); }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
-@layer utilities {
-  .df-sheet-in { animation: df-sheet .22s cubic-bezier(.2,.8,.2,1); }
-  .df-fade-in { animation: df-fade .18s ease-out; }
-  .df-pop { animation: df-pop .18s ease-out; }
+/* Glassmorphism surface: translucent fill, blur, hairline border, soft shadow. */
+@utility df-glass {
+  background: var(--df-glass-bg);
+  -webkit-backdrop-filter: blur(var(--df-glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--df-glass-blur)) saturate(1.5);
+  border: 1px solid var(--df-glass-border);
+  box-shadow: var(--df-glass-shadow), inset 0 1px 0 rgb(255 255 255 / .35);
 }
+/* Chips/cards that sit on a glass surface. */
+@utility df-glass-inner {
+  background: color-mix(in srgb, var(--df-surface) 55%, transparent);
+  border: 1px solid var(--df-glass-line);
+}
+
+/* Decorative blurred color blobs behind the app, so glass has something to blur. */
+@utility df-aurora {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  &::before, &::after {
+    content: ""; position: absolute; border-radius: 9999px; filter: blur(70px); opacity: .5;
+    animation: df-drift 22s ease-in-out infinite alternate;
+  }
+  &::before { width: 46rem; height: 46rem; top: -16rem; right: -14rem; background: radial-gradient(circle, var(--df-primary), transparent 65%); }
+  &::after { width: 40rem; height: 40rem; bottom: -14rem; left: -12rem; background: radial-gradient(circle, var(--df-secondary), transparent 65%); animation-delay: -8s; }
+}
+
+@utility df-sheet-in { animation: df-sheet .24s cubic-bezier(.2,.8,.2,1); }
+@utility df-fade-in { animation: df-fade .2s ease-out; }
+@utility df-pop { animation: df-pop .22s cubic-bezier(.2,.9,.3,1.2); }
+@utility df-float { animation: df-float 5s ease-in-out infinite; }
+
 @keyframes df-sheet { from { transform: translateY(24px); opacity: 0; } }
 @keyframes df-fade { from { opacity: 0; } }
-@keyframes df-pop { from { transform: scale(.96); opacity: 0; } }
+@keyframes df-pop { from { transform: scale(.94) translateY(6px); opacity: 0; } }
+@keyframes df-float { 50% { transform: translateY(-5px); } }
+@keyframes df-drift { to { transform: translate(5rem, 3rem) scale(1.1); } }
+@keyframes df-dot { 0%, 80%, 100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-4px); opacity: 1; } }
+@keyframes df-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--df-primary) 45%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .df-sheet-in, .df-fade-in, .df-pop { animation: none; }
-  * { transition-duration: 0s !important; }
+  *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }
 }

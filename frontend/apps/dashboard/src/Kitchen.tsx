@@ -23,7 +23,7 @@ export function Kitchen({ orders, setOrders }: { orders: MockOrder[]; setOrders:
         {columns.map((col) => {
           const list = orders.filter((o) => o.status === col);
           return (
-            <div key={col} className="rounded-lg bg-line/30 p-2">
+            <div key={col} className="rounded-lg bg-fg/5 p-2">
               <h2 className="mb-2 flex items-center justify-between px-2 pt-1 text-sm">{col}<Badge tone={tone[col]}>{list.length}</Badge></h2>
               <div className="grid content-start gap-2">
                 {list.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">Nothing here</p>}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BrowserRouter, NavLink, Route, Routes, Navigate } from "react-router-dom";
 import { restaurant, seedOrders, type MockOrder } from "@dineflow/mocks";
-import { Badge, cx } from "@dineflow/ui";
+import { AppBackdrop, Badge, ThemeDrawer, cx } from "@dineflow/ui";
 import { Kitchen } from "./Kitchen";
 import { Bills } from "./Bills";
 import { Branding } from "./Branding";
@@ -17,8 +17,9 @@ export function App() {
   const active = orders.filter((o) => o.status !== "Completed" && o.status !== "Cancelled").length;
   return (
     <BrowserRouter>
-      <div className="min-h-dvh md:grid md:grid-cols-[14rem_1fr]">
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-surface p-2 md:static md:block md:border-r md:border-t-0 md:p-4">
+      <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+        <AppBackdrop />
+        <nav aria-label="Main" className="df-glass fixed inset-x-0 bottom-0 z-30 flex items-center justify-around p-2 md:static md:block md:rounded-none md:border-y-0 md:border-l-0 md:p-4">
           <div className="mb-6 hidden md:block">
             <p className="text-lg font-semibold">DineFlow</p>
             <p className="text-xs text-muted">{restaurant.name} · {restaurant.branch}</p>
@@ -26,11 +27,12 @@ export function App() {
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} className={({ isActive }) => cx(
               "flex flex-col items-center gap-0.5 rounded-md px-4 py-2 text-xs md:mb-1 md:flex-row md:gap-3 md:text-sm",
-              isActive ? "bg-primary/10 text-primary font-medium" : "text-muted hover:text-fg hover:bg-line/50")}>
+              isActive ? "bg-primary/15 text-primary font-medium" : "text-muted hover:text-fg hover:bg-fg/8")}>
               <span aria-hidden className="text-base">{n.icon}</span>{n.label}
               {n.to === "/orders" && active > 0 && <Badge tone="primary" className="md:ml-auto">{active}</Badge>}
             </NavLink>
           ))}
+          <div className="md:mt-6"><ThemeDrawer showLabel /></div>
         </nav>
         <main className="p-4 pb-24 md:p-8">
           <Routes>
