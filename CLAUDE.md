@@ -25,7 +25,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - Tests: **27 passing on PostgreSQL** (`dineflow_test`): money, tenant isolation, auth (incl. cross-tenant dashboard), menu (incl. cross-tenant + waiter 403 + image), QR (token storage, rotate/revoke, cross-tenant), seeder + mock guard.
 
 ## 3. Left (S1)
-- [ ] `frontend/` pnpm workspace: `apps/customer`, `apps/dashboard`, `packages/ui` (not started)
+- [ ] Wire frontend to the API: `api-client`, `i18n` (EN/BN), real data (shell done by Omor, PR #2)
 - [ ] Route-level CI check (none yet; Pint/Larastan later)
 - [ ] Then S2: public menu via QR token, cart, OTP mock, order, kitchen polling
 
