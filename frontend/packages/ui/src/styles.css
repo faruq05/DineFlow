@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/fraunces";
 
 /* Map Tailwind utilities onto theme variables set by @dineflow/theme.
    Components never use raw colors, so swapping the theme restyles everything. */
@@ -10,6 +12,8 @@
   --color-line: var(--df-border);
   --color-primary: var(--df-primary);
   --color-primary-fg: var(--df-primary-fg);
+  --color-secondary: var(--df-secondary);
+  --color-secondary-fg: var(--df-secondary-fg);
   --color-accent: var(--df-accent);
   --color-accent-fg: var(--df-accent-fg);
   --color-success: var(--df-success);
@@ -23,40 +27,92 @@
   --shadow-card: var(--df-shadow);
   --shadow-pop: var(--df-shadow-lg);
   --spacing: calc(0.25rem * var(--df-space, 1));
+  --default-border-width: var(--df-border-width);
 }
 
 :root {
   /* Fallbacks so the UI renders before a theme is applied. */
-  --df-bg: #f9fafb; --df-surface: #fff; --df-fg: #111827; --df-muted: #6b7280;
-  --df-border: #e5e7eb; --df-primary: #7c3aed; --df-primary-fg: #fff;
-  --df-accent: #a3e635; --df-accent-fg: #111; --df-success: #16a34a;
-  --df-warning: #d97706; --df-danger: #dc2626;
-  --df-font-sans: Inter, system-ui, sans-serif; --df-font-display: var(--df-font-sans);
-  --df-font-size: 16px; --df-heading-weight: 650;
-  --df-radius-sm: 6px; --df-radius: 12px; --df-radius-lg: 18px; --df-space: 1;
+  --df-bg: #f6f4fb; --df-surface: #fff; --df-fg: #1d1830; --df-muted: #6a6480;
+  --df-border: #e8e4f2; --df-primary: #6d3fd9; --df-primary-fg: #fff;
+  --df-secondary: #e2679f; --df-secondary-fg: #111;
+  --df-accent: #bef264; --df-accent-fg: #111; --df-success: #15803d;
+  --df-warning: #b45309; --df-danger: #d92d4a;
+  --df-font-sans: system-ui, sans-serif; --df-font-display: var(--df-font-sans);
+  --df-font-size: 16px; --df-heading-weight: 700;
+  --df-radius-sm: 8px; --df-radius: 16px; --df-radius-lg: 24px; --df-space: 1;
   --df-shadow: 0 1px 3px rgb(0 0 0 / .08); --df-shadow-lg: 0 8px 24px rgb(0 0 0 / .12);
+  --df-border-width: 1px; --df-glass-blur: 22px; --df-glass-opacity: 62%;
 }
 
 @layer base {
   html { font-size: var(--df-font-size); }
   body {
-    background: var(--df-bg); color: var(--df-fg); font-family: var(--df-font-sans);
+    min-height: 100dvh;
+    background:
+      radial-gradient(60rem 40rem at 100% -10%, color-mix(in srgb, var(--df-primary) 11%, transparent), transparent 70%),
+      radial-gradient(50rem 36rem at -10% 110%, color-mix(in srgb, var(--df-secondary) 11%, transparent), transparent 70%),
+      var(--df-bg);
+    background-attachment: fixed;
+    color: var(--df-fg); font-family: var(--df-font-sans);
     -webkit-font-smoothing: antialiased; transition: background-color .2s, color .2s;
   }
-  h1, h2, h3, h4 { font-family: var(--df-font-display); font-weight: var(--df-heading-weight); letter-spacing: -0.01em; }
+  h1, h2, h3, h4 { font-family: var(--df-font-display); font-weight: var(--df-heading-weight); letter-spacing: -0.015em; }
   :focus-visible { outline: 2px solid var(--df-primary); outline-offset: 2px; }
-  dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(2px); }
+  dialog::backdrop { background: rgb(0 0 0 / .4); backdrop-filter: blur(6px); }
+}
+
+@layer components {
+  .df-glass {
+    background: color-mix(in srgb, var(--df-surface) var(--df-glass-opacity), transparent);
+    backdrop-filter: blur(var(--df-glass-blur)) saturate(1.6);
+    border: 1px solid color-mix(in srgb, var(--df-fg) 10%, transparent);
+    box-shadow: var(--df-shadow-lg), inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+  }
+  /* Cards sitting on glass: translucent, but no second blur (cheap to paint). */
+  .df-card-glass {
+    background: color-mix(in srgb, var(--df-surface) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--df-fg) 8%, transparent);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05), inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
+  }
+  .df-orb {
+    background: linear-gradient(135deg, var(--df-primary), color-mix(in srgb, var(--df-primary) 55%, var(--df-secondary)));
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--df-primary) 40%, transparent), inset 0 1px 0 rgb(255 255 255 / .35);
+  }
+  .df-plate {
+    background: radial-gradient(circle at 35% 30%, var(--df-surface), color-mix(in srgb, var(--df-surface) 82%, var(--df-fg)) 130%);
+    box-shadow: 0 10px 22px rgb(0 0 0 / .14), inset 0 0 0 5px color-mix(in srgb, var(--df-surface) 70%, transparent);
+  }
+  .df-tint-primary { background: color-mix(in srgb, var(--df-primary) 13%, var(--df-surface)); }
+  .df-tint-secondary { background: color-mix(in srgb, var(--df-secondary) 15%, var(--df-surface)); }
+  .df-tint-accent { background: color-mix(in srgb, var(--df-accent) 30%, var(--df-surface)); }
+  .df-tint-success { background: color-mix(in srgb, var(--df-success) 12%, var(--df-surface)); }
 }
 
 @layer utilities {
-  .df-sheet-in { animation: df-sheet .22s cubic-bezier(.2,.8,.2,1); }
+  .df-sheet-in { animation: df-sheet .24s cubic-bezier(.2,.8,.2,1); }
+  .df-drawer-in { animation: df-drawer .24s cubic-bezier(.2,.8,.2,1); }
   .df-fade-in { animation: df-fade .18s ease-out; }
-  .df-pop { animation: df-pop .18s ease-out; }
+  .df-pop { animation: df-pop .2s cubic-bezier(.2,.8,.2,1); }
+  .df-rise { animation: df-rise .3s cubic-bezier(.2,.8,.2,1) both; }
+  .df-float { animation: df-float 3.2s ease-in-out infinite; }
+  .df-dot { width: .4rem; height: .4rem; border-radius: 9999px; background: var(--df-primary); animation: df-blink 1s ease-in-out infinite; }
+  .df-dot:nth-child(2) { animation-delay: .15s; }
+  .df-dot:nth-child(3) { animation-delay: .3s; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 @keyframes df-sheet { from { transform: translateY(24px); opacity: 0; } }
+@keyframes df-drawer { from { transform: translateX(24px); opacity: 0; } }
 @keyframes df-fade { from { opacity: 0; } }
-@keyframes df-pop { from { transform: scale(.96); opacity: 0; } }
+@keyframes df-pop { from { transform: scale(.94); opacity: 0; } }
+@keyframes df-rise { from { transform: translateY(10px); opacity: 0; } }
+@keyframes df-float { 50% { transform: translateY(-6px); } }
+@keyframes df-blink { 50% { opacity: .25; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .df-sheet-in, .df-fade-in, .df-pop { animation: none; }
+  .df-sheet-in, .df-drawer-in, .df-fade-in, .df-pop, .df-rise, .df-float, .df-dot { animation: none; }
   * { transition-duration: 0s !important; }
+}
+/* People who ask for less transparency get solid surfaces. */
+@media (prefers-reduced-transparency: reduce) {
+  .df-glass, .df-card-glass { background: var(--df-surface); backdrop-filter: none; }
 }

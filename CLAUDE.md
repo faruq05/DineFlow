@@ -85,6 +85,8 @@ Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner appr
 
 ## Frontend (Omor, PR #2 — do not overwrite)
 `frontend/` pnpm workspace (Node 22+; pnpm 12 works). Data is mock until the API client exists.
+Design system (2026-12-12 redesign): all looks come from theme tokens in `packages/theme`; `AppearancePanel` edits them;
+glass `Assistant` in `packages/ui` takes a `respond` provider. Its replies are a **mock** (`apps/*/src/brain.ts`); real AI stays deferred.
 ```
 cd frontend && pnpm install --frozen-lockfile
 pnpm dev:customer    # http://localhost:5173  (/t/{token} resolves via API; menu shows mock data)

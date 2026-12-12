@@ -14,7 +14,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 grid justify-center gap-2 px-4">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-4 z-[60] grid justify-center gap-2 px-4">
         {items.map((t) => (
           <div key={t.id} className="df-pop rounded-full bg-fg px-4 py-2 text-sm text-bg shadow-pop">{t.text}</div>
         ))}
