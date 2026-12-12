@@ -27,10 +27,14 @@ Read this file at session start; open other docs only for the current task. Upda
 - **S2:** diner API `/api/v1/t/{token}/{menu,quote,otp,otp/verify,orders}` (tracking needs `X-Track-Token`); staff `dashboard/{orders,orders/{id}/status,settings}`. `OrderPlacer` locks the tenant row (numbers from #1001, idempotent). Money rules in `BillCalculator` (tax on subtotal + service charge). Dishes have `public_id`, `emoji`, `tags`, `options`.
 - Frontend: apps call `/api` through the Vite proxy; `/` without a token is a demo preview; dashboard needs staff sign-in.
 - Tests: **34 backend** (PostgreSQL), **30 frontend**.
+- **Stitch design (2026-12-13, branch `claude/project-thread-o2i5cg`):** all diner and staff screens built from the owner's 24-screen export. New: shared table cart, service requests (call server / bill), counter settle + refunds, **test** online payment (`PaymentGateway`), staff orders, daily report, stock, expenses, activity log, staff accounts, supplementary duty. Routes in `backend/routes/api.php`.
+- Tests now: **42 backend**, **28 frontend**.
 
 ## 3. Left
-- [ ] Dashboard menu editor (dishes, photos, options, sold out): API exists, no screen yet
-- [ ] S3: cash payment, close table, receipt, EN/BN
+- [ ] EN/BN language; emailed receipts (print only today)
+- [ ] Real SMS and online payment providers (both mocked)
+- [ ] Owner to confirm VAT base: we charge VAT on food + service + duty; the design mockup used food only
+- [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
 - [ ] CI check (none yet; Pint/Larastan later)
 - [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
 

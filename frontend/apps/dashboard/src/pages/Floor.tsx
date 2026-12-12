@@ -62,12 +62,12 @@ export function Floor() {
               {mine.some((c) => c.type === "call_server") && <p className="rounded-md bg-primary/12 px-3 py-1.5 text-xs font-medium text-primary">Calling a server</p>}
               <div className="flex items-baseline justify-between text-sm">
                 <span className="text-muted">{bill ? `${bill.orders.length} ${bill.orders.length === 1 ? "order" : "orders"} · ${minutesSince(bill.opened_at)} min` : `${t.capacity ?? "–"} seats`}</span>
-                {bill && <span className="df-price text-lg">{formatMoney(bill.totals.total)}</span>}
+                {bill && <span className="df-price text-lg">{formatMoney(bill.totals.total)}{bill.totals.due === 0 && <span className="ml-1.5 font-sans text-xs font-medium text-success">paid</span>}</span>}
               </div>
               {bill ? (
                 <div className="grid grid-cols-2 gap-2">
                   <Button size="sm" variant="outline" onClick={() => go(`/take-order?table=${t.id}`)}>Add items</Button>
-                  <Button size="sm" variant={state === "bill" ? "primary" : "secondary"} onClick={() => go(`/bills?session=${bill.id}`)}>Settle</Button>
+                  <Button size="sm" variant={state === "bill" ? "primary" : "secondary"} onClick={() => go(`/bills?session=${bill.id}`)}>{bill.totals.due === 0 ? "Close table" : "Settle"}</Button>
                 </div>
               ) : (
                 <Button size="sm" variant="outline" onClick={() => go(`/take-order?table=${t.id}`)}>Seat and order</Button>

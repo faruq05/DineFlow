@@ -42,11 +42,11 @@
 
 :root {
   /* Fallbacks so the UI renders before a theme is applied. */
-  --df-bg: #f7f6fb; --df-surface: #fff; --df-fg: #17151f; --df-muted: #625f73;
-  --df-border: #e6e3f0; --df-primary: #6d28d9; --df-primary-fg: #fff;
-  --df-secondary: #0d9488; --df-secondary-fg: #fff;
-  --df-accent: #a3e635; --df-accent-fg: #111; --df-success: #15803d;
-  --df-warning: #b45309; --df-danger: #dc2626;
+  --df-bg: #fff8f5; --df-surface: #fff; --df-fg: #1f1b17; --df-muted: #59413c;
+  --df-border: #e8d3cc; --df-primary: #962305; --df-primary-fg: #fff;
+  --df-secondary: #396755; --df-secondary-fg: #fff;
+  --df-accent: #e89b2d; --df-accent-fg: #111; --df-success: #2d6a4f;
+  --df-warning: #704500; --df-danger: #ba1a1a;
   --df-font-sans: Inter, system-ui, sans-serif; --df-font-display: var(--df-font-sans);
   --df-font-size: 16px; --df-heading-weight: 650;
   --df-radius-sm: 6px; --df-radius: 12px; --df-radius-lg: 24px; --df-radius-button: 999px; --df-space: 1;
@@ -62,6 +62,8 @@
     -webkit-font-smoothing: antialiased; transition: background-color .25s, color .25s;
   }
   body { overflow-x: clip; }
+  /* Let grid children shrink, so a scrolling row never stretches the page. */
+  .grid > * { min-width: 0; }
   h1, h2, h3, h4 { font-family: var(--df-font-display); font-weight: var(--df-heading-weight); letter-spacing: -0.015em; }
   :focus-visible { outline: 2px solid var(--df-primary); outline-offset: 2px; }
   dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(3px); }

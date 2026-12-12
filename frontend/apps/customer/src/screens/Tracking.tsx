@@ -139,9 +139,9 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
         </div>
       </main>
       <BottomBar className="print:hidden">
-        <Button variant="outline" size="lg" className="flex-1 px-3" onClick={() => void call("call_server")}><Icon name="bell" size={18} />Call server</Button>
-        <Button variant="outline" size="lg" className="flex-1 px-3" onClick={() => void call("bill")}><Icon name="bill" size={18} />Ask for bill</Button>
-        <Button size="lg" className="flex-1 px-3" onClick={onMore}><Icon name="plus" size={18} />Order more</Button>
+        <Button variant="outline" size="lg" className="flex-1 whitespace-nowrap px-2 text-sm" onClick={() => void call("call_server")}><Icon name="bell" size={18} className="hidden sm:block" />Call server</Button>
+        <Button variant="outline" size="lg" className="flex-1 whitespace-nowrap px-2 text-sm" onClick={() => void call("bill")}><Icon name="bill" size={18} className="hidden sm:block" />Ask for bill</Button>
+        <Button size="lg" className="flex-1 whitespace-nowrap px-2 text-sm" onClick={onMore}><Icon name="plus" size={18} className="hidden sm:block" />Order more</Button>
       </BottomBar>
       <PaymentDialog payment={paying} onClose={() => setPaying(null)}
         onResult={async (outcome) => {

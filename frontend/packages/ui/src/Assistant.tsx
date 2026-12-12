@@ -28,29 +28,38 @@ export function Assistant({ title, note, greeting, quickStarts, respond, placeho
   const [orb, setOrb] = useState<Pos | null>(null);
   const [panel, setPanel] = useState<Pos | null>(null);
 
-  // Orb starts bottom-right above the cart bar; a saved position wins.
+  // The orb's place is kept as its distance from the bottom-right corner, so it stays in that
+  // corner when the screen changes size. It starts just above the bottom bar.
+  const corner = useRef({ right: 16, bottom: 96 });
+  const fromCorner = () => clampPos({ x: window.innerWidth - ORB - corner.current.right, y: window.innerHeight - ORB - corner.current.bottom }, { w: ORB, h: ORB });
   useLayoutEffect(() => {
-    let p: Pos | null = null;
-    try { p = JSON.parse(localStorage.getItem(storageKey) ?? "null"); } catch { /* ignore */ }
-    setOrb(clampPos(p ?? { x: window.innerWidth - ORB - 16, y: window.innerHeight - ORB - 96 }, { w: ORB, h: ORB }));
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+      if (typeof saved?.right === "number" && typeof saved?.bottom === "number") corner.current = saved;
+    } catch { /* ignore */ }
+    setOrb(fromCorner());
   }, [storageKey]);
   useEffect(() => {
-    const onResize = () => { setOrb((o) => o && clampPos(o, { w: ORB, h: ORB })); setPanel((p) => p && clampPos(p, panelSize())); };
+    const onResize = () => { setOrb((o) => o && fromCorner()); setPanel((p) => p && clampPos(p, panelSize())); };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  useEffect(() => { if (orb) try { localStorage.setItem(storageKey, JSON.stringify(orb)); } catch { /* ignore */ } }, [orb, storageKey]);
+  const move = (p: Pos) => {
+    corner.current = { right: window.innerWidth - ORB - p.x, bottom: window.innerHeight - ORB - p.y };
+    setOrb(p);
+    try { localStorage.setItem(storageKey, JSON.stringify(corner.current)); } catch { /* ignore */ }
+  };
 
   const orbDrag = useDrag({
     get: useCallback(() => orb ?? { x: 0, y: 0 }, [orb]),
-    set: useCallback((p: Pos) => { setOrb(p); setPanel(null); }, []),
+    set: useCallback((p: Pos) => { move(p); setPanel(null); }, [storageKey]),
     size: useCallback(() => ({ w: ORB, h: ORB }), []),
     onTap: useCallback(() => setOpen(true), []),
   });
   const orbKey = (e: KeyboardEvent) => {
     if (!orb) return;
     const d = arrow(e); if (!d) return;
-    e.preventDefault(); setOrb(clampPos({ x: orb.x + d.x, y: orb.y + d.y }, { w: ORB, h: ORB })); setPanel(null);
+    e.preventDefault(); move(clampPos({ x: orb.x + d.x, y: orb.y + d.y }, { w: ORB, h: ORB })); setPanel(null);
   };
 
   useEffect(() => { if (request) setOpen(true); }, [request]);
@@ -72,7 +81,7 @@ export function Assistant({ title, note, greeting, quickStarts, respond, placeho
   return (
     <Panel title={title} note={note} greeting={greeting} quickStarts={quickStarts} respond={respond} placeholder={placeholder} request={request}
       pos={pp} setPos={setPanel} size={size}
-      onClose={() => { setOrb(clampPos({ x: pp.x + size.w - ORB, y: pp.y + size.h - ORB }, { w: ORB, h: ORB })); setPanel(null); setOpen(false); }} />
+      onClose={() => { move(clampPos({ x: pp.x + size.w - ORB, y: pp.y + size.h - ORB }, { w: ORB, h: ORB })); setPanel(null); setOpen(false); }} />
   );
 }
 
