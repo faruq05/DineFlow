@@ -1,7 +1,8 @@
 <?php
 
-use App\Modules\Auth\Http\AuthController;
 use App\Http\Middleware\SetTenantFromUser;
+use App\Modules\Auth\Http\AuthController;
+use App\Modules\Menu\Http\MenuController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -12,9 +13,20 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
 
-        // Dashboard routes: tenant comes from the authenticated user only.
+        // Dashboard: tenant comes from the authenticated user only.
         Route::middleware(SetTenantFromUser::class)->prefix('dashboard')->group(function () {
             Route::get('restaurant', [AuthController::class, 'restaurant']);
+
+            Route::get('menu', [MenuController::class, 'index']);
+
+            Route::middleware('role:owner')->group(function () {
+                Route::post('menu/categories', [MenuController::class, 'storeCategory']);
+                Route::patch('menu/categories/{category}', [MenuController::class, 'updateCategory']);
+                Route::delete('menu/categories/{category}', [MenuController::class, 'destroyCategory']);
+                Route::post('menu/items', [MenuController::class, 'storeItem']);
+                Route::post('menu/items/{item}', [MenuController::class, 'updateItem']); // POST for multipart uploads
+                Route::delete('menu/items/{item}', [MenuController::class, 'destroyItem']);
+            });
         });
     });
 });
