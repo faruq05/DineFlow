@@ -7,7 +7,7 @@ Read this file at session start; open other docs only for the current task. Upda
 ## 1. Current plan (simplified MVP, ~8 wks)
 - Scope: one branch per restaurant, roles `owner|waiter|kitchen`, polling (no Reverb), minimal admin.
 - Deferred: AI, embeds, loyalty, CRM, WhatsApp, plans/metering, WP plugin, Postgres RLS, custom roles, multi-branch.
-- **S1 (wk 1–2)** scaffold ✅, Docker dev env ✅, auth + signup ✅, menu CRUD + images ✅, tables + QR ✅, seed ✅, mock guard ✅. Left: frontend workspace.
+- **S1 (wk 1–2)** scaffold ✅, Docker ✅, auth + signup ✅, menu + images ✅, tables + QR ✅, seed ✅, mock guard ✅, frontend shell ✅ (Omor, PR #2). Left: wire frontend to the API.
 - **S2 (wk 3–4)** public menu via QR, cart, pay-at-restaurant order, mock OTP, live order + kitchen (polling).
 - **S3 (wk 5–6)** running bill, cash, close table, receipt, EN/BN, tax/service-charge settings.
 - **S4 (wk 7–8)** pilot 3 restaurants, real SMS, backups, VPS. Then SSLCommerz → subscriptions → AI.
@@ -44,6 +44,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Test client reuses one app** → auth user and TenantContext leaked between requests in one test. Fix: `Tests\TestCase::call()` resets guards + scoped instances per request.
 - **`User` not mass-assignable** (`tenant_id`, `role`) → set explicitly in code; factories `make()` then assign.
 - **GD missing** for real image uploads → added `gd` to `docker/php/Dockerfile`.
+- **Overwrote Omor's existing `frontend/` (PR #2, b201969) while scaffolding.** Restored with `git checkout -- frontend` before any commit; nothing lost. Rule: inspect the tree before creating files. Verified after restore: frozen install, typecheck, 9 tests, build all pass.
 - A stuck `docker compose build` ran >30 min; killed, rebuilt with `--progress=plain` (done in <1 min).
 
 ## Dev env (Docker, Windows + Docker Desktop + WSL 2)
@@ -78,5 +79,15 @@ Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner appr
 - No secrets in git or frontend bundles; no `env()` outside config.
 - Don't delete volumes, databases or project files without owner approval.
 - Don't run `pest --init` or `migrate:fresh` against `dineflow`.
+- Don't use raw colors in components (use theme tokens like `bg-primary`) or format money by hand (`formatMoney`).
 - Don't build deferred items (see §1) until MVP ships.
 - Don't paste big files or whole docs; show only failing test output.
+
+## Frontend (Omor, PR #2 — do not overwrite)
+`frontend/` pnpm workspace (Node 22+; pnpm 12 works). Data is mock until the API client exists.
+```
+cd frontend && pnpm install --frozen-lockfile
+pnpm dev:customer    # http://localhost:5173  (/t/{token} resolves via API; menu shows mock data)
+pnpm dev:dashboard   # http://localhost:5174
+pnpm typecheck && pnpm test && pnpm build
+```
