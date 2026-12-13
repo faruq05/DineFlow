@@ -3,6 +3,7 @@
 use App\Http\Middleware\ResolveTableFromToken;
 use App\Http\Middleware\SetTenantFromUser;
 use App\Modules\Auth\Http\AuthController;
+use App\Modules\Auth\Http\PasswordResetController;
 use App\Modules\Billing\Http\BillController;
 use App\Modules\Menu\Http\MenuController;
 use App\Modules\Operations\Http\OperationsController;
@@ -12,12 +13,17 @@ use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
 use App\Modules\Platform\Http\RestaurantController;
 use App\Modules\QRManagement\Http\TableController;
+use App\Modules\Tenancy\Http\PublicRestaurantController;
 use App\Modules\Tenancy\Http\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('auth/signup', [AuthController::class, 'signup'])->middleware('throttle:10,1,auth');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,auth');
+
+    Route::post('auth/password/forgot', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1,forgot');
+    Route::post('auth/password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1,reset');
+    Route::get('r/{slug}', [PublicRestaurantController::class, 'show'])->middleware('throttle:120,1,public');
 
     // Diner (public): the QR token resolves tenant and table.
     Route::prefix('t/{token}')->middleware(['throttle:600,1,diner', ResolveTableFromToken::class])->group(function () {

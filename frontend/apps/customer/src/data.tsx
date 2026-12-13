@@ -32,6 +32,7 @@ const Ctx = createContext<MenuData>(demoData);
 export const MenuProvider = Ctx.Provider;
 export const useMenu = () => useContext(Ctx);
 
+export const slugFromPath = (path: string) => /^\/r\/([a-z0-9-]+)\/?$/.exec(path)?.[1] ?? null;
 export const tokenFromPath = (path: string) => /^\/t\/([a-f0-9]{64})\/?$/.exec(path)?.[1] ?? null;
 
 interface ApiTable {
@@ -49,11 +50,41 @@ interface ApiMenu {
   }[] }[];
 }
 
+/** The API's menu in the shape the screens use, in the guest's language. */
+function toMenu(data: ApiMenu): Pick<MenuData, "categories" | "menu"> {
+  const local = (en: string, bangla: string | null | undefined) => (getLang() === "bn" && bangla ? bangla : en);
+  return {
+    categories: data.categories.filter((c) => c.items.length).map((c) => local(c.name, c.name_bn)),
+  menu: data.categories.flatMap((c) => c.items.map((i): MenuItem => ({
+    id: i.id, category: local(c.name, c.name_bn), name: local(i.name, i.name_bn), description: i.description, price: i.price, available: i.available,
+    tags: i.tags as MenuItem["tags"], emoji: i.emoji || "🍽️",
+    // Uploaded photos are served by the API host; go through the same-origin proxy so phones can load them.
+    image: i.image_url ? i.image_url.replace(/^https?:\/\/[^/]+(?=\/storage\/)/, "") : undefined,
+    calories: i.calories ?? undefined, prepMinutes: i.prep_minutes ?? undefined,
+    allergens: i.allergens,
+    options: i.options.map((o) => ({ id: o.id, label: o.label, min: o.min, max: o.max, priceMode: o.price_mode, choices: o.choices.map((ch) => ({ id: ch.id, label: ch.label, price: ch.price_minor })) })),
+  }))),
+  };
+}
+
+/** A restaurant's public page: who they are and what they serve, with no table and no ordering. */
+export async function loadPublicPage(slug: string): Promise<MenuData> {
+  const data = await api<ApiMenu & { restaurant: Omit<ApiTable["restaurant"], "charges"> }>(`/r/${slug}`);
+  const r = data.restaurant;
+  setDefaultLang(r.locale);
+  Object.assign(restaurant, { name: r.name, currency: r.currency, locale: localeFor(), branch: r.branch ?? "" });
+  return {
+    ...demoData,
+    profile: { branch: r.branch, address: r.address, hours: r.hours, tagline: r.tagline },
+    theme: r.theme,
+    ...toMenu(data),
+  };
+}
+
 export async function loadMenu(token: string): Promise<MenuData> {
   const [info, data] = await Promise.all([api<ApiTable>(`/t/${token}`), api<ApiMenu>(`/t/${token}/menu`)]);
   const r = info.restaurant;
   setDefaultLang(r.locale);
-  const local = (en: string, bangla: string | null | undefined) => (getLang() === "bn" && bangla ? bangla : en);
   // Money formatting and cart estimates read this object; fill it from the restaurant's own settings.
   Object.assign(restaurant, {
     name: r.name, currency: r.currency, locale: localeFor(), branch: r.branch ?? "",
@@ -68,15 +99,6 @@ export async function loadMenu(token: string): Promise<MenuData> {
     testPayments: info.test_payments,
     onlinePayments: info.online_payments,
     theme: r.theme,
-    categories: data.categories.filter((c) => c.items.length).map((c) => local(c.name, c.name_bn)),
-    menu: data.categories.flatMap((c) => c.items.map((i): MenuItem => ({
-      id: i.id, category: local(c.name, c.name_bn), name: local(i.name, i.name_bn), description: i.description, price: i.price, available: i.available,
-      tags: i.tags as MenuItem["tags"], emoji: i.emoji || "🍽️",
-      // Uploaded photos are served by the API host; go through the same-origin proxy so phones can load them.
-      image: i.image_url ? i.image_url.replace(/^https?:\/\/[^/]+(?=\/storage\/)/, "") : undefined,
-      calories: i.calories ?? undefined, prepMinutes: i.prep_minutes ?? undefined,
-      allergens: i.allergens,
-      options: i.options.map((o) => ({ id: o.id, label: o.label, min: o.min, max: o.max, priceMode: o.price_mode, choices: o.choices.map((ch) => ({ id: ch.id, label: ch.label, price: ch.price_minor })) })),
-    }))),
+    ...toMenu(data),
   };
 }

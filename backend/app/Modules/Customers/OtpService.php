@@ -22,6 +22,15 @@ class OtpService
             throw ValidationException::withMessages(['phone' => ['Please wait a minute before asking for another code.']]);
         }
 
+        $today = fn () => OtpChallenge::query()->where('created_at', '>', now()->subDay());
+        // The phone cap counts every restaurant; only the number of codes is read across them.
+        if ($today()->withoutGlobalScope('tenant')->where('phone', $phone)->count() >= config('dineflow.sms_limits.per_phone_per_day')) {
+            throw ValidationException::withMessages(['phone' => ['Too many codes for this number today. Please ask a member of staff.']]);
+        }
+        if ($today()->count() >= config('dineflow.sms_limits.per_restaurant_per_day')) {
+            throw ValidationException::withMessages(['phone' => ['Codes are not available right now. Please ask a member of staff.']]);
+        }
+
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         OtpChallenge::create([
             'phone' => $phone,

@@ -41,9 +41,10 @@ Read this file at session start; open other docs only for the current task. Upda
 
 - **Pilot setup (2026-12-13):** production images in `docker/prod/` (rehearsed locally), `docker/backup.sh` + `restore-drill.sh` (drill passed), `PAYMENT_DRIVER=none` for pay-at-restaurant only. Steps: `docs/DEPLOY.md`.
 
+- **Public page, password reset, VAT field (2026-12-14):** `/r/{web-name}` (`GET /api/v1/r/{slug}`, owner can rename or switch off); reset link by email (`EmailProvider`, Mailpit locally, `DASHBOARD_URL`); VAT has its own % field (still one line in `settings.charges`); SMS daily caps, real adapter steps in `docs/SMS.md`.
+
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
-- [ ] Password reset (server work needed)
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
 - [ ] Real SMS and online payment providers (both mocked)
 - Charges are set up per restaurant (`settings.charges`, `BillCalculator`); never hardcode VAT, duty or service charge.

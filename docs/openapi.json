@@ -41,6 +41,28 @@
                 }
             }
         },
+        "/api/v1/auth/password/forgot": {
+            "post": {
+                "operationId": "post_auth_password_forgot",
+                "summary": "PasswordResetController@forgot",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/password/reset": {
+            "post": {
+                "operationId": "post_auth_password_reset",
+                "summary": "PasswordResetController@reset",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/auth/signup": {
             "post": {
                 "operationId": "post_auth_signup",
@@ -833,6 +855,27 @@
                 "security": [
                     {
                         "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/r/{slug}": {
+            "get": {
+                "operationId": "get_r_slug_",
+                "summary": "PublicRestaurantController@show",
+                "parameters": [
+                    {
+                        "name": "slug",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
                     }
                 ],
                 "responses": {
