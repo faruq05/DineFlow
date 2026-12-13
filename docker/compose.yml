@@ -45,6 +45,41 @@ services:
     depends_on:
       app: { condition: service_started }
 
+  # Only for the end-to-end test (`docker compose --profile e2e up -d api-e2e`): its own database, so
+  # test restaurants never appear in the development data.
+  e2e-db:
+    profiles: [ e2e ]
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in docker/.env}
+    command: >-
+      sh -c "psql -h postgres -U dineflow -d dineflow -tAc \"SELECT 1 FROM pg_database WHERE datname='dineflow_e2e'\" | grep -q 1
+      || createdb -h postgres -U dineflow dineflow_e2e"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api-e2e:
+    profiles: [ e2e ]
+    build: { context: ./php, dockerfile: Dockerfile }
+    image: dineflow-php:local
+    working_dir: /var/www/backend
+    command: sh -c "php artisan migrate --force && cd public && exec php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
+    env_file: [ ../backend/.env ]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_DATABASE: dineflow_e2e
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      LOG_CHANNEL: stderr
+      CUSTOMER_APP_URL: http://localhost:5273
+    ports: [ "8010:8000" ]
+    volumes:
+      - ../backend:/var/www/backend
+      - backend_vendor:/var/www/backend/vendor
+    depends_on:
+      e2e-db: { condition: service_completed_successfully }
+
   nginx:
     image: nginx:1.27-alpine
     ports: [ "8000:80" ]

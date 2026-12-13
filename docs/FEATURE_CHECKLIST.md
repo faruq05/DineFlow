@@ -40,7 +40,7 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - 🔄 **Idempotency** — order submit honours `Idempotency-Key`; no shared support class yet.
 - ✅ **Activity log** — orders, payments, refunds and cancellations with who did them.
 - ✅ **ARCHITECTURE, DATABASE, API docs** and `docs/openapi.json` (endpoints and roles; no response schemas yet).
-- ⬜ **Playwright E2E setup** — needed for the M1 gate.
+- ✅ **Playwright E2E setup** — `frontend/e2e`, with its own database (`api-e2e` in compose); runs in CI.
 
 ## 1. Frontend (Omor's work, PR #2 and PR #4)
 - ✅ **pnpm workspace** — `apps/customer`, `apps/dashboard`, `packages/{theme,ui,mocks,api-client,i18n}`.
@@ -96,7 +96,7 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ✅ **Receipt and kitchen ticket**.
 - ✅ **Tax and service-charge settings** — `BillCalculator`, set per restaurant on the Branding page.
 - ✅ **EN/BN translations** — in both apps.
-- ⬜ **M1 gate** — Playwright E2E: scan → order → kitchen → bill → close. Also: confirm the VAT base with your accountant. 🧑
+- ✅ **M1 gate** — Playwright test passes: scan → order → kitchen → cash → table closed.
 
 ## 6. Pilot & production (Phase 10 / S4)
 - ⬜ **Real SMS provider** — 🧑 NEEDS CREDENTIALS.

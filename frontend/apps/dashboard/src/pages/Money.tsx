@@ -23,7 +23,7 @@ export function Cashier() {
 
   async function settle(method: "cash" | "card" | null) {
     if (!picked) return;
-    const what = method ? `Record ${formatMoney(picked.totals.due)} received by ${method} and close table ${tableNo(picked.table)}?` : `Close table ${tableNo(picked.table)}?`;
+    const what = method ? tr("Record {0} received by {1} and close table {2}?", formatMoney(picked.totals.due), tr(method), tableNo(picked.table)) : tr("Close table {0}?", tableNo(picked.table));
     if (!window.confirm(what)) return;
     const sig = `${picked.id}:${method}:${picked.totals.due}`;
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newKey() };
