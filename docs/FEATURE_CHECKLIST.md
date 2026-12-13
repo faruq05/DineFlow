@@ -60,9 +60,9 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ✅ **Owner-only writes** — `role:owner` middleware; waiters and kitchen can read.
 - ✅ **Staff accounts** — owner creates waiter and kitchen accounts.
 - ✅ **Restaurant settings API** — name, currency, locale, timezone, service charge, tax and theme (owner only).
-- ⬜ **Public slug resolver** — for restaurant pages.
+- ✅ **Public slug resolver** — `/r/{web-name}` shows the restaurant and its menu; the owner changes the name or switches the page off.
 - ✅ **Platform admin (minimal)** — list of all restaurants with counts; `php artisan dineflow:make-admin {email}`.
-- ⬜ **Password reset** — via Mailpit locally.
+- ✅ **Password reset** — emailed one-time link (60 min), signs out other devices. Mailpit locally; SMTP in production.
 
 ## 3. Menu & tables (Phase 2)
 - ✅ **Sizes, add-ons and allergens** — per dish: a size sets the price, add-ons add to it, with least/most picks and an on/off switch per group and choice. Each restaurant keeps its own allergen list; guests and staff see a dish's allergens.

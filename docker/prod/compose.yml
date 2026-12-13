@@ -22,6 +22,7 @@ x-app: &app
     FILESYSTEM_DISK: public
     APP_URL: https://${ORDER_DOMAIN:?set ORDER_DOMAIN}
     CUSTOMER_APP_URL: https://${ORDER_DOMAIN}
+    DASHBOARD_URL: https://${STAFF_DOMAIN}
     FRONTEND_URLS: https://${ORDER_DOMAIN},https://${STAFF_DOMAIN:?set STAFF_DOMAIN}
   volumes:
     - uploads:/var/www/backend/storage/app/public

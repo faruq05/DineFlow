@@ -7,12 +7,15 @@ use App\Modules\Billing\MockPaymentGateway;
 use App\Modules\Billing\PaymentGateway;
 use App\Support\Config\EnvironmentGuard;
 use App\Support\Config\ProviderGuard;
+use App\Support\Mail\EmailProvider;
+use App\Support\Mail\LaravelEmailProvider;
 use App\Support\Sms\MockSmsProvider;
 use App\Support\Sms\SmsProvider;
 use App\Support\Storage\FileStorageProvider;
 use App\Support\Storage\LocalFileStorage;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,8 +23,12 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(TenantContext::class);
         $this->app->bind(FileStorageProvider::class, LocalFileStorage::class);
-        // Only the mock exists; a real SMS adapter is NEEDS CREDENTIALS (Stage 4).
-        $this->app->bind(SmsProvider::class, MockSmsProvider::class);
+        $this->app->bind(EmailProvider::class, LaravelEmailProvider::class);
+        // Only the mock exists; a real SMS adapter is NEEDS CREDENTIALS (Stage 4). See docs/SMS.md.
+        $this->app->bind(SmsProvider::class, fn () => match (config('dineflow.drivers.sms')) {
+            'mock' => new MockSmsProvider,
+            default => throw new RuntimeException('No SMS adapter for driver "'.config('dineflow.drivers.sms').'" yet. See docs/SMS.md.'),
+        });
         // Only the mock exists; a real gateway (SSLCommerz) is NEEDS CREDENTIALS.
         $this->app->bind(PaymentGateway::class, fn () => config('dineflow.drivers.payment') === 'none' ? new DisabledPaymentGateway : new MockPaymentGateway);
     }
@@ -33,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
             'debug' => (bool) config('app.debug'),
             'db_password' => config('database.connections.'.config('database.default').'.password'),
             'customer_url' => config('dineflow.customer_url'),
+            'dashboard_url' => config('dineflow.dashboard_url'),
         ]);
         ProviderGuard::assertNoMockInProduction(
             $this->app->environment(),

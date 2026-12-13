@@ -11,6 +11,7 @@ import { PageHeader, useAction, useLoad } from "../kit";
 export interface RestaurantSettings {
   name: string; currency: string; locale: string; charges: Charge[]; theme: object | null;
   allergens: { id: string; name: string; enabled: boolean }[];
+  slug: string; public_page: boolean; public_url: string;
   branch: string | null; address: string | null; hours: string | null; tagline: string | null;
 }
 
@@ -39,12 +40,27 @@ export function SettingsPage({ settings, onSaved }: { settings: RestaurantSettin
 
 type Save = (body: object, done: string) => Promise<boolean>;
 
+/** VAT has its own field. It is stored as one of the charge lines, so the bill math is shared. */
+const isVat = (name: string) => ["vat", "ভ্যাট"].includes(name.trim().toLowerCase());
+const asText = (c: Charge) => ({ name: c.name, rate: String(c.rate_bps / 100), on: c.on });
+
 function Profile({ settings, save, busy }: { settings: RestaurantSettings; save: Save; busy: boolean }) {
   const [f, setF] = useState({
     name: settings.name, branch: settings.branch ?? "", address: settings.address ?? "", hours: settings.hours ?? "", tagline: settings.tagline ?? "",
   });
   // Kept as text while typing, so "7." and an empty box are not rewritten.
-  const [charges, setCharges] = useState(() => settings.charges.map((c) => ({ name: c.name, rate: String(c.rate_bps / 100), on: c.on })));
+  const vatAt = settings.charges.findIndex((c) => isVat(c.name));
+  const savedVat = settings.charges[vatAt];
+  const [vat, setVat] = useState(() => (savedVat ? asText(savedVat) : { name: "VAT", rate: "0", on: "running" as Charge["on"] }));
+  const [charges, setCharges] = useState(() => settings.charges.filter((_, i) => i !== vatAt).map(asText));
+  // VAT keeps its place among the lines; a new one goes last.
+  const lines = () => {
+    const all = [...charges];
+    if (Number(vat.rate) > 0) all.splice(vatAt < 0 ? all.length : vatAt, 0, vat);
+    return all;
+  };
+  const [slug, setSlug] = useState(settings.slug);
+  const [publicPage, setPublicPage] = useState(settings.public_page);
   const setCharge = (i: number, patch: Partial<(typeof charges)[number]>) => setCharges((all) => all.map((c, k) => (k === i ? { ...c, ...patch } : c)));
   const [allergens, setAllergens] = useState(settings.allergens);
   const setAllergen = (id: string, patch: { name?: string; enabled?: boolean }) => setAllergens((all) => all.map((a) => (a.id === id ? { ...a, ...patch } : a)));
@@ -53,7 +69,9 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
     e.preventDefault();
     void save({
       name: f.name.trim(), branch: f.branch.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, tagline: f.tagline.trim() || null,
-      charges: charges.map((c) => ({ name: c.name.trim(), rate_bps: Math.round(Number(c.rate) * 100), on: c.on })),
+      charges: lines().map((c) => ({ name: c.name.trim(), rate_bps: Math.round(Number(c.rate) * 100), on: c.on })),
+      public_page: publicPage,
+      ...(slug !== settings.slug && { slug }),
       allergens: allergens.filter((a) => a.name.trim()).map((a) => ({ ...a, name: a.name.trim() })),
     }, "Settings saved");
   }
@@ -70,7 +88,12 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
       </Card>
       <Card className="grid gap-3 p-5">
         <h2 className="text-lg">{tr("Taxes and charges")}</h2>
-        <p className="text-xs text-muted">{tr("Add the lines your bill needs, such as VAT or a service charge. They are applied from top to bottom. Check the rules with your accountant.")}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Field label={tr("VAT (%)")} type="number" min={0} max={50} step="0.01" required value={vat.rate} onChange={(e) => setVat((v) => ({ ...v, rate: e.target.value }))} />
+          <Select label={tr("VAT is worked out on")} value={vat.on} onChange={(on) => setVat((v) => ({ ...v, on: on as Charge["on"] }))}
+            options={[{ value: "running", label: tr("Food and the charges above") }, { value: "food", label: tr("Food price") }]} />
+        </div>
+        <p className="text-xs text-muted">{tr("Enter 0 if you do not charge VAT. Add any other lines your bill needs below, such as a service charge. Check the rules with your accountant.")}</p>
         {charges.map((c, i) => (
           <div key={i} className="grid items-end gap-2 rounded-md bg-low p-3 sm:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)_auto]">
             <Field label={tr("Name on the bill")} required maxLength={40} value={c.name} onChange={(e) => setCharge(i, { name: e.target.value })} />
@@ -80,8 +103,13 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
             <Button type="button" variant="outline" onClick={() => setCharges((all) => all.filter((_, k) => k !== i))} aria-label={tr("Remove {0}", c.name)}>{tr("Remove")}</Button>
           </div>
         ))}
-        {charges.length === 0 && <p className="text-sm text-muted">{tr("No charges. Guests pay the menu price.")}</p>}
-        {charges.length < 6 && <Button type="button" variant="soft" className="justify-self-start" onClick={() => setCharges((all) => [...all, { name: all.length ? "" : "VAT", rate: "", on: "running" }])}>{tr("+ Add charge")}</Button>}
+                {charges.length < 5 && <Button type="button" variant="soft" className="justify-self-start" onClick={() => setCharges((all) => [...all, { name: "", rate: "", on: "food" }])}>{tr("+ Add charge")}</Button>}
+      </Card>
+      <Card className="grid gap-3 p-5">
+        <h2 className="text-lg">{tr("Public page")}</h2>
+        <label className="flex items-center justify-between gap-2 text-sm">{tr("Show a public page with your menu")}<Switch label={tr("Show a public page with your menu")} checked={publicPage} onChange={setPublicPage} /></label>
+        <Field label={tr("Web name")} required minLength={3} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" hint={tr("Small letters, numbers and dashes")} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} />
+        {settings.public_page && <a href={settings.public_url} target="_blank" rel="noreferrer" className="break-all text-sm font-medium text-primary underline">{settings.public_url}</a>}
       </Card>
       <Card className="grid gap-3 p-5">
         <h2 className="text-lg">{tr("Allergens")}</h2>
@@ -107,7 +135,7 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
           <p className="text-sm opacity-85">{f.tagline}</p>
         </div>
         <dl className="grid gap-3 p-4 text-sm">
-          {([["Branch", f.branch], ["Address", f.address], ["Hours", f.hours], ...charges.map((c) => [c.name, `${c.rate || 0}%`] as const)] as const).map(([k, v]) => (
+          {([["Branch", f.branch], ["Address", f.address], ["Hours", f.hours], ...lines().map((c) => [c.name, `${c.rate || 0}%`] as const)] as const).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4"><dt className="text-muted">{tr(k)}</dt><dd className="text-right font-medium">{v || "–"}</dd></div>
           ))}
         </dl>

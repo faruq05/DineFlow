@@ -4,8 +4,79 @@ import { Button, Card, Field, Icon, LangSwitch, Photo, cx, scene } from "@dinefl
 import { api, session } from "./api";
 
 export function Login({ onDone }: { onDone: () => void }) {
-  const [signup, setSignup] = useState(false);
-  return signup ? <Signup onDone={onDone} onBack={() => setSignup(false)} /> : <SignIn onDone={onDone} onSignup={() => setSignup(true)} />;
+  const [screen, setScreen] = useState<"signin" | "signup" | "forgot">("signin");
+  if (screen === "signup") return <Signup onDone={onDone} onBack={() => setScreen("signin")} />;
+  if (screen === "forgot") return <Forgot onBack={() => setScreen("signin")} />;
+  return <SignIn onDone={onDone} onSignup={() => setScreen("signup")} onForgot={() => setScreen("forgot")} />;
+}
+
+function Forgot({ onBack }: { onBack: () => void }) {
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api("/auth/password/forgot", { method: "POST", body: { email } });
+      setSent(true);
+    } catch (x) {
+      setError((x as Error).message);
+    }
+    setBusy(false);
+  }
+  return (
+    <Frame title={tr("Forgot your password?")} subtitle={tr("We will email you a link to choose a new one.")}>
+      <Card className="p-6">
+        {sent ? <p role="status" className="text-sm">{tr("If that email has an account, a reset link is on its way. It works once, for 60 minutes.")}</p> : (
+          <form onSubmit={(e) => void submit(e)} className="grid gap-4">
+            <Field label={tr("Email")} type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+            <Button type="submit" size="lg" loading={busy}>{tr("Email me a link")}</Button>
+          </form>
+        )}
+      </Card>
+      <p className="mt-4 text-center text-sm"><button type="button" onClick={onBack} className="cursor-pointer font-medium text-primary underline">{tr("Back to sign in")}</button></p>
+    </Frame>
+  );
+}
+
+/** Where the emailed link lands. The token sits after "#", so it is never sent to a server log. */
+export function ResetPassword() {
+  const [link] = useState(() => new URLSearchParams(window.location.hash.slice(1)));
+  const [password, setPassword] = useState("");
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api("/auth/password/reset", { method: "POST", body: { email: link.get("email"), token: link.get("token"), password } });
+      session.set(null);
+      setDone(true);
+    } catch (x) {
+      setError((x as Error).message);
+    }
+    setBusy(false);
+  }
+  return (
+    <Frame title={tr("Choose a new password")} subtitle={link.get("email") ?? ""}>
+      <Card className="p-6">
+        {done ? <p role="status" className="text-sm">{tr("Your password is changed and other devices are signed out.")}</p> : (
+          <form onSubmit={(e) => void submit(e)} className="grid gap-4">
+            <Field label={tr("New password")} type="password" required minLength={10} autoComplete="new-password" hint={tr("At least 10 characters")} value={password} onChange={(e) => setPassword(e.target.value)} />
+            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+            <Button type="submit" size="lg" loading={busy}>{tr("Save new password")}</Button>
+          </form>
+        )}
+      </Card>
+      <p className="mt-4 text-center text-sm"><a href="/" className="font-medium text-primary underline">{tr("Back to sign in")}</a></p>
+    </Frame>
+  );
 }
 
 function Frame({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
@@ -38,7 +109,7 @@ function Frame({ title, subtitle, children }: { title: string; subtitle: string;
   );
 }
 
-function SignIn({ onDone, onSignup }: { onDone: () => void; onSignup: () => void }) {
+function SignIn({ onDone, onSignup, onForgot }: { onDone: () => void; onSignup: () => void; onForgot: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -64,6 +135,7 @@ function SignIn({ onDone, onSignup }: { onDone: () => void; onSignup: () => void
           <Field label={tr("Password")} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <Button type="submit" size="lg" loading={busy}>{tr("Clock in")}</Button>
+          <button type="button" onClick={onForgot} className="cursor-pointer text-sm font-medium text-primary underline">{tr("Forgot your password?")}</button>
         </form>
       </Card>
       <p className="mt-4 text-center text-sm text-muted">{tr("New restaurant?")}{" "}<button type="button" onClick={onSignup} className="cursor-pointer font-medium text-primary underline">{tr("Create your workspace")}</button></p>
