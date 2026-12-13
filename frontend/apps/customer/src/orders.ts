@@ -17,10 +17,10 @@ const KEEP_MS = 12 * 60 * 60 * 1000;
 const POLL_MS = 5000;
 const over = (o?: DinerOrder) => !!o && (o.status === "Cancelled" || (o.status === "Completed" && o.payment_status !== "Unpaid"));
 
-export function useOrders(token: string | null) {
+export function useOrders(token: string) {
   const key = `dineflow.orders.${token}`;
-  const [saved, setSaved] = useState<Saved[]>(() => (token ? store.get<Saved[]>(key, []).filter((s) => Date.now() - s.at < KEEP_MS) : []));
-  useEffect(() => { if (token) store.set(key, saved); }, [token, key, saved]);
+  const [saved, setSaved] = useState<Saved[]>(() => store.get<Saved[]>(key, []).filter((s) => Date.now() - s.at < KEEP_MS));
+  useEffect(() => { store.set(key, saved); }, [key, saved]);
 
   const put = useCallback((id: string, order: DinerOrder) => setSaved((list) => list.map((s) => (s.id === id ? { ...s, order } : s))), []);
   const addOrder = useCallback((order: DinerOrder, track: string) =>
@@ -28,7 +28,7 @@ export function useOrders(token: string | null) {
 
   const open = saved.filter((s) => !over(s.order)).map((s) => `${s.id}:${s.track}`).join(",");
   useEffect(() => {
-    if (!token || !open) return;
+    if (!open) return;
     const poll = () => {
       for (const pair of open.split(",")) {
         const [id, track] = pair.split(":") as [string, string];

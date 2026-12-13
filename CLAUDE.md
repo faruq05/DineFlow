@@ -31,7 +31,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - Tests: **27 passing on PostgreSQL** (`dineflow_test`): money, tenant isolation, auth (incl. cross-tenant dashboard), menu (incl. cross-tenant + waiter 403 + image), QR (token storage, rotate/revoke, cross-tenant), seeder + mock guard.
 
 - **S2:** diner API `/api/v1/t/{token}/{menu,quote,otp,otp/verify,orders}` (tracking needs `X-Track-Token`); staff `dashboard/{orders,orders/{id}/status,settings}`. `OrderPlacer` locks the tenant row (numbers from #1001, idempotent). Money rules in `BillCalculator` (tax on subtotal + service charge). Dishes have `public_id`, `emoji`, `tags`, `options`.
-- Frontend: apps call `/api` through the Vite proxy; `/` without a token is a demo preview; dashboard needs staff sign-in.
+- Frontend: apps call `/api` through the Vite proxy; `/` without a table token only asks the guest to scan the QR (no demo menu, no public menu page: owner, 2026-12-14); dashboard needs staff sign-in.
 - Tests: **34 backend** (PostgreSQL), **30 frontend**.
 - **Stitch design (2026-12-13, branch `claude/project-thread-o2i5cg`):** all diner and staff screens built from the owner's 24-screen export. New: shared table cart, service requests (call server / bill), counter settle + refunds, **test** online payment (`PaymentGateway`), staff orders, daily report, activity log, staff accounts, supplementary duty. Stock and expenses have API and tables but no screen (not in the feature list). Routes in `backend/routes/api.php`.
 - Tests now: **42 backend**, **28 frontend**.
@@ -41,7 +41,7 @@ Read this file at session start; open other docs only for the current task. Upda
 
 - **Pilot setup (2026-12-13):** production images in `docker/prod/` (rehearsed locally), `docker/backup.sh` + `restore-drill.sh` (drill passed), `PAYMENT_DRIVER=none` for pay-at-restaurant only. Steps: `docs/DEPLOY.md`.
 
-- **Public page, password reset, VAT field (2026-12-14):** `/r/{web-name}` (`GET /api/v1/r/{slug}`, owner can rename or switch off); reset link by email (`EmailProvider`, Mailpit locally, `DASHBOARD_URL`); VAT has its own % field (still one line in `settings.charges`); SMS daily caps, real adapter steps in `docs/SMS.md`.
+- **Password reset, VAT field (2026-12-14):** reset link by email (`EmailProvider`, Mailpit locally, `DASHBOARD_URL`); VAT has its own % field (still one line in `settings.charges`); SMS daily caps, real adapter steps in `docs/SMS.md`.
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants

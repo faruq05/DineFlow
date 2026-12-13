@@ -87,7 +87,6 @@ export function ActionsCard({ actions }: { actions: { id: "call-waiter" | "reque
   const toast = useToast();
   const { token } = useMenu();
   const send = (id: "call-waiter" | "request-bill") => {
-    if (!token) return toast(tr("Scan a table QR to reach the staff"));
     api(`/t/${token}/requests`, { method: "POST", body: { type: id === "call-waiter" ? "call_server" : "bill" } })
       .then(() => toast(id === "call-waiter" ? tr("A server is coming over") : tr("The bill is on its way")), (e: Error) => toast(e.message));
   };

@@ -11,7 +11,7 @@ import { PageHeader, useAction, useLoad } from "../kit";
 export interface RestaurantSettings {
   name: string; currency: string; locale: string; charges: Charge[]; theme: object | null;
   allergens: { id: string; name: string; enabled: boolean }[];
-  slug: string; public_page: boolean; public_url: string;
+  
   branch: string | null; address: string | null; hours: string | null; tagline: string | null;
 }
 
@@ -59,8 +59,6 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
     if (Number(vat.rate) > 0) all.splice(vatAt < 0 ? all.length : vatAt, 0, vat);
     return all;
   };
-  const [slug, setSlug] = useState(settings.slug);
-  const [publicPage, setPublicPage] = useState(settings.public_page);
   const setCharge = (i: number, patch: Partial<(typeof charges)[number]>) => setCharges((all) => all.map((c, k) => (k === i ? { ...c, ...patch } : c)));
   const [allergens, setAllergens] = useState(settings.allergens);
   const setAllergen = (id: string, patch: { name?: string; enabled?: boolean }) => setAllergens((all) => all.map((a) => (a.id === id ? { ...a, ...patch } : a)));
@@ -70,8 +68,6 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
     void save({
       name: f.name.trim(), branch: f.branch.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, tagline: f.tagline.trim() || null,
       charges: lines().map((c) => ({ name: c.name.trim(), rate_bps: Math.round(Number(c.rate) * 100), on: c.on })),
-      public_page: publicPage,
-      ...(slug !== settings.slug && { slug }),
       allergens: allergens.filter((a) => a.name.trim()).map((a) => ({ ...a, name: a.name.trim() })),
     }, "Settings saved");
   }
@@ -104,12 +100,6 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
           </div>
         ))}
                 {charges.length < 5 && <Button type="button" variant="soft" className="justify-self-start" onClick={() => setCharges((all) => [...all, { name: "", rate: "", on: "food" }])}>{tr("+ Add charge")}</Button>}
-      </Card>
-      <Card className="grid gap-3 p-5">
-        <h2 className="text-lg">{tr("Public page")}</h2>
-        <label className="flex items-center justify-between gap-2 text-sm">{tr("Show a public page with your menu")}<Switch label={tr("Show a public page with your menu")} checked={publicPage} onChange={setPublicPage} /></label>
-        <Field label={tr("Web name")} required minLength={3} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" hint={tr("Small letters, numbers and dashes")} value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} />
-        {settings.public_page && <a href={settings.public_url} target="_blank" rel="noreferrer" className="break-all text-sm font-medium text-primary underline">{settings.public_url}</a>}
       </Card>
       <Card className="grid gap-3 p-5">
         <h2 className="text-lg">{tr("Allergens")}</h2>
