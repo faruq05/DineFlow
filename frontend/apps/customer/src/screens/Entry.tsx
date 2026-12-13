@@ -11,7 +11,7 @@ const POINTS = [["users", "Order together", "One basket per table"], ["clock", "
 
 /** Screen 1: the QR landing page. */
 export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: () => void }) {
-  const { token, tableName, area, capacity, profile, menu, categories } = useMenu();
+  const { tableName, area, capacity, profile, menu, categories } = useMenu();
   const { dinerName, setDinerName } = useCart();
   const { theme } = useTheme();
   const table = tableName.replace(/^T(?=\d)/, "");
@@ -21,7 +21,7 @@ export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: 
       <Hero cover={theme.hero} className="flex min-h-[24rem] flex-col justify-between p-5 text-white sm:min-h-[30rem] sm:p-8 lg:sticky lg:top-0 lg:h-dvh lg:p-14">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-xs font-medium backdrop-blur">
-            <Icon name={token ? "check" : "qr"} size={14} />{token ? tr("QR checked in") : tr("Demo preview")}
+            <Icon name="check" size={14} />{tr("QR checked in")}
           </span>
           <span className="flex items-center gap-2"><span className="rounded-full bg-black/35 px-3 py-1.5 text-xs font-medium backdrop-blur">{tr("Dine-in only")}</span><LangSwitch className="bg-black/35" /></span>
         </div>

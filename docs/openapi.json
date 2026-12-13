@@ -864,27 +864,6 @@
                 }
             }
         },
-        "/api/v1/r/{slug}": {
-            "get": {
-                "operationId": "get_r_slug_",
-                "summary": "PublicRestaurantController@show",
-                "parameters": [
-                    {
-                        "name": "slug",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
         "/api/v1/t/{token}": {
             "get": {
                 "operationId": "get_t_token_",

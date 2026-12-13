@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { categories, menu, restaurant, type MenuItem, type Charge } from "@dineflow/mocks";
+import { restaurant, type MenuItem, type Charge } from "@dineflow/mocks";
 import type { ThemePatch } from "@dineflow/theme";
 import { api } from "./api";
 import { getLang, localeFor, setDefaultLang } from "@dineflow/i18n";
@@ -7,8 +7,8 @@ import { getLang, localeFor, setDefaultLang } from "@dineflow/i18n";
 export interface Profile { branch: string | null; address: string | null; hours: string | null; tagline: string | null }
 
 export interface MenuData {
-  /** null = demo preview (no QR scanned): sample menu, ordering disabled. */
-  token: string | null;
+  /** From the table's QR link. */
+  token: string;
   tableName: string;
   area: string | null;
   capacity: number | null;
@@ -22,17 +22,14 @@ export interface MenuData {
   theme: ThemePatch | null;
 }
 
-export const demoData: MenuData = {
-  token: null, tableName: "Demo", area: "Preview", capacity: 4, testPayments: true, onlinePayments: true,
-  profile: { branch: restaurant.branch, address: "Sample address", hours: "11:00 AM – 11:00 PM", tagline: "Cooked to order, served at your table." },
-  menu, categories: [...categories], theme: null,
-};
-
-const Ctx = createContext<MenuData>(demoData);
+const Ctx = createContext<MenuData | null>(null);
 export const MenuProvider = Ctx.Provider;
-export const useMenu = () => useContext(Ctx);
+export function useMenu(): MenuData {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useMenu must be used inside <MenuProvider>");
+  return v;
+}
 
-export const slugFromPath = (path: string) => /^\/r\/([a-z0-9-]+)\/?$/.exec(path)?.[1] ?? null;
 export const tokenFromPath = (path: string) => /^\/t\/([a-f0-9]{64})\/?$/.exec(path)?.[1] ?? null;
 
 interface ApiTable {
@@ -64,20 +61,6 @@ function toMenu(data: ApiMenu): Pick<MenuData, "categories" | "menu"> {
     allergens: i.allergens,
     options: i.options.map((o) => ({ id: o.id, label: o.label, min: o.min, max: o.max, priceMode: o.price_mode, choices: o.choices.map((ch) => ({ id: ch.id, label: ch.label, price: ch.price_minor })) })),
   }))),
-  };
-}
-
-/** A restaurant's public page: who they are and what they serve, with no table and no ordering. */
-export async function loadPublicPage(slug: string): Promise<MenuData> {
-  const data = await api<ApiMenu & { restaurant: Omit<ApiTable["restaurant"], "charges"> }>(`/r/${slug}`);
-  const r = data.restaurant;
-  setDefaultLang(r.locale);
-  Object.assign(restaurant, { name: r.name, currency: r.currency, locale: localeFor(), branch: r.branch ?? "" });
-  return {
-    ...demoData,
-    profile: { branch: r.branch, address: r.address, hours: r.hours, tagline: r.tagline },
-    theme: r.theme,
-    ...toMenu(data),
   };
 }
 

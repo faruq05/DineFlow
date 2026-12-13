@@ -51,15 +51,6 @@ class Tenant extends Model
         return array_values(array_filter($old, fn (array $c) => $c['rate_bps'] > 0));
     }
 
-    /** Web names that would read as part of DineFlow itself. */
-    public const RESERVED_SLUGS = ['admin', 'api', 'dashboard', 'dineflow', 'login', 'logout', 'me', 'platform', 'reset-password', 'signup', 'support', 'www'];
-
-    /** On until the owner switches it off. */
-    public function hasPublicPage(): bool
-    {
-        return (bool) ($this->settings['public_page'] ?? true);
-    }
-
     private const COMMON_ALLERGENS = ['gluten' => 'Gluten', 'milk' => 'Milk', 'eggs' => 'Eggs', 'peanuts' => 'Peanuts', 'tree-nuts' => 'Tree nuts', 'fish' => 'Fish', 'shellfish' => 'Shellfish', 'soy' => 'Soy', 'sesame' => 'Sesame', 'mustard' => 'Mustard'];
 
     /**

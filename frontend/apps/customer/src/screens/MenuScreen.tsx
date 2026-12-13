@@ -2,7 +2,7 @@ import { tr } from "@dineflow/i18n";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, restaurant, type MenuItem } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
-import { Badge, Button, Chip, Icon, LangSwitch, Photo, Quantity, ThemeDrawer, cx, scene } from "@dineflow/ui";
+import { Badge, Button, Chip, Icon, LangSwitch, Photo, Quantity, cx, scene } from "@dineflow/ui";
 import { quickStarts } from "../assistant/brain";
 import type { Tag } from "../assistant/engine";
 import { useCart } from "../cart";
@@ -25,7 +25,7 @@ interface Props {
 
 /** Screen 2: visual menu with the chef assistant. */
 export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, onTrack, onHome }: Props) {
-  const { token, menu, categories, profile } = useMenu();
+  const { menu, categories, profile } = useMenu();
   const cart = useCart();
   const { theme } = useTheme();
   const table = useTableLabel();
@@ -79,7 +79,6 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
               {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners}{" "}{tr("diners")}</Badge>}
               {onTrack && <RoundButton label={tr("Track your order")} onClick={onTrack}><Icon name="clock" /></RoundButton>}
               <LangSwitch />
-              {!token && <ThemeDrawer />}
             </div>
           </div>
           <div className="relative">
@@ -91,7 +90,6 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
             {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners}{" "}{tr("diners at this table")}</Badge>}
             {onTrack && <Button variant="outline" onClick={onTrack}><Icon name="clock" size={16} />{tr("Track order")}</Button>}
             <LangSwitch />
-              {!token && <ThemeDrawer />}
           </div>
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden" role="group" aria-label={tr("Menu categories")}>
             {["", ...categories].map((c) => (

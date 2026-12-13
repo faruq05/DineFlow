@@ -37,8 +37,6 @@ const POLL_MS = 4000;
 
 export const unitPrice = (item: MenuItem, choices: Record<string, string[]>) => dishPrice(item.price, item.options ?? [], choices);
 
-const labelsFor = (item: MenuItem, choices: Record<string, string[]>) =>
-  (item.options ?? []).flatMap((o) => o.choices.filter((c) => choices[o.id]?.includes(c.id)).map((c) => c.label));
 
 function dinerKey(): string {
   let key = store.get<string>("dineflow.diner", "");
@@ -53,13 +51,12 @@ interface ApiCart {
 }
 
 /**
- * One cart for the menu, the assistant and (at a real table) everyone who scanned the QR.
- * With a table token the server holds it; the demo preview keeps it in memory.
+ * One cart for the menu, the assistant and everyone who scanned the table's QR.
+ * The server holds it.
  */
 export function CartProvider({ children }: { children: ReactNode }) {
   const { token, menu } = useMenu();
   const toast = useToast();
-  const [local, setLocal] = useState<CartLine[]>([]);
   const [remote, setRemote] = useState<ApiCart | null>(null);
   const [favorites, setFav] = useState<Set<string>>(() => new Set(store.get<string[]>("dineflow.favorites", [])));
   const [dinerName, setName] = useState(() => store.get("dineflow.name", ""));
@@ -72,7 +69,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return api<ApiCart>(`/t/${token}/cart${path}`, { ...init, headers }).then((r) => { if (mine === version.current) setRemote(r); });
   }, [token, headers]);
 
-  const refresh = useCallback(() => { if (token) send("").catch(() => {}); }, [token, send]);
+  const refresh = useCallback(() => { send("").catch(() => {}); }, [send]);
   useEffect(() => {
     refresh();
     const timer = setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
@@ -80,28 +77,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const add = useCallback((line: NewLine) => {
-    if (token) {
-      send("", { method: "POST", body: { item_id: line.item.id, qty: line.qty, choices: line.choices, note: line.note || null, name: dinerName.trim() || null } })
-        .catch((e: Error) => toast(e.message));
-      return;
-    }
-    const key = JSON.stringify([line.item.id, line.choices, line.note]);
-    setLocal((c) => c.some((l) => l.key === key)
-      ? c.map((l) => (l.key === key ? { ...l, qty: l.qty + line.qty } : l))
-      : [...c, { ...line, key, unit: unitPrice(line.item, line.choices), labels: labelsFor(line.item, line.choices), by: null, mine: true, available: true }]);
-  }, [token, send, dinerName, toast]);
+    send("", { method: "POST", body: { item_id: line.item.id, qty: line.qty, choices: line.choices, note: line.note || null, name: dinerName.trim() || null } })
+      .catch((e: Error) => toast(e.message));
+  }, [send, dinerName, toast]);
 
   const setQty = useCallback((key: string, qty: number) => {
-    if (token) {
-      // Show the tap at once; the server answer corrects it.
-      setRemote((r) => r && { ...r, lines: qty <= 0 ? r.lines.filter((l) => l.id !== key) : r.lines.map((l) => (l.id === key ? { ...l, qty } : l)) });
-      send(`/${key}`, { method: "PATCH", body: { qty: Math.max(0, Math.min(20, qty)) } }).catch((e: Error) => { toast(e.message); refresh(); });
-      return;
-    }
-    setLocal((c) => (qty <= 0 ? c.filter((l) => l.key !== key) : c.map((l) => (l.key === key ? { ...l, qty } : l))));
-  }, [token, send, refresh, toast]);
+    // Show the tap at once; the server answer corrects it.
+    setRemote((r) => r && { ...r, lines: qty <= 0 ? r.lines.filter((l) => l.id !== key) : r.lines.map((l) => (l.id === key ? { ...l, qty } : l)) });
+    send(`/${key}`, { method: "PATCH", body: { qty: Math.max(0, Math.min(20, qty)) } }).catch((e: Error) => { toast(e.message); refresh(); });
+  }, [send, refresh, toast]);
 
-  const clear = useCallback(() => { setLocal([]); refresh(); }, [refresh]);
+  const clear = useCallback(() => refresh(), [refresh]);
   const toggleFavorite = useCallback((id: string) => setFav((s) => {
     const n = new Set(s);
     if (n.has(id)) n.delete(id); else n.add(id);
@@ -110,14 +96,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }), []);
   const setDinerName = useCallback((name: string) => { setName(name); store.set("dineflow.name", name); }, []);
 
-  const lines = useMemo<CartLine[]>(() => {
-    if (!token) return local;
-    return (remote?.lines ?? []).map((l) => ({
+  const lines = useMemo<CartLine[]>(() => (
+    (remote?.lines ?? []).map((l) => ({
       key: l.id,
       item: menu.find((m) => m.id === l.item_id) ?? { id: l.item_id, category: "", name: l.name, description: "", price: l.unit_price, tags: [], emoji: "🍽️", available: false },
       qty: l.qty, choices: l.choices, note: l.note ?? "", unit: l.unit_price, labels: l.labels, by: l.by, mine: l.mine, available: l.available,
-    }));
-  }, [token, local, remote, menu]);
+    }))
+  ), [remote, menu]);
 
   const value = useMemo<CartCtx>(() => {
     const subtotal = lines.reduce((n, l) => n + (l.available ? l.qty * l.unit : 0), 0);
@@ -127,9 +112,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       count: lines.reduce((n, l) => n + l.qty, 0),
       totals: t && t.subtotal === subtotal ? t : estimateTotals(subtotal),
       diners: remote?.diners ?? 1,
-      shared: !!token,
+      shared: true,
     };
-  }, [lines, remote, token, add, setQty, refresh, clear, favorites, toggleFavorite, dinerName, setDinerName]);
+  }, [lines, remote, add, setQty, refresh, clear, favorites, toggleFavorite, dinerName, setDinerName]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

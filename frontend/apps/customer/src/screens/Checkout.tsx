@@ -89,8 +89,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
     }
   }
 
-  const label = !token ? tr("Scan a table QR to order")
-    : codeNeeded ? tr("Verify and place order")
+  const label = codeNeeded ? tr("Verify and place order")
     : verified?.phone !== digits ? tr("Send verification code")
     : method === "online" ? tr("Pay {0} online", formatMoney(cart.totals.total)) : tr("Place order · pay cash");
 
@@ -145,11 +144,11 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
             <BillRows totals={cart.totals} format={formatMoney} />
           </section>
           {err.form && <p role="alert" className="text-sm text-danger">{err.form}</p>}
-          <div className="hidden lg:block"><Button size="lg" block loading={busy} disabled={!token || lines.length === 0} onClick={go}>{label}</Button></div>
+          <div className="hidden lg:block"><Button size="lg" block loading={busy} disabled={lines.length === 0} onClick={go}>{label}</Button></div>
         </div>
       </main>
       <BottomBar className="lg:hidden">
-        <Button size="lg" block loading={busy} disabled={!token || lines.length === 0} onClick={go}>{label}</Button>
+        <Button size="lg" block loading={busy} disabled={lines.length === 0} onClick={go}>{label}</Button>
       </BottomBar>
       <PaymentDialog payment={paying} onClose={() => { setPaying(null); onDone(); }}
         onResult={async (outcome) => {

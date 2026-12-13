@@ -27,6 +27,12 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
   const diner = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   const staff = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 
+  await test.step("without a table code there is only the scan message", async () => {
+    await diner.goto("http://localhost:5273");
+    await expect(diner.getByRole("heading", { name: /Scan your table.s QR code to order/ })).toBeVisible();
+    await expect(diner.getByRole("button", { name: /Start ordering/ })).toHaveCount(0);
+  });
+
   await test.step("diner scans the code and orders", async () => {
     await diner.goto(shop.qrUrl);
     await diner.getByRole("button", { name: /Start ordering/ }).click();

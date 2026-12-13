@@ -7,7 +7,6 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /** Per-restaurant customisation kept as data: name, currency, locale, charges and theme. */
 class SettingsController extends Controller
@@ -34,9 +33,6 @@ class SettingsController extends Controller
             'allergens.*.id' => ['required', 'string', 'regex:/\A[a-z0-9-]{1,40}\z/', 'distinct'],
             'allergens.*.name' => ['required', 'string', 'max:40', 'distinct:ignore_case'],
             'allergens.*.enabled' => ['required', 'boolean'],
-            'slug' => ['sometimes', 'string', 'min:3', 'max:60', 'regex:/\A[a-z0-9]+(-[a-z0-9]+)*\z/', Rule::notIn(Tenant::RESERVED_SLUGS),
-                Rule::unique('tenants', 'slug')->ignore($this->context->get()->id)],
-            'public_page' => ['sometimes', 'boolean'],
             'branch' => ['sometimes', 'nullable', 'string', 'max:80'],
             'address' => ['sometimes', 'nullable', 'string', 'max:160'],
             'hours' => ['sometimes', 'nullable', 'string', 'max:80'],
@@ -58,10 +54,7 @@ class SettingsController extends Controller
         if (array_key_exists('allergens', $data)) {
             $settings['allergens'] = array_map(fn (array $a) => ['id' => $a['id'], 'name' => trim($a['name']), 'enabled' => (bool) $a['enabled']], $data['allergens']);
         }
-        if (array_key_exists('public_page', $data)) {
-            $settings['public_page'] = (bool) $data['public_page'];
-        }
-        $tenant->fill(array_intersect_key($data, array_flip(['name', 'slug', 'currency', 'locale', 'timezone'])));
+        $tenant->fill(array_intersect_key($data, array_flip(['name', 'currency', 'locale', 'timezone'])));
         $tenant->settings = $settings;
         $tenant->save();
 
@@ -78,9 +71,6 @@ class SettingsController extends Controller
             'timezone' => $t->timezone,
             'charges' => $t->charges(),
             'allergens' => $t->allergens(),
-            'slug' => $t->slug,
-            'public_page' => $t->hasPublicPage(),
-            'public_url' => rtrim((string) config('dineflow.customer_url'), '/').'/r/'.$t->slug,
             'theme' => $t->theme(),
             ...$t->profile(),
         ];
