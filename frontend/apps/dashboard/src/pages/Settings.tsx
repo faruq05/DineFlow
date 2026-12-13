@@ -4,12 +4,13 @@ import { tr } from "@dineflow/i18n";
 import { useState, type FormEvent } from "react";
 import { formatMoney } from "@dineflow/mocks";
 import { font, FONT_OPTIONS, fontIdOf, presets, useTheme, type Theme } from "@dineflow/theme";
-import { Badge, Button, Card, Field, Icon, Photo, Segmented, Select, Tabs, ThemePanel, cx, scene, useToast } from "@dineflow/ui";
+import { Badge, Button, Card, Field, Icon, Photo, Segmented, Select, Switch, Tabs, ThemePanel, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import { PageHeader, useAction, useLoad } from "../kit";
 
 export interface RestaurantSettings {
   name: string; currency: string; locale: string; charges: Charge[]; theme: object | null;
+  allergens: { id: string; name: string; enabled: boolean }[];
   branch: string | null; address: string | null; hours: string | null; tagline: string | null;
 }
 
@@ -45,12 +46,15 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
   // Kept as text while typing, so "7." and an empty box are not rewritten.
   const [charges, setCharges] = useState(() => settings.charges.map((c) => ({ name: c.name, rate: String(c.rate_bps / 100), on: c.on })));
   const setCharge = (i: number, patch: Partial<(typeof charges)[number]>) => setCharges((all) => all.map((c, k) => (k === i ? { ...c, ...patch } : c)));
+  const [allergens, setAllergens] = useState(settings.allergens);
+  const setAllergen = (id: string, patch: { name?: string; enabled?: boolean }) => setAllergens((all) => all.map((a) => (a.id === id ? { ...a, ...patch } : a)));
   const bind = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value })) });
   function submit(e: FormEvent) {
     e.preventDefault();
     void save({
       name: f.name.trim(), branch: f.branch.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, tagline: f.tagline.trim() || null,
       charges: charges.map((c) => ({ name: c.name.trim(), rate_bps: Math.round(Number(c.rate) * 100), on: c.on })),
+      allergens: allergens.filter((a) => a.name.trim()).map((a) => ({ ...a, name: a.name.trim() })),
     }, "Settings saved");
   }
   return (
@@ -78,6 +82,20 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
         ))}
         {charges.length === 0 && <p className="text-sm text-muted">{tr("No charges. Guests pay the menu price.")}</p>}
         {charges.length < 6 && <Button type="button" variant="soft" className="justify-self-start" onClick={() => setCharges((all) => [...all, { name: all.length ? "" : "VAT", rate: "", on: "running" }])}>{tr("+ Add charge")}</Button>}
+      </Card>
+      <Card className="grid gap-3 p-5">
+        <h2 className="text-lg">{tr("Allergens")}</h2>
+        <p className="text-xs text-muted">{tr("The list you can mark dishes with. Switch one off to hide it from guests everywhere.")}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {allergens.map((a) => (
+            <div key={a.id} className="flex items-center gap-2 rounded-md bg-low p-2">
+              <input aria-label={tr("Allergen name")} maxLength={40} value={a.name} onChange={(e) => setAllergen(a.id, { name: e.target.value })} className="h-9 min-w-0 flex-1 rounded-md border border-line bg-surface px-3 text-sm" />
+              <Switch label={tr("Show {0}", a.name)} checked={a.enabled} onChange={(enabled) => setAllergen(a.id, { enabled })} />
+              <Button type="button" size="icon" variant="ghost" aria-label={tr("Remove {0}", a.name)} onClick={() => setAllergens((all) => all.filter((x) => x.id !== a.id))}><Icon name="trash" size={16} /></Button>
+            </div>
+          ))}
+        </div>
+        {allergens.length < 30 && <Button type="button" variant="soft" className="justify-self-start" onClick={() => setAllergens((all) => [...all, { id: Math.random().toString(36).slice(2, 10), name: "", enabled: true }])}>{tr("+ Add allergen")}</Button>}
       </Card>
       <Button type="submit" size="lg" loading={busy} className="justify-self-start">{tr("Save changes")}</Button>
       </div>

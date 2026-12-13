@@ -1,11 +1,19 @@
 import { tr } from "@dineflow/i18n";
 import { useState } from "react";
-import { formatMoney, type MenuItem } from "@dineflow/mocks";
+import { formatMoney, togglePick, type MenuItem, type OptionGroup } from "@dineflow/mocks";
 import { Badge, Button, Icon, Quantity, cx } from "@dineflow/ui";
 import { unitPrice, useCart, type NewLine } from "../cart";
 import { FoodVisual } from "../FoodVisual";
 import { useMenu } from "../data";
-import { BottomBar, useTableLabel } from "../parts";
+import { BottomBar, useTableLabel, priceLabel } from "../parts";
+
+/** Says how many to pick, when it is not simply "one" or "any". */
+function pickHint({ min, max }: OptionGroup) {
+  if (min === 1 && max === 1) return null;
+  if (min > 0 && max !== null) return min === max ? tr("Pick {0}", min) : tr("Pick {0} to {1}", min, max);
+  if (min > 1) return tr("Pick at least {0}", min);
+  return max !== null ? tr("Pick up to {0}", max) : null;
+}
 
 /** Screen 3: portion, add-ons and notes for one dish. */
 export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem; onBack: () => void; onAdd: (l: NewLine) => void; onOpenItem: (m: MenuItem) => void }) {
@@ -17,16 +25,9 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
   const [choices, setChoices] = useState<Record<string, string[]>>({});
   const [note, setNote] = useState("");
   const [showErr, setShowErr] = useState(false);
-  const missing = (item.options ?? []).filter((o) => o.required && !choices[o.id]?.length);
+  const missing = (item.options ?? []).filter((o) => (choices[o.id]?.length ?? 0) < o.min);
   const unit = unitPrice(item, choices);
   const fav = favorites.has(item.id);
-
-  function toggle(oid: string, cid: string, single: boolean) {
-    setChoices((s) => {
-      const cur = s[oid] ?? [];
-      return { ...s, [oid]: single ? [cid] : cur.includes(cid) ? cur.filter((x) => x !== cid) : [...cur, cid] };
-    });
-  }
 
   return (
     <div className="pb-28">
@@ -46,9 +47,10 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
             <p className="df-eyebrow text-muted">{[item.category, table].filter(Boolean).join(" · ")}</p>
             <div className="flex items-start justify-between gap-3">
               <h1 className="text-3xl leading-tight lg:text-4xl">{item.name}</h1>
-              <span className="df-price shrink-0 text-2xl text-primary">{formatMoney(item.price)}</span>
+              <span className="df-price shrink-0 text-2xl text-primary">{priceLabel(item)}</span>
             </div>
             <p className="text-base text-muted">{item.description}</p>
+            {!!item.allergens?.length && <p className="text-sm"><span className="font-semibold">{tr("Allergens:")}</span>{" "}{item.allergens.map((a) => tr(a)).join(", ")}</p>}
             <div className="flex flex-wrap gap-2">
               {item.prepMinutes && <Badge tone="neutral">{item.prepMinutes}{" "}{tr("mins")}</Badge>}
               {item.calories && <Badge tone="neutral">{item.calories}{" "}{tr("kcal")}</Badge>}
@@ -61,25 +63,27 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
           {(item.options ?? []).map((o) => (
             <fieldset key={o.id} className="df-card p-4">
               <legend className="float-left mb-3 flex w-full items-center justify-between gap-2 font-display text-lg font-bold">
-                {o.label}{o.required ? <Badge tone="primary">{tr("Required")}</Badge> : <span className="font-sans text-xs font-normal text-muted">{tr("Optional")}</span>}
+                {o.label}{o.min > 0 ? <Badge tone="primary">{tr("Required")}</Badge> : <span className="font-sans text-xs font-normal text-muted">{tr("Optional")}</span>}
               </legend>
-              <div className={cx("clear-both grid gap-2", o.required && o.choices.length <= 3 && "grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]")}>
+              {pickHint(o) && <p className="clear-both -mt-2 mb-2 text-xs text-muted">{pickHint(o)}</p>}
+              <div className={cx("clear-both grid gap-2", o.min === 1 && o.max === 1 && o.choices.length <= 3 && "grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]")}>
                 {o.choices.map((c) => {
                   const on = !!choices[o.id]?.includes(c.id);
-                  const tile = o.required && o.choices.length <= 3;
+                  const single = o.min === 1 && o.max === 1;
+                  const tile = single && o.choices.length <= 3;
                   return (
                     <label key={c.id} className={cx("cursor-pointer rounded-md border p-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
                       on ? "border-primary bg-primary/10" : "border-line hover:border-primary/60",
                       tile ? "grid justify-items-center gap-1 text-center" : "flex items-center gap-3")}>
-                      <input type={o.required ? "radio" : "checkbox"} name={o.id} checked={on} onChange={() => toggle(o.id, c.id, o.required)}
+                      <input type={single ? "radio" : "checkbox"} name={o.id} checked={on} onChange={() => setChoices((s) => togglePick(s, o, c.id))}
                         className={tile ? "sr-only" : "size-4 accent-[var(--df-primary)]"} />
                       <span className={cx("text-sm font-medium", !tile && "flex-1")}>{c.label}</span>
-                      <span className="df-price text-xs text-muted">{c.price ? `+${formatMoney(c.price)}` : tr("Included")}</span>
+                      <span className="df-price text-xs text-muted">{o.priceMode === "base" ? formatMoney(c.price) : c.price ? `+${formatMoney(c.price)}` : tr("Included")}</span>
                     </label>
                   );
                 })}
               </div>
-              {showErr && missing.some((m) => m.id === o.id) && <p role="alert" className="mt-2 text-xs text-danger">{tr("Please choose one:")}{" "}{o.label}</p>}
+              {showErr && missing.some((m) => m.id === o.id) && <p role="alert" className="mt-2 text-xs text-danger">{tr("Please choose:")}{" "}{o.label}</p>}
             </fieldset>
           ))}
           <label className="df-card grid gap-2 p-4">
@@ -97,7 +101,7 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
                       <span className="block aspect-[4/3]"><FoodVisual item={m} className="size-full rounded-none" /></span>
                       <span className="grid gap-0.5 p-2.5">
                         <span className="truncate text-xs font-semibold">{m.name}</span>
-                        <span className="df-price text-xs text-primary">{formatMoney(m.price)}</span>
+                        <span className="df-price text-xs text-primary">{priceLabel(m)}</span>
                       </span>
                     </button>
                   </li>

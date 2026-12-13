@@ -35,6 +35,10 @@ abstract class TestCase extends BaseTestCase
     {
         $this->app['auth']->forgetGuards();
         $this->app->forgetScopedInstances();
+        // Controllers are cached on their route, and would keep the old TenantContext.
+        foreach ($this->app['router']->getRoutes() as $route) {
+            $route->flushController();
+        }
 
         return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
     }

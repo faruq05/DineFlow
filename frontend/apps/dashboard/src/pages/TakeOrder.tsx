@@ -1,15 +1,14 @@
 import { tr } from "@dineflow/i18n";
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { formatMoney } from "@dineflow/mocks";
+import { formatMoney, dishPrice, missingGroup, togglePick } from "@dineflow/mocks";
 import { Button, Card, Chip, Icon, Quantity, Sheet, cx } from "@dineflow/ui";
-import { api, newKey, type Category, type Dish, type Table } from "../api";
+import { activeOptions, api, newKey, type Category, type Dish, type Table } from "../api";
 import { DishThumb, Empty, PageHeader, Pills, tableNo, useAction, useLoad } from "../kit";
 
 interface Line { key: string; dish: Dish; qty: number; choices: Record<string, string[]>; note: string; unit: number }
 
-const priceOf = (d: Dish, choices: Record<string, string[]>) =>
-  d.price_minor + d.options.reduce((n, o) => n + o.choices.reduce((m, c) => m + (choices[o.id]?.includes(c.id) ? c.price_minor : 0), 0), 0);
+const priceOf = (d: Dish, choices: Record<string, string[]>) => dishPrice(d.price_minor, activeOptions(d), choices);
 
 export function TakeOrder() {
   const go = useNavigate();
@@ -62,7 +61,7 @@ export function TakeOrder() {
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {dishes.map((d) => (
               <li key={d.id}>
-                <button type="button" disabled={!d.is_available} onClick={() => (d.options.length ? setPicking(d) : add(d))}
+                <button type="button" disabled={!d.is_available} onClick={() => (activeOptions(d).length ? setPicking(d) : add(d))}
                   className="df-card df-lift grid h-full w-full cursor-pointer content-start overflow-hidden text-left disabled:cursor-default disabled:opacity-50">
                   <span className="relative block">
                     <DishThumb dish={d} className="aspect-[4/3] w-full rounded-none text-4xl" />
@@ -88,7 +87,7 @@ export function TakeOrder() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{l.dish.name_en}</p>
                   <p className="truncate text-xs text-muted">
-                    {l.dish.options.flatMap((o) => o.choices.filter((c) => l.choices[o.id]?.includes(c.id)).map((c) => c.label)).concat(l.note ? [l.note] : []).join(", ")}
+                    {activeOptions(l.dish).flatMap((o) => o.choices.filter((c) => l.choices[o.id]?.includes(c.id)).map((c) => c.label)).concat(l.note ? [l.note] : []).join(", ")}
                   </p>
                   <p className="df-price text-xs">{formatMoney(l.unit * l.qty)}</p>
                 </div>
@@ -115,22 +114,23 @@ export function TakeOrder() {
 function OptionSheet({ dish, onClose, onAdd }: { dish: Dish | null; onClose: () => void; onAdd: (c: Record<string, string[]>, note: string) => void }) {
   const [choices, setChoices] = useState<Record<string, string[]>>({});
   const [note, setNote] = useState("");
-  const missing = dish?.options.filter((o) => o.required && !choices[o.id]?.length) ?? [];
+  const groups = dish ? activeOptions(dish) : [];
+  const missing = missingGroup(groups, choices);
   return (
     <Sheet open={!!dish} onClose={onClose} title={dish?.name_en ?? tr("Options")}
-      footer={dish && <Button block size="lg" disabled={missing.length > 0} onClick={() => onAdd(choices, note.trim())}>
-        {missing.length ? tr("Choose {0}", missing[0]!.label) : tr("Add · {0}", formatMoney(priceOf(dish, choices)))}
+      footer={dish && <Button block size="lg" disabled={!!missing} onClick={() => onAdd(choices, note.trim())}>
+        {missing ? tr("Choose {0}", missing.label) : tr("Add · {0}", formatMoney(priceOf(dish, choices)))}
       </Button>}>
       <div className="grid gap-4">
-        {dish?.options.map((o) => (
+        {!!dish?.allergen_names.length && <p className="text-sm"><span className="font-semibold">{tr("Allergens:")}</span>{" "}{dish.allergen_names.map((a) => tr(a)).join(", ")}</p>}
+        {groups.map((o) => (
           <fieldset key={o.id} className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">{o.label}{o.required ? tr(" (required)") : ""}</legend>
+            <legend className="mb-1 text-sm font-medium">{o.label}{o.min > 0 ? tr(" (required)") : ""}</legend>
             <div className="flex flex-wrap gap-2">
               {o.choices.map((c) => (
-                <Chip key={c.id} pressed={!!choices[o.id]?.includes(c.id)} onClick={() => setChoices((s) => {
-                  const cur = s[o.id] ?? [];
-                  return { ...s, [o.id]: o.required ? [c.id] : cur.includes(c.id) ? cur.filter((x) => x !== c.id) : [...cur, c.id] };
-                })}>{c.label}{c.price_minor ? ` +${formatMoney(c.price_minor)}` : ""}</Chip>
+                <Chip key={c.id} pressed={!!choices[o.id]?.includes(c.id)} onClick={() => setChoices((s) => togglePick(s, o, c.id))}>
+                  {c.label}{o.priceMode === "base" ? ` ${formatMoney(c.price)}` : c.price ? ` +${formatMoney(c.price)}` : ""}
+                </Chip>
               ))}
             </div>
           </fieldset>

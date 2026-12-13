@@ -46,7 +46,7 @@ export function App() {
   const askChef = useCallback((text: string) => setAsk({ id: Date.now(), text }), []);
   const openItem = useCallback((m: MenuItem) => go(`item/${m.id}`), [go]);
   const quickAdd = useCallback((m: MenuItem) => {
-    if (m.options?.some((o) => o.required)) return openItem(m); // required choices must be made first
+    if (m.options?.some((o) => o.min > 0)) return openItem(m); // required choices must be made first
     cart.add({ item: m, qty: 1, choices: {}, note: "" });
     toast(tr("{0} added", m.name));
   }, [cart, openItem, toast]);

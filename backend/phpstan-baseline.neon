@@ -19,12 +19,6 @@ parameters:
 			path: app/Modules/Auth/Http/AuthController.php
 
 		-
-			message: '#^Parameter \#1 \$i of method App\\Modules\\Menu\\Http\\MenuController\:\:itemPayload\(\) expects App\\Modules\\Menu\\Models\\MenuItem, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Menu/Http/MenuController.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Ordering\\Models\\OrderItem\:\:\$revenue\.$#'
 			identifier: property.notFound
 			count: 1
@@ -35,72 +29,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Ordering/CartPricer.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$calories\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$emoji\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$image_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_available\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name_bn\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$prep_minutes\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$price_minor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$public_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Modules\\Menu\\Models\\MenuCategory\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Modules/Ordering/Http/DinerController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name_en" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'

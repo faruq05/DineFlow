@@ -13,11 +13,11 @@ class MenuItem extends Model
 
     protected $fillable = [
         'menu_category_id', 'name_en', 'name_bn', 'description_en',
-        'price_minor', 'is_available', 'sort_order', 'tags', 'options', 'emoji', 'calories', 'prep_minutes',
+        'price_minor', 'is_available', 'sort_order', 'tags', 'options', 'emoji', 'calories', 'prep_minutes', 'allergens',
     ];
 
     protected $casts = [
-        'is_available' => 'boolean', 'price_minor' => 'integer', 'tags' => 'array', 'options' => 'array',
+        'is_available' => 'boolean', 'price_minor' => 'integer', 'tags' => 'array', 'options' => 'array', 'allergens' => 'array',
         'calories' => 'integer', 'prep_minutes' => 'integer',
     ];
 

@@ -34,7 +34,44 @@ export interface MenuItem {
   available: boolean;
   calories?: number;
   prepMinutes?: number;
-  options?: { id: string; label: string; required: boolean; choices: { id: string; label: string; price: number }[] }[];
+  options?: OptionGroup[];
+  /** Names of the allergens the restaurant lists for this dish. */
+  allergens?: string[];
+}
+
+/** Sizes ("base": the pick replaces the dish price) or add-ons ("add"), with how many a guest may pick. */
+export interface OptionGroup {
+  id: string; label: string; min: number; max: number | null; priceMode: "add" | "base";
+  choices: { id: string; label: string; price: number }[];
+}
+export type Picks = Record<string, string[]>;
+
+/** Estimate only, like the other sums here: the server prices the order. */
+export function dishPrice(base: number, groups: OptionGroup[], picks: Picks): number {
+  // Until a size is picked, show the cheapest one rather than the unused dish price.
+  const start = groups.some((g) => g.priceMode === "base" && !picks[g.id]?.length) ? startingPrice({ price: base, options: groups }).price : base;
+  return groups.reduce((total, g) => g.choices.reduce((sum, c) => {
+    if (!picks[g.id]?.includes(c.id)) return sum;
+    return g.priceMode === "base" ? sum - base + c.price : sum + c.price;
+  }, total), start);
+}
+
+/** The lowest price a dish can be ordered at, and whether it differs by size. */
+export function startingPrice(item: { price: number; options?: OptionGroup[] }) {
+  const sizes = item.options?.find((g) => g.priceMode === "base");
+  return sizes ? { price: Math.min(...sizes.choices.map((c) => c.price)), from: sizes.choices.length > 1 } : { price: item.price, from: false };
+}
+
+/** The first group that still needs a pick. */
+export const missingGroup = (groups: OptionGroup[], picks: Picks) => groups.find((g) => (picks[g.id]?.length ?? 0) < g.min);
+
+export function togglePick(picks: Picks, group: OptionGroup, choice: string): Picks {
+  const now = picks[group.id] ?? [];
+  let next: string[];
+  if (now.includes(choice)) next = group.min === 1 && group.max === 1 ? now : now.filter((c) => c !== choice);
+  else if (group.max === 1) next = [choice];
+  else next = group.max !== null && now.length >= group.max ? now : [...now, choice];
+  return { ...picks, [group.id]: next };
 }
 
 export const categories = ["Starters", "Biryani & Rice", "Curries & Grill", "Burgers & Pizza", "Desserts", "Drinks"] as const;
@@ -44,13 +81,13 @@ const photo = (name: string) => `/photos/dishes/${name}.webp`;
 export const menu: MenuItem[] = [
   { id: "i1", category: "Starters", name: "Chicken Wings", description: "Six wings tossed in house chilli glaze.", price: 22000, tags: ["halal", "spicy"], emoji: "🍗", image: photo("chicken-wings"), available: true, calories: 480, prepMinutes: 15 },
   { id: "i2", category: "Starters", name: "Vegetable Spring Rolls", description: "Crisp rolls with sweet chilli dip.", price: 15000, tags: ["vegetarian"], emoji: "🥟", image: photo("spring-rolls"), available: true, calories: 260, prepMinutes: 10 },
-  { id: "i3", category: "Burgers & Pizza", name: "Beef Burger", description: "Grilled patty, cheddar, house pickles.", price: 45000, tags: ["halal"], emoji: "🍔", image: photo("beef-burger"), available: true, calories: 690, prepMinutes: 18,
+  { id: "i3", category: "Burgers & Pizza", name: "Beef Burger", description: "Grilled patty, cheddar, house pickles.", price: 45000, tags: ["halal"], emoji: "🍔", image: photo("beef-burger"), available: true, allergens: ["Gluten", "Milk", "Eggs"], calories: 690, prepMinutes: 18,
     options: [
-      { id: "patty", label: "Patty", required: true, choices: [{ id: "single", label: "Single", price: 0 }, { id: "double", label: "Double", price: 18000 }] },
-      { id: "extras", label: "Extras", required: false, choices: [{ id: "egg", label: "Fried egg", price: 5000 }] },
+      { id: "patty", label: "Patty", min: 1, max: 1, priceMode: "add", choices: [{ id: "single", label: "Single", price: 0 }, { id: "double", label: "Double", price: 18000 }] },
+      { id: "extras", label: "Extras", min: 0, max: null, priceMode: "add", choices: [{ id: "egg", label: "Fried egg", price: 5000 }] },
     ] },
   { id: "i4", category: "Biryani & Rice", name: "Chicken Biryani", description: "Fragrant rice, tender chicken, raita.", price: 28000, tags: ["halal"], emoji: "🍛", image: photo("chicken-biryani"), available: true, calories: 720, prepMinutes: 20 },
-  { id: "i5", category: "Burgers & Pizza", name: "Margherita Pizza", description: "Tomato, mozzarella, basil.", price: 39000, tags: ["vegetarian"], emoji: "🍕", image: photo("margherita-pizza"), available: true, calories: 640, prepMinutes: 16 },
+  { id: "i5", category: "Burgers & Pizza", name: "Margherita Pizza", description: "Tomato, mozzarella, basil.", price: 39000, tags: ["vegetarian"], emoji: "🍕", image: photo("margherita-pizza"), available: true, allergens: ["Gluten", "Milk"], calories: 640, prepMinutes: 16 },
   { id: "i6", category: "Desserts", name: "Chocolate Brownie", description: "Warm brownie with ice cream.", price: 22000, tags: ["vegetarian"], emoji: "🍫", image: photo("chocolate-brownie"), available: false, calories: 520, prepMinutes: 8 },
   { id: "i7", category: "Drinks", name: "Fresh Lime Soda", description: "Sweet, salty or mixed.", price: 9500, tags: ["vegetarian", "gluten-free"], emoji: "🍋", image: photo("lime-soda"), available: true, calories: 90, prepMinutes: 4 },
   { id: "i8", category: "Drinks", name: "Iced Tea", description: "Slow brewed, over ice.", price: 12000, tags: ["vegetarian", "gluten-free"], emoji: "🧋", image: photo("iced-tea"), available: true, calories: 110, prepMinutes: 4 },

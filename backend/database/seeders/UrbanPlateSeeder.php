@@ -93,6 +93,8 @@ class UrbanPlateSeeder extends Seeder
         ]],
     ];
 
+    private const ALLERGENS = ['Beef Burger' => ['gluten', 'milk', 'eggs'], 'Margherita Pizza' => ['gluten', 'milk'], 'BBQ Chicken Pizza' => ['gluten', 'milk'], 'Grilled Fish' => ['fish', 'milk']];
+
     private const OPTIONS = ['Beef Burger' => self::BURGER_OPTIONS, 'Margherita Pizza' => self::PIZZA_OPTIONS, 'BBQ Chicken Pizza' => self::PIZZA_OPTIONS];
 
     // area => [table number => seats]
@@ -203,6 +205,7 @@ class UrbanPlateSeeder extends Seeder
                 $item->tags ??= $tags;
                 $item->description_en ??= $description;
                 $item->options ??= self::OPTIONS[$en] ?? null;
+                $item->allergens ??= self::ALLERGENS[$en] ?? null;
                 $item->calories ??= $calories;
                 $item->prep_minutes ??= $minutes;
                 $item->image_path ??= $this->storePhoto($tenant, $photo);

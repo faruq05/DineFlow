@@ -5,9 +5,9 @@ Every tenant table has `tenant_id` (not null, foreign key, indexed). Money colum
 
 | Table | What it holds | Notes |
 |---|---|---|
-| `tenants` | One restaurant | `settings` JSON: branch details, theme, and `charges`: up to 6 `{name, rate_bps, on: food\|running}` lines the restaurant sets up |
+| `tenants` | One restaurant | `settings` JSON: branch details, theme, and `charges`: up to 6 `{name, rate_bps, on: food\|running}` lines the restaurant sets up; `allergens`: the restaurant's own list `{id, name, enabled}` |
 | `users` | Staff and platform admins | `tenant_id` null = platform admin |
-| `menu_categories`, `menu_items` | The menu | English and Bangla names; `options` and `tags` JSON |
+| `menu_categories`, `menu_items` | The menu | English and Bangla names; `tags`, `allergens` (ids) and `options` JSON: groups `{id, label, min, max, price_mode: add\|base, enabled, choices[{id, label, price_minor, enabled}]}` |
 | `dining_tables` | Tables | only the SHA-256 of the QR token is stored |
 | `table_sessions` | One visit at a table | at most one open per table |
 | `table_cart_lines` | The shared cart before ordering | |

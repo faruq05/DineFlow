@@ -1,8 +1,9 @@
 import { tr } from "@dineflow/i18n";
 import { useState, type FormEvent } from "react";
 import { formatMoney } from "@dineflow/mocks";
-import { Badge, Button, Card, Field, Icon, Select, Sheet, Switch, cx } from "@dineflow/ui";
+import { Badge, Button, Card, Chip, Field, Icon, Select, Sheet, Switch, cx } from "@dineflow/ui";
 import { api, type Category, type Dish, type Option } from "../api";
+import type { RestaurantSettings } from "./Settings";
 import { DishThumb, Empty, PageHeader, Pills, Stat, Stats, useAction, useLoad } from "../kit";
 
 export function MenuEditor({ owner }: { owner: boolean }) {
@@ -98,21 +99,59 @@ export function MenuEditor({ owner }: { owner: boolean }) {
   );
 }
 
-interface DraftGroup { label: string; required: boolean; choices: { label: string; price: string }[] }
-const toDraft = (o: Option[]): DraftGroup[] => o.map((g) => ({ label: g.label, required: g.required, choices: g.choices.map((c) => ({ label: c.label, price: c.price_minor ? String(c.price_minor / 100) : "" })) }));
-/** Keeps the ids an existing choice already has, so carts that hold it stay valid. */
-function toOptions(groups: DraftGroup[], before: Option[]): Option[] {
-  const slug = (s: string, i: number) => `${s.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30) || "o"}-${i + 1}`;
-  return groups.filter((g) => g.label.trim() && g.choices.some((c) => c.label.trim())).map((g, i) => {
-    const old = before.find((o) => o.label === g.label.trim());
-    return {
-      id: old?.id ?? slug(g.label, i), label: g.label.trim(), required: g.required,
-      choices: g.choices.filter((c) => c.label.trim()).map((c, j) => ({
-        id: old?.choices.find((x) => x.label === c.label.trim())?.id ?? slug(c.label, j),
-        label: c.label.trim(), price_minor: Math.max(0, Math.round(Number(c.price || 0) * 100)),
-      })),
-    };
-  });
+interface DraftGroup {
+  id: string; label: string; enabled: boolean; priceMode: "add" | "base"; min: string; max: string;
+  choices: { id: string; label: string; price: string; enabled: boolean }[];
+}
+// Ids are kept for the life of a choice, so carts that hold it stay valid.
+const newId = () => Math.random().toString(36).slice(2, 10);
+const newChoice = () => ({ id: newId(), label: "", price: "", enabled: true });
+const toDraft = (o: Option[]): DraftGroup[] => o.map((g) => ({
+  id: g.id, label: g.label, enabled: g.enabled, priceMode: g.price_mode, min: String(g.min), max: g.max === null ? "" : String(g.max),
+  choices: g.choices.map((c) => ({ id: c.id, label: c.label, enabled: c.enabled, price: c.price_minor || g.price_mode === "base" ? String(c.price_minor / 100) : "" })),
+}));
+/** Groups and choices left without a name are dropped. A size group always means "pick exactly one". */
+const toOptions = (groups: DraftGroup[]): Option[] => groups.filter((g) => g.label.trim() && g.choices.some((c) => c.label.trim())).map((g) => ({
+  id: g.id, label: g.label.trim(), enabled: g.enabled, price_mode: g.priceMode,
+  min: g.priceMode === "base" ? 1 : Number(g.min || 0),
+  max: g.priceMode === "base" ? 1 : g.max === "" ? null : Number(g.max),
+  choices: g.choices.filter((c) => c.label.trim()).map((c) => ({ id: c.id, label: c.label.trim(), enabled: c.enabled, price_minor: Math.max(0, Math.round(Number(c.price || 0) * 100)) })),
+}));
+
+function OptionGroupEditor({ group, dishPrice, onChange, onRemove }: { group: DraftGroup; dishPrice: string; onChange: (g: DraftGroup) => void; onRemove: () => void }) {
+  const set = (patch: Partial<DraftGroup>) => onChange({ ...group, ...patch });
+  const setChoice = (j: number, patch: Partial<DraftGroup["choices"][number]>) => set({ choices: group.choices.map((c, k) => (k === j ? { ...c, ...patch } : c)) });
+  const sizes = group.priceMode === "base";
+  // Switching between "added" and "is the price" keeps what a guest would pay.
+  function setMode(priceMode: DraftGroup["priceMode"]) {
+    const shift = priceMode === "base" ? Number(dishPrice || 0) : -Number(dishPrice || 0);
+    set({ priceMode, choices: group.choices.map((c) => (c.label.trim() ? { ...c, price: String(Math.max(0, Number(c.price || 0) + shift)) } : c)) });
+  }
+  return (
+    <div className={cx("grid gap-2 rounded-md border border-line p-3", !group.enabled && "bg-low")}>
+      <div className="flex items-end gap-2">
+        <Field className="flex-1" label={tr("Group name")} placeholder={tr("Portion size")} maxLength={60} value={group.label} onChange={(e) => set({ label: e.target.value })} />
+        <Button type="button" size="icon" variant="ghost" aria-label={tr("Remove group")} onClick={onRemove}><Icon name="trash" size={16} /></Button>
+      </div>
+      <label className="flex items-center justify-between gap-2 text-sm">{tr("Offered to guests")}<Switch label={tr("Offered to guests")} checked={group.enabled} onChange={(enabled) => set({ enabled })} /></label>
+      <Select label={tr("Price of a choice")} value={group.priceMode} onChange={(v) => setMode(v as DraftGroup["priceMode"])}
+        options={[{ value: "add", label: tr("Added to the dish price") }, { value: "base", label: tr("Is the dish price (sizes)") }]} />
+      {sizes ? <p className="text-xs text-muted">{tr("Guests pick exactly one. The dish price above is used only while this group is off.")}</p> : (
+        <div className="grid grid-cols-2 gap-2">
+          <Field label={tr("Pick at least")} type="number" min={0} max={20} value={group.min} onChange={(e) => set({ min: e.target.value })} />
+          <Field label={tr("Pick at most")} type="number" min={1} max={20} placeholder={tr("No limit")} value={group.max} onChange={(e) => set({ max: e.target.value })} />
+        </div>
+      )}
+      {group.choices.map((c, j) => (
+        <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-2">
+          <input aria-label={tr("Choice name")} placeholder={tr("Choice")} maxLength={60} value={c.label} onChange={(e) => setChoice(j, { label: e.target.value })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
+          <input aria-label={sizes ? tr("Price") : tr("Extra price")} placeholder={sizes ? tr("Price") : tr("+ price")} type="number" min={0} step="0.01" required={sizes && !!c.label.trim()} value={c.price} onChange={(e) => setChoice(j, { price: e.target.value })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
+          <Switch label={tr("Offer {0}", c.label || tr("Choice"))} checked={c.enabled} onChange={(enabled) => setChoice(j, { enabled })} />
+        </div>
+      ))}
+      <Button type="button" size="sm" variant="ghost" onClick={() => set({ choices: [...group.choices, newChoice()] })}>{tr("+ Choice")}</Button>
+    </div>
+  );
 }
 
 function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dish: Dish | null; categories: Category[]; defaultCategory: number; onClose: () => void; onSaved: () => void }) {
@@ -123,6 +162,9 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
   });
   const [groups, setGroups] = useState<DraftGroup[]>(() => toDraft(dish?.options ?? []));
   const [image, setImage] = useState<File | null>(null);
+  const [settings] = useLoad<RestaurantSettings>("/dashboard/settings");
+  const [allergens, setAllergens] = useState<string[]>(dish?.allergens ?? []);
+  const known = settings?.allergens ?? [];
   const { run, busy } = useAction();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const setGroup = (i: number, g: DraftGroup) => setGroups((list) => list.map((x, k) => (k === i ? g : x)));
@@ -133,7 +175,9 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
       menu_category_id: Number(f.category), name_en: f.name.trim(), price_minor: Math.round(Number(f.price) * 100),
       description_en: f.description.trim() || null, emoji: f.emoji.trim() || null,
       tags: f.tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 10),
-      options: toOptions(groups, dish?.options ?? []),
+      options: toOptions(groups),
+      // Allergens removed from the restaurant's list are dropped from the dish.
+      ...(settings && { allergens: allergens.filter((id) => known.some((a) => a.id === id)) }),
       calories: f.calories ? Number(f.calories) : null, prep_minutes: f.prep ? Number(f.prep) : null,
     };
     const ok = await run(async () => {
@@ -173,25 +217,20 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImage(e.target.files?.[0] ?? null)} className="text-sm font-normal" />
         </label>
 
+        <div className="grid gap-2 border-t border-line pt-3">
+          <p className="text-sm font-medium">{tr("Allergens in this dish")}</p>
+          <div className="flex flex-wrap gap-2">
+            {known.filter((x) => x.enabled).map((x) => (
+              <Chip key={x.id} pressed={allergens.includes(x.id)} onClick={() => setAllergens((l) => (l.includes(x.id) ? l.filter((id) => id !== x.id) : [...l, x.id]))}>{tr(x.name)}</Chip>
+            ))}
+          </div>
+          <p className="text-xs text-muted">{tr("Edit this list in Settings. Guests see only what you mark, so check with your kitchen.")}</p>
+        </div>
+
         <div className="grid gap-3 border-t border-line pt-3">
-          <p className="text-sm font-medium">{tr("Portions and add-ons")}</p>
-          {groups.map((g, i) => (
-            <div key={i} className="grid gap-2 rounded-md border border-line p-3">
-              <div className="flex items-end gap-2">
-                <Field className="flex-1" label={tr("Group name")} placeholder={tr("Portion size")} maxLength={60} value={g.label} onChange={(e) => setGroup(i, { ...g, label: e.target.value })} />
-                <Button size="icon" variant="ghost" aria-label={tr("Remove group")} onClick={() => setGroups((l) => l.filter((_, k) => k !== i))}><Icon name="trash" size={16} /></Button>
-              </div>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={g.required} onChange={(e) => setGroup(i, { ...g, required: e.target.checked })} className="size-4 accent-[var(--df-primary)]" />{tr("Guest must pick one")}</label>
-              {g.choices.map((c, j) => (
-                <div key={j} className="grid grid-cols-[1fr_6rem] gap-2">
-                  <input aria-label={tr("Choice name")} placeholder={tr("Choice")} maxLength={60} value={c.label} onChange={(e) => setGroup(i, { ...g, choices: g.choices.map((x, k) => (k === j ? { ...x, label: e.target.value } : x)) })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
-                  <input aria-label={tr("Extra price")} placeholder={tr("+ price")} type="number" min={0} step="0.01" value={c.price} onChange={(e) => setGroup(i, { ...g, choices: g.choices.map((x, k) => (k === j ? { ...x, price: e.target.value } : x)) })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
-                </div>
-              ))}
-              <Button size="sm" variant="ghost" onClick={() => setGroup(i, { ...g, choices: [...g.choices, { label: "", price: "" }] })}>{tr("+ Choice")}</Button>
-            </div>
-          ))}
-          <Button size="sm" variant="outline" onClick={() => setGroups((l) => [...l, { label: "", required: false, choices: [{ label: "", price: "" }] }])}>{tr("+ Option group")}</Button>
+          <p className="text-sm font-medium">{tr("Sizes and add-ons")}</p>
+          {groups.map((g, i) => <OptionGroupEditor key={g.id} group={g} dishPrice={f.price} onChange={(next) => setGroup(i, next)} onRemove={() => setGroups((l) => l.filter((_, k) => k !== i))} />)}
+          <Button type="button" size="sm" variant="outline" onClick={() => setGroups((l) => [...l, { id: newId(), label: "", enabled: true, priceMode: "add", min: "0", max: "", choices: [newChoice()] }])}>{tr("+ Option group")}</Button>
         </div>
 
         <Button type="submit" size="lg" loading={busy}>{tr("Save dish")}</Button>

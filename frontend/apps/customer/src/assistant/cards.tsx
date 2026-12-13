@@ -1,3 +1,4 @@
+import { priceLabel } from "../parts";
 import { tr } from "@dineflow/i18n";
 import { useState } from "react";
 import { Badge, Button, Chip, Icon, Quantity, useToast, type IconName } from "@dineflow/ui";
@@ -21,12 +22,12 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
       <p className="px-1 text-xs font-medium uppercase tracking-wide text-muted">{title}</p>
       <ul className="no-scrollbar -mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-1">
         {items.map((it) => {
-          const needsChoice = it.options?.some((o) => o.required);
+          const needsChoice = it.options?.some((o) => o.min > 0);
           return (
             <li key={it.id} className="df-glass-inner w-40 shrink-0 snap-start rounded-lg p-2">
               <FoodVisual item={it} size="sm" className="h-20 w-full" />
               <p className="mt-2 line-clamp-1 text-sm font-medium">{it.name}</p>
-              <p className="text-xs text-muted tabular-nums">{formatMoney(it.price)}</p>
+              <p className="text-xs text-muted tabular-nums">{priceLabel(it)}</p>
               <div className="mt-2 flex gap-1.5">
                 <Button size="sm" className="flex-1 px-2" variant={added.has(it.id) ? "soft" : "primary"} aria-label={needsChoice ? tr("Choose options for {0}", it.name) : tr("Add {0} to cart", it.name)}
                   onClick={() => {

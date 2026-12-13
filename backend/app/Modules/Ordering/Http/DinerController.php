@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\BillingService;
 use App\Modules\Billing\PaymentGateway;
 use App\Modules\Customers\OtpService;
+use App\Modules\Menu\DishOptions;
 use App\Modules\Menu\Models\MenuCategory;
 use App\Modules\Operations\Models\ServiceRequest;
 use App\Modules\Ordering\BillCalculator;
@@ -48,6 +49,7 @@ class DinerController extends Controller
 
     public function menu(FileStorageProvider $storage): JsonResponse
     {
+        $restaurant = $this->context->get();
         $categories = MenuCategory::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')
             ->with(['items' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')])->get();
 
@@ -63,7 +65,8 @@ class DinerController extends Controller
                 'available' => $i->is_available,
                 'emoji' => $i->emoji,
                 'tags' => $i->tags ?? [],
-                'options' => $i->options ?? [],
+                'options' => DishOptions::available($i->options),
+                'allergens' => $restaurant->allergenNames($i->allergens),
                 'calories' => $i->calories,
                 'prep_minutes' => $i->prep_minutes,
                 'image_url' => $i->image_path ? $storage->url($i->image_path) : null,
