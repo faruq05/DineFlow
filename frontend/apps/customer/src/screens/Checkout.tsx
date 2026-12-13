@@ -6,6 +6,7 @@ import { useCart } from "../cart";
 import { useMenu } from "../data";
 import type { DinerOrder, Orders } from "../orders";
 import { BillRows, BottomBar, TopBar, useTableLabel } from "../parts";
+import { FoodVisual } from "../FoodVisual";
 import { PaymentDialog } from "../PaymentDialog";
 
 type Method = "online" | "cash";
@@ -29,6 +30,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
   const digits = phone.replace(/[\s-]/g, "").replace(/^\+?88(?=01)/, "");
   const codeNeeded = sent?.phone === digits && verified?.phone !== digits;
   const lines = cart.lines.filter((l) => l.available);
+  const step = verified?.phone === digits ? 2 : codeNeeded ? 1 : 0;
 
   async function submit(verification: string) {
     const payload = lines.map((l) => ({ item_id: l.item.id, qty: l.qty, choices: l.choices, note: l.note || null }));
@@ -94,8 +96,17 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
   return (
     <div className="pb-28">
       <TopBar title="Billing and checkout" subtitle={table} onBack={onBack} />
-      <main className="mx-auto grid max-w-5xl gap-4 px-4 py-4 lg:grid-cols-2 lg:items-start">
-        <section className="df-card grid gap-4 p-5">
+      <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 lg:grid-cols-[1fr_26rem] lg:items-start lg:gap-8 lg:px-8 lg:py-6">
+        <div className="grid gap-4">
+          <ol aria-label="Checkout steps" className="df-card flex items-center gap-2 p-3 text-xs sm:text-sm">
+            {["Details", "Verify", "Kitchen"].map((name, n) => (
+              <li key={name} aria-current={n === step ? "step" : undefined} className="flex min-w-0 flex-1 items-center gap-2">
+                <span className={cx("grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs", n <= step ? "bg-primary text-primary-fg" : "border border-line text-muted")}>{n + 1}</span>
+                <span className={cx("truncate", n === step ? "font-semibold" : "text-muted")}>{name}</span>
+              </li>
+            ))}
+          </ol>
+          <section className="df-card grid gap-4 p-5">
           <h2 className="text-lg">Your details</h2>
           <Field label="Full name" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={err.name} />
           <Field label="Mobile number" inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} error={err.phone}
@@ -105,34 +116,36 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
               hint={sent?.mock ? `Test mode: no SMS is sent. Your code is ${sent.mock}.` : "Check your messages."} />
           )}
           {verified?.phone === digits && <p className="inline-flex items-center gap-1.5 text-sm text-success"><Icon name="check" size={16} />Number verified</p>}
-        </section>
+          </section>
+          <fieldset className="df-card p-5">
+            <legend className="float-left mb-3 w-full font-display text-lg font-bold">How would you like to pay?</legend>
+            <div className="clear-both grid gap-2 sm:grid-cols-2">
+              <PayChoice value="online" picked={method} onPick={setMethod} icon="card" title="Pay online"
+                detail={testPayments ? "Test payment for now: no money moves" : "Card, mobile wallet or bank"} />
+              <PayChoice value="cash" picked={method} onPick={setMethod} icon="cash" title="Pay with cash" detail="Pay your server at the table" />
+            </div>
+          </fieldset>
+        </div>
 
-        <div className="grid gap-4">
+        <div className="grid gap-4 lg:sticky lg:top-24">
           <section className="df-card grid gap-3 p-5">
             <h2 className="text-lg">Bill summary</h2>
-            <ul className="grid gap-1.5 border-b border-line pb-3">
+            <ul className="grid gap-2 border-b border-line pb-3">
               {lines.map((l) => (
-                <li key={l.key} className="flex justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate">{l.qty}× {l.item.name}</span>
+                <li key={l.key} className="flex items-center gap-3 text-sm">
+                  <FoodVisual item={l.item} size="sm" className="size-11 shrink-0 rounded-md" />
+                  <span className="min-w-0 flex-1 truncate">{l.qty}× {l.item.name}</span>
                   <span className="df-price">{formatMoney(l.unit * l.qty)}</span>
                 </li>
               ))}
             </ul>
             <BillRows totals={cart.totals} format={formatMoney} />
           </section>
-
-          <fieldset className="df-card p-5">
-            <legend className="float-left mb-3 w-full font-display text-lg font-bold">How would you like to pay?</legend>
-            <div className="clear-both grid gap-2">
-              <PayChoice value="online" picked={method} onPick={setMethod} icon="card" title="Pay online"
-                detail={testPayments ? "Test payment for now: no money moves" : "Card, mobile wallet or bank"} />
-              <PayChoice value="cash" picked={method} onPick={setMethod} icon="cash" title="Pay with cash" detail="Pay your server at the table" />
-            </div>
-          </fieldset>
           {err.form && <p role="alert" className="text-sm text-danger">{err.form}</p>}
+          <div className="hidden lg:block"><Button size="lg" block loading={busy} disabled={!token || lines.length === 0} onClick={go}>{label}</Button></div>
         </div>
       </main>
-      <BottomBar>
+      <BottomBar className="lg:hidden">
         <Button size="lg" block loading={busy} disabled={!token || lines.length === 0} onClick={go}>{label}</Button>
       </BottomBar>
       <PaymentDialog payment={paying} onClose={() => { setPaying(null); onDone(); }}

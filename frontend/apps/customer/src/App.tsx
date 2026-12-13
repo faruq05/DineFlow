@@ -52,7 +52,7 @@ export function App() {
 
   let view;
   if (item) {
-    view = <ItemScreen key={item.id} item={item} onBack={() => go("menu")} onAdd={(l) => { cart.add(l); toast(`${l.item.name} added`); go("menu"); }} />;
+    view = <ItemScreen key={item.id} item={item} onOpenItem={openItem} onBack={() => go("menu")} onAdd={(l) => { cart.add(l); toast(`${l.item.name} added`); go("menu"); }} />;
   } else if (screen === "cart") {
     view = <CartScreen onBack={() => go("menu")} onCheckout={() => go("checkout")} onAdd={(mid) => { const m = menu.find((x) => x.id === mid); if (m) quickAdd(m); }} />;
   } else if (screen === "checkout") {

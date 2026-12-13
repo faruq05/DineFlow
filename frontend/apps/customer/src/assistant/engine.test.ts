@@ -4,9 +4,9 @@ import { parse, respond } from "./engine";
 
 describe("assistant engine (mock)", () => {
   it("parses diet, category and budget", () => {
-    const p = parse("spicy mains under 700", menu);
+    const p = parse("spicy rice under 700", menu);
     expect(p.tags).toEqual(["spicy"]);
-    expect(p.category).toBe("Mains");
+    expect(p.category).toBe("Biryani & Rice");
     expect(p.maxPrice).toBe(70000);
   });
 

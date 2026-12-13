@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from "./Button";
+export { Photo, scene } from "./Photo";
 export { Card } from "./Card";
 export { Badge } from "./Badge";
 export { Field, type FieldProps } from "./Field";

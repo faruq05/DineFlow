@@ -1,5 +1,5 @@
 import { formatMoney, restaurant } from "@dineflow/mocks";
-import { Badge, Button, Icon, Quantity, cx, useToast } from "@dineflow/ui";
+import { Badge, Button, Icon, Photo, Quantity, cx, scene, useToast } from "@dineflow/ui";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import { FoodVisual } from "../FoodVisual";
@@ -29,7 +29,7 @@ export function CartScreen({ onBack, onCheckout, onAdd }: { onBack: () => void; 
         action={cart.shared && (
           <button type="button" aria-label="Share the table link" onClick={share} className="grid size-11 cursor-pointer place-items-center rounded-full border border-line bg-surface"><Icon name="share" /></button>
         )} />
-      <main className="mx-auto grid max-w-5xl gap-4 px-4 py-4 lg:grid-cols-[1fr_22rem] lg:items-start">
+      <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 lg:grid-cols-[1fr_24rem] lg:items-start lg:gap-8 lg:px-8 lg:py-6">
         <div className="grid gap-4">
           {cart.shared && (
             <div className="flex items-center gap-3 rounded-lg bg-secondary/15 p-4">
@@ -40,17 +40,18 @@ export function CartScreen({ onBack, onCheckout, onAdd }: { onBack: () => void; 
           )}
 
           {cart.lines.length === 0 && (
-            <div className="df-card grid justify-items-center gap-3 p-10 text-center">
-              <span className="text-5xl" aria-hidden>🍽️</span>
-              <p className="text-muted">The basket is empty.</p>
-              <Button onClick={onBack}>Browse the menu</Button>
+            <div className="df-card grid justify-items-center gap-4 overflow-hidden pb-10 text-center">
+              <Photo src={scene("feast")} className="h-56 w-full" />
+              <h2 className="text-xl">The basket is empty</h2>
+              <p className="max-w-xs px-4 text-sm text-muted">Pick a few dishes to share. Everyone at the table can add their own.</p>
+              <Button size="lg" onClick={onBack}>Browse the menu</Button>
             </div>
           )}
 
           <ul className="grid gap-3">
             {cart.lines.map((l) => (
               <li key={l.key} className="df-card flex gap-3 p-3">
-                <FoodVisual item={l.item} round size="sm" className="size-16 sm:size-20" />
+                <FoodVisual item={l.item} size="sm" className="size-20 shrink-0 rounded-lg sm:size-24" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium leading-snug">{l.item.name}</p>
@@ -76,10 +77,10 @@ export function CartScreen({ onBack, onCheckout, onAdd }: { onBack: () => void; 
           {extras.length > 0 && cart.lines.length > 0 && (
             <section>
               <h2 className="mb-2 text-lg">Great for the table</h2>
-              <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+              <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0">
                 {extras.map((m) => (
-                  <li key={m.id} className="df-card flex w-60 shrink-0 items-center gap-3 p-2.5">
-                    <FoodVisual item={m} round size="sm" className="size-12" />
+                  <li key={m.id} className="df-card flex w-64 shrink-0 items-center gap-3 p-2.5 md:w-auto">
+                    <FoodVisual item={m} size="sm" className="size-16 shrink-0 rounded-md" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{m.name}</p>
                       <p className="df-price text-xs text-primary">{formatMoney(m.price)}</p>
@@ -95,6 +96,7 @@ export function CartScreen({ onBack, onCheckout, onAdd }: { onBack: () => void; 
         {cart.lines.length > 0 && (
           <aside className="df-card sticky top-24 hidden gap-4 p-5 lg:grid">
             <h2 className="text-lg">Bill summary</h2>
+            <p className="-mt-2 text-sm text-muted">{table} · {cart.count} {cart.count === 1 ? "item" : "items"}</p>
             <BillRows totals={cart.totals} format={formatMoney} />
             <Button size="lg" block disabled={blocked} onClick={onCheckout}>Continue to billing</Button>
           </aside>

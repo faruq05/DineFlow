@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { formatMoney, restaurant, type OrderStatus } from "@dineflow/mocks";
-import { Badge, Button, Icon, cx, useToast } from "@dineflow/ui";
+import { Badge, Button, Icon, Photo, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import { useMenu } from "../data";
 import type { Orders } from "../orders";
 import { BillRows, BottomBar, TopBar, useTableLabel } from "../parts";
+import { FoodVisual } from "../FoodVisual";
 import { PaymentDialog } from "../PaymentDialog";
 
 const STEPS: { at: OrderStatus; title: string; detail: string }[] = [
@@ -27,7 +28,7 @@ const time = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString([], { hou
 
 /** Screen 6: live order tracking. Dine-in only. */
 export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: () => void; onMore: () => void }) {
-  const { token, testPayments } = useMenu();
+  const { token, testPayments, menu } = useMenu();
   const table = useTableLabel();
   const toast = useToast();
   const [pick, setPick] = useState<string | null>(null);
@@ -43,8 +44,8 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
     return (
       <div>
         <TopBar title="Your order" subtitle={table} onBack={onBack} />
-        <div className="grid justify-items-center gap-3 p-10 text-center">
-          <span className="text-5xl" aria-hidden>🧾</span>
+        <div className="df-card mx-4 mt-4 grid max-w-xl justify-items-center gap-4 overflow-hidden pb-10 text-center sm:mx-auto">
+          <Photo src={scene("chef")} className="h-56 w-full" />
           <p className="text-muted">No order from this phone yet.</p>
           <Button onClick={onMore}>Browse the menu</Button>
         </div>
@@ -62,7 +63,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
     <div className="pb-28">
       <TopBar title={`Order ${order.number}`} subtitle={table} onBack={onBack}
         action={<span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/15 px-3 py-1.5 text-xs font-medium text-secondary"><span className="size-2 animate-pulse rounded-full bg-secondary" />Live</span>} />
-      <main className="mx-auto grid max-w-5xl gap-4 px-4 py-4 print:block lg:grid-cols-2 lg:items-start">
+      <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 print:block lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-8 lg:px-8 lg:py-6">
         <div className="grid gap-4 print:hidden">
           {list.length > 1 && (
             <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label="Your orders">
@@ -74,9 +75,11 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
               ))}
             </div>
           )}
-          <section className="rounded-lg bg-fg p-5 text-bg" aria-live="polite">
+          <section className="relative isolate flex min-h-52 flex-col justify-between overflow-hidden rounded-lg bg-fg p-5 text-white shadow-pop lg:min-h-64" aria-live="polite">
+            <Photo src={scene(step === 3 ? "feast" : "chef")} eager className="absolute inset-0 -z-20 size-full" />
+            <div aria-hidden className="df-scrim absolute inset-0 -z-10" />
             <div className="flex items-center justify-between gap-3">
-              <span className="rounded-full bg-bg/15 px-3 py-1 text-xs font-medium">{headline}</span>
+              <span className="rounded-full bg-black/40 px-3 py-1 text-xs font-medium backdrop-blur">{headline}</span>
               {order.eta_minutes && <span className="df-price text-lg">~{order.eta_minutes} mins</span>}
             </div>
             <p className="mt-3 font-display text-2xl font-bold leading-tight">{detail}</p>
@@ -121,8 +124,9 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
             </div>
             <ul className="grid gap-2 border-b border-line pb-3">
               {order.items.map((i, k) => (
-                <li key={k} className="flex justify-between gap-3 text-sm">
-                  <span className="min-w-0">{i.qty}× {i.name}{i.choices.length > 0 && <span className="block text-xs text-muted">{i.choices.map((c) => c.label).join(", ")}</span>}{i.note && <span className="block text-xs text-muted">“{i.note}”</span>}</span>
+                <li key={k} className="flex items-center gap-3 text-sm">
+                  <FoodVisual item={menu.find((m) => m.name === i.name) ?? { id: i.name, category: "", name: i.name, description: "", price: i.unit_price, tags: [], emoji: "🍽️", available: true }} size="sm" className="size-12 shrink-0 rounded-md" />
+                  <span className="min-w-0 flex-1">{i.qty}× {i.name}{i.choices.length > 0 && <span className="block text-xs text-muted">{i.choices.map((c) => c.label).join(", ")}</span>}{i.note && <span className="block text-xs text-muted">“{i.note}”</span>}</span>
                   <span className="df-price shrink-0">{formatMoney(i.unit_price * i.qty)}</span>
                 </li>
               ))}
@@ -139,9 +143,9 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
         </div>
       </main>
       <BottomBar className="print:hidden">
-        <Button variant="outline" size="lg" className="flex-1 whitespace-nowrap px-2 text-sm" onClick={() => void call("call_server")}><Icon name="bell" size={18} className="hidden sm:block" />Call server</Button>
-        <Button variant="outline" size="lg" className="flex-1 whitespace-nowrap px-2 text-sm" onClick={() => void call("bill")}><Icon name="bill" size={18} className="hidden sm:block" />Ask for bill</Button>
-        <Button size="lg" className="flex-1 whitespace-nowrap px-2 text-sm" onClick={onMore}><Icon name="plus" size={18} className="hidden sm:block" />Order more</Button>
+        <Button variant="outline" size="lg" className="min-w-0 flex-1 whitespace-nowrap px-2! text-sm" onClick={() => void call("call_server")}><Icon name="bell" size={18} className="hidden sm:block" />Call server</Button>
+        <Button variant="outline" size="lg" className="min-w-0 flex-1 whitespace-nowrap px-2! text-sm" onClick={() => void call("bill")}><Icon name="bill" size={18} className="hidden sm:block" />Ask for bill</Button>
+        <Button size="lg" className="min-w-0 flex-1 whitespace-nowrap px-2! text-sm" onClick={onMore}><Icon name="plus" size={18} className="hidden sm:block" />Order more</Button>
       </BottomBar>
       <PaymentDialog payment={paying} onClose={() => setPaying(null)}
         onResult={async (outcome) => {

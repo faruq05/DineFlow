@@ -62,6 +62,13 @@
     -webkit-font-smoothing: antialiased; transition: background-color .25s, color .25s;
   }
   body { overflow-x: clip; }
+  /* A warm wash so large screens never read as flat white. */
+  body {
+    background-image:
+      radial-gradient(70rem 34rem at 100% -8rem, color-mix(in srgb, var(--df-accent) 14%, transparent), transparent 70%),
+      radial-gradient(60rem 36rem at -10% 30rem, color-mix(in srgb, var(--df-primary) 7%, transparent), transparent 70%);
+    background-repeat: no-repeat;
+  }
   /* Let grid children shrink, so a scrolling row never stretches the page. */
   .grid > * { min-width: 0; }
   h1, h2, h3, h4 { font-family: var(--df-font-display); font-weight: var(--df-heading-weight); letter-spacing: -0.015em; }
@@ -107,9 +114,25 @@
 /* Warm, quiet card: hairline border plus a soft shadow. */
 @utility df-card {
   background: var(--df-surface);
-  border: var(--df-border-width, 1px) solid var(--df-border);
-  border-radius: var(--df-radius);
+  border: var(--df-border-width, 1px) solid color-mix(in srgb, var(--df-border) 75%, transparent);
+  border-radius: calc(var(--df-radius) * 1.35);
   box-shadow: var(--df-shadow);
+}
+/* A card that answers the pointer. */
+@utility df-lift {
+  transition: translate .2s ease, box-shadow .2s ease;
+  &:hover { translate: 0 -3px; box-shadow: var(--df-shadow-lg); }
+}
+/* Darkens the lower part of a photo so white text on it stays readable. */
+@utility df-scrim {
+  background-image: linear-gradient(to top, rgb(20 8 4 / .84), rgb(20 8 4 / .42) 48%, rgb(20 8 4 / .08));
+}
+@utility df-scrim-side {
+  background-image: linear-gradient(to right, rgb(20 8 4 / .86), rgb(20 8 4 / .55) 55%, rgb(20 8 4 / .15));
+}
+/* Small label above a heading. */
+@utility df-eyebrow {
+  font-family: var(--font-mono); font-size: .7rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
 }
 @utility df-bump { animation: df-bump .24s cubic-bezier(.34,1.56,.64,1); }
 @keyframes df-bump { 50% { transform: scale(1.06); } }

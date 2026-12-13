@@ -35,21 +35,27 @@ export interface MenuItem {
   options?: { id: string; label: string; required: boolean; choices: { id: string; label: string; price: number }[] }[];
 }
 
-export const categories = ["Starters", "Mains", "Desserts", "Drinks"] as const;
+export const categories = ["Starters", "Biryani & Rice", "Curries & Grill", "Burgers & Pizza", "Desserts", "Drinks"] as const;
+
+const photo = (name: string) => `/photos/dishes/${name}.webp`;
 
 export const menu: MenuItem[] = [
-  { id: "i1", category: "Starters", name: "Crispy Calamari", description: "Lightly dusted, lemon aioli.", price: 45000, tags: ["halal"], emoji: "🦑", available: true },
-  { id: "i2", category: "Starters", name: "Garden Bruschetta", description: "Tomato, basil, whipped feta on sourdough.", price: 32000, tags: ["vegetarian"], emoji: "🥖", available: true },
-  { id: "i3", category: "Mains", name: "Smoked Beef Burger", description: "Aged cheddar, house pickles, brioche.", price: 69000, tags: ["halal"], emoji: "🍔", available: true,
+  { id: "i1", category: "Starters", name: "Chicken Wings", description: "Six wings tossed in house chilli glaze.", price: 22000, tags: ["halal", "spicy"], emoji: "🍗", image: photo("chicken-wings"), available: true, calories: 480, prepMinutes: 15 },
+  { id: "i2", category: "Starters", name: "Vegetable Spring Rolls", description: "Crisp rolls with sweet chilli dip.", price: 15000, tags: ["vegetarian"], emoji: "🥟", image: photo("spring-rolls"), available: true, calories: 260, prepMinutes: 10 },
+  { id: "i3", category: "Burgers & Pizza", name: "Beef Burger", description: "Grilled patty, cheddar, house pickles.", price: 45000, tags: ["halal"], emoji: "🍔", image: photo("beef-burger"), available: true, calories: 690, prepMinutes: 18,
     options: [
-      { id: "doneness", label: "Patty", required: true, choices: [{ id: "single", label: "Single", price: 0 }, { id: "double", label: "Double", price: 18000 }] },
-      { id: "extras", label: "Extras", required: false, choices: [{ id: "bacon", label: "Beef bacon", price: 8000 }, { id: "egg", label: "Fried egg", price: 5000 }] },
+      { id: "patty", label: "Patty", required: true, choices: [{ id: "single", label: "Single", price: 0 }, { id: "double", label: "Double", price: 18000 }] },
+      { id: "extras", label: "Extras", required: false, choices: [{ id: "egg", label: "Fried egg", price: 5000 }] },
     ] },
-  { id: "i4", category: "Mains", name: "Chicken Tikka Pasta", description: "Creamy tomato sauce, charred tikka, fresh herbs.", price: 58000, tags: ["halal", "spicy"], emoji: "🍝", available: true },
-  { id: "i5", category: "Mains", name: "Wild Mushroom Risotto", description: "Arborio rice, parmesan, truffle oil.", price: 62000, tags: ["vegetarian", "gluten-free"], emoji: "🍄", available: true },
-  { id: "i6", category: "Desserts", name: "Molten Chocolate Cake", description: "Warm centre, vanilla bean ice cream.", price: 38000, tags: ["vegetarian"], emoji: "🍫", available: false },
-  { id: "i7", category: "Drinks", name: "Mint Lemonade", description: "Fresh-pressed, lightly sweet.", price: 18000, tags: ["vegetarian", "gluten-free"], emoji: "🍋", available: true },
-  { id: "i8", category: "Drinks", name: "Cold Coffee", description: "Slow-brewed, milk, ice.", price: 22000, tags: ["vegetarian"], emoji: "🧋", available: true },
+  { id: "i4", category: "Biryani & Rice", name: "Chicken Biryani", description: "Fragrant rice, tender chicken, raita.", price: 28000, tags: ["halal"], emoji: "🍛", image: photo("chicken-biryani"), available: true, calories: 720, prepMinutes: 20 },
+  { id: "i5", category: "Burgers & Pizza", name: "Margherita Pizza", description: "Tomato, mozzarella, basil.", price: 39000, tags: ["vegetarian"], emoji: "🍕", image: photo("margherita-pizza"), available: true, calories: 640, prepMinutes: 16 },
+  { id: "i6", category: "Desserts", name: "Chocolate Brownie", description: "Warm brownie with ice cream.", price: 22000, tags: ["vegetarian"], emoji: "🍫", image: photo("chocolate-brownie"), available: false, calories: 520, prepMinutes: 8 },
+  { id: "i7", category: "Drinks", name: "Fresh Lime Soda", description: "Sweet, salty or mixed.", price: 9500, tags: ["vegetarian", "gluten-free"], emoji: "🍋", image: photo("lime-soda"), available: true, calories: 90, prepMinutes: 4 },
+  { id: "i8", category: "Drinks", name: "Iced Tea", description: "Slow brewed, over ice.", price: 12000, tags: ["vegetarian", "gluten-free"], emoji: "🧋", image: photo("iced-tea"), available: true, calories: 110, prepMinutes: 4 },
+  { id: "i9", category: "Curries & Grill", name: "Butter Chicken", description: "Charred chicken in a silky tomato butter gravy.", price: 38000, tags: ["halal"], emoji: "🍲", image: photo("butter-chicken"), available: true, calories: 640, prepMinutes: 20 },
+  { id: "i10", category: "Curries & Grill", name: "Grilled Fish", description: "Catch of the day with lemon butter and greens.", price: 52000, tags: ["halal", "gluten-free"], emoji: "🐟", image: photo("grilled-fish"), available: true, calories: 430, prepMinutes: 22 },
+  { id: "i11", category: "Biryani & Rice", name: "Chicken Chow Mein", description: "Egg noodles, chicken and crisp vegetables.", price: 26000, tags: ["halal"], emoji: "🍜", image: photo("chow-mein"), available: true, calories: 580, prepMinutes: 14 },
+  { id: "i12", category: "Drinks", name: "Mango Lassi", description: "Ripe mango and thick yoghurt.", price: 18000, tags: ["vegetarian", "gluten-free"], emoji: "🥭", image: photo("mango-lassi"), available: true, calories: 240, prepMinutes: 5 },
 ];
 
 export const orderFlow: OrderStatus[] = ["New", "Accepted", "Preparing", "Ready", "Served", "Completed"];

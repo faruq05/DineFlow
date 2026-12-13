@@ -1,17 +1,15 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, restaurant, type MenuItem } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
-import { Badge, Button, Chip, Icon, ThemeDrawer, cx } from "@dineflow/ui";
+import { Badge, Button, Chip, Icon, Photo, Quantity, ThemeDrawer, cx, scene } from "@dineflow/ui";
 import { quickStarts } from "../assistant/brain";
 import type { Tag } from "../assistant/engine";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import { FoodVisual } from "../FoodVisual";
-import { RoundButton, useTableLabel } from "../parts";
+import { BillRows, RoundButton, useTableLabel } from "../parts";
 
 const TAGS: Tag[] = ["vegetarian", "halal", "spicy", "gluten-free"];
-const ICONS: Record<string, string> = { Starters: "🥟", Mains: "🍽️", Desserts: "🍰", Drinks: "🍹" };
-const needsChoice = (m: MenuItem) => !!m.options?.some((o) => o.required);
 
 interface Props {
   tags: Tag[];
@@ -26,7 +24,7 @@ interface Props {
 
 /** Screen 2: visual menu with the chef assistant. */
 export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, onTrack, onHome }: Props) {
-  const { token, menu, categories } = useMenu();
+  const { token, menu, categories, profile } = useMenu();
   const cart = useCart();
   const { theme } = useTheme();
   const table = useTableLabel();
@@ -42,120 +40,178 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
   }, [menu, cat, query, tags]);
 
   const browsing = !cat && !query && tags.length === 0;
-  const signature = browsing ? menu.find((m) => m.available && needsChoice(m)) ?? menu.find((m) => m.available) : undefined;
-  const rest = visible.filter((m) => m.id !== signature?.id);
   const usedTags = TAGS.filter((t) => menu.some((m) => m.tags.includes(t)));
+  // Picks to show first: one available dish with a photo from each category.
+  const picks = browsing
+    ? categories.flatMap((c) => menu.filter((m) => m.category === c && m.available && m.image).slice(0, 2).slice(-1)).slice(0, 6)
+    : [];
+  const sections = browsing
+    ? categories.map((c) => ({ title: c, items: menu.filter((m) => m.category === c) }))
+    : [{ title: query ? "Search results" : cat || "Matching dishes", items: visible }];
+  const compact = theme.menuStyle === "compact";
+  const count = (c: string) => (c ? menu.filter((m) => m.category === c).length : menu.length);
+  const cover = (c: string) => menu.find((m) => (!c || m.category === c) && m.image);
+  const pick = (c: string) => { setCat(c); setQuery(""); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  const filters = usedTags.length > 0 && (
+    <>
+      {usedTags.map((t) => (
+        <Chip key={t} className="h-8 shrink-0 text-xs capitalize" pressed={tags.includes(t)} onClick={() => setTags(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t])}>{t}</Chip>
+      ))}
+      {tags.length > 0 && <Button size="sm" variant="ghost" onClick={() => setTags([])}>Clear</Button>}
+    </>
+  );
 
   return (
     <div className="pb-32 lg:pb-12">
-      <header className="sticky top-0 z-20 border-b border-line bg-bg/92 backdrop-blur">
-        <div className="mx-auto grid max-w-6xl gap-3 px-4 py-3">
+      <header className="sticky top-0 z-20 border-b border-line/70 bg-bg/92 backdrop-blur">
+        <div className="mx-auto grid max-w-[90rem] gap-3 px-4 py-3 lg:grid-cols-[15rem_minmax(0,1fr)_21rem] lg:items-center lg:gap-8 lg:px-8">
           <div className="flex items-center gap-3">
-            <button type="button" onClick={onHome} aria-label="Table details" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary font-display text-lg font-bold text-primary-fg">
+            <button type="button" onClick={onHome} aria-label="Table details" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary font-display text-lg font-bold text-primary-fg shadow-card">
               {restaurant.name.replace(/^The\s+/i, "").charAt(0)}
             </button>
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-base font-bold leading-tight">{restaurant.name}</p>
               <p className="truncate text-xs text-muted">{table}</p>
             </div>
-            {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners} diners</Badge>}
-            {onTrack && <RoundButton label="Track your order" onClick={onTrack}><Icon name="clock" /></RoundButton>}
-            {!token && <ThemeDrawer />}
+            <div className="flex items-center gap-2 lg:hidden">
+              {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners} diners</Badge>}
+              {onTrack && <RoundButton label="Track your order" onClick={onTrack}><Icon name="clock" /></RoundButton>}
+              {!token && <ThemeDrawer />}
+            </div>
           </div>
           <div className="relative">
             <Icon name="search" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search dishes or ingredients" aria-label="Search the menu"
-              className="h-11 w-full rounded-full border border-line bg-surface pl-11 pr-4 text-sm placeholder:text-muted focus:border-primary" />
+              className="h-11 w-full rounded-full border border-line bg-surface pl-11 pr-4 text-sm shadow-card placeholder:text-muted focus:border-primary" />
           </div>
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Menu categories">
+          <div className="hidden items-center justify-end gap-2 lg:flex">
+            {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners} diners at this table</Badge>}
+            {onTrack && <Button variant="outline" onClick={onTrack}><Icon name="clock" size={16} />Track order</Button>}
+            {!token && <ThemeDrawer />}
+          </div>
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden" role="group" aria-label="Menu categories">
             {["", ...categories].map((c) => (
-              <button key={c || "all"} type="button" aria-pressed={cat === c} onClick={() => { setCat(c); setQuery(""); }}
-                className={cx("inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition",
+              <button key={c || "all"} type="button" aria-pressed={cat === c} onClick={() => pick(c)}
+                className={cx("inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border pl-1.5 pr-4 text-sm font-medium transition",
                   cat === c ? "border-fg bg-fg text-bg" : "border-line bg-surface hover:border-primary")}>
-                <span aria-hidden>{c ? ICONS[c] ?? "🍽️" : "✨"}</span>{c || "All dishes"}
+                <Thumb item={cover(c)} className="size-8" />{c || "All dishes"}
               </button>
             ))}
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-4 lg:grid-cols-[1fr_20rem]">
-        <main className="grid min-w-0 content-start gap-6">
-          {theme.assistantStyle === "inline" && <ChefCard onAsk={onAsk} />}
-
-          {usedTags.length > 0 && (
-            <div className="no-scrollbar -mx-4 -my-2 flex gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="Dietary filters">
-              {usedTags.map((t) => (
-                <Chip key={t} className="h-8 text-xs capitalize" pressed={tags.includes(t)} onClick={() => setTags(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t])}>{t}</Chip>
-              ))}
-              {tags.length > 0 && <Button size="sm" variant="ghost" onClick={() => setTags([])}>Clear</Button>}
+      <div className="mx-auto grid max-w-[90rem] gap-6 px-4 pt-4 lg:grid-cols-[15rem_minmax(0,1fr)_21rem] lg:items-start lg:gap-8 lg:px-8 lg:pt-6">
+        <nav className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] content-start gap-5 overflow-y-auto pb-4 lg:grid" aria-label="Menu sections">
+          <ul className="grid gap-1">
+            {["", ...categories].map((c) => (
+              <li key={c || "all"}>
+                <button type="button" aria-pressed={cat === c} onClick={() => pick(c)}
+                  className={cx("flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left transition",
+                    cat === c ? "bg-primary text-primary-fg shadow-card" : "hover:bg-surface hover:shadow-card")}>
+                  <Thumb item={cover(c)} className="size-11" />
+                  <span className="min-w-0 flex-1 text-sm font-semibold leading-tight">{c || "All dishes"}</span>
+                  <span className={cx("font-mono text-xs", cat === c ? "opacity-80" : "text-muted")}>{count(c)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {filters && (
+            <div className="grid gap-2 border-t border-line pt-4">
+              <p className="df-eyebrow text-muted">Dietary</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Dietary filters">{filters}</div>
             </div>
           )}
+        </nav>
 
-          {signature && (
-            <section aria-label="Chef's signature">
-              <h2 className="mb-3 text-xl">Chef’s signature</h2>
-              <article className="df-card overflow-hidden md:grid md:grid-cols-[1.1fr_1fr]">
-                <button type="button" onClick={() => onOpenItem(signature)} className="relative block w-full cursor-pointer" aria-label={`Details for ${signature.name}`}>
-                  <FoodVisual item={signature} size="lg" className="h-52 w-full rounded-none md:h-full md:min-h-64" />
-                  <Badge tone="accent" className="absolute left-3 top-3 bg-surface">Recommended{signature.tags.includes("gluten-free") && " · GF"}</Badge>
-                </button>
-                <div className="grid content-center gap-3 p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-2xl leading-tight">{signature.name}</h3>
-                    <span className="df-price shrink-0 text-lg text-primary">{formatMoney(signature.price)}</span>
-                  </div>
-                  <Facts item={signature} />
-                  <p className="text-sm text-muted">{signature.description}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={() => onOpenItem(signature)}>Customize</Button>
-                    <Button onClick={() => onAdd(signature)}><Icon name="plus" size={16} />Add to basket</Button>
-                  </div>
-                </div>
-              </article>
+        <main className="grid min-w-0 content-start gap-7">
+          {browsing && (
+            <section aria-label="Welcome" className="relative isolate flex min-h-40 items-end overflow-hidden rounded-lg bg-fg text-white shadow-pop sm:min-h-52 xl:min-h-60">
+              <Photo src={scene("spread")} eager className="absolute inset-0 -z-20 size-full" />
+              <div aria-hidden className="df-scrim-side absolute inset-0 -z-10" />
+              <div className="grid gap-2 p-5 sm:p-7">
+                <p className="df-eyebrow opacity-85">{table}</p>
+                <h1 className="max-w-md text-2xl leading-tight sm:text-3xl xl:text-4xl">{profile.tagline || "Cooked to order, served at your table."}</h1>
+                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs opacity-90 sm:text-sm">
+                  <span className="inline-flex items-center gap-1.5"><Icon name="book" size={14} />{menu.length} dishes</span>
+                  {profile.hours && <span className="inline-flex items-center gap-1.5"><Icon name="clock" size={14} />{profile.hours}</span>}
+                </p>
+              </div>
             </section>
           )}
 
-          <section aria-label="Dishes">
-            <h2 className="mb-3 text-xl">{query ? "Search results" : cat || (browsing ? "Popular at your table" : "Matching dishes")}</h2>
-            {rest.length === 0 && <p className="df-card py-12 text-center text-sm text-muted">Nothing matches. Try clearing a filter.</p>}
-            {theme.menuStyle === "compact" ? (
-              <ul className="df-card divide-y divide-line">
-                {rest.map((m) => (
-                  <li key={m.id} className="flex items-center gap-3 p-3">
-                    <button type="button" onClick={() => onOpenItem(m)} disabled={!m.available} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left disabled:cursor-default">
-                      <FoodVisual item={m} round size="sm" className={cx("size-14", !m.available && "opacity-50 grayscale")} />
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">{m.name}</span>
-                        <span className="block truncate text-xs text-muted">{m.available ? m.description : "Sold out"}</span>
-                        <span className="df-price text-sm text-primary">{formatMoney(m.price)}</span>
-                      </span>
-                    </button>
-                    <AddButton item={m} onAdd={onAdd} />
+          {filters && <div className="no-scrollbar -mx-4 -my-3 flex gap-2 overflow-x-auto px-4 py-1 lg:hidden" role="group" aria-label="Dietary filters">{filters}</div>}
+
+          {theme.assistantStyle === "inline" && <ChefCard onAsk={onAsk} />}
+
+          {picks.length > 0 && (
+            <section aria-label="Chef's picks">
+              <SectionTitle eyebrow="Loved at this table" title="Chef’s picks" />
+              <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+                {picks.map((m) => (
+                  <li key={m.id} className="w-60 shrink-0 snap-start sm:w-auto">
+                    <article className="df-lift relative isolate flex h-60 flex-col justify-end overflow-hidden rounded-lg bg-fg text-white shadow-card xl:h-64">
+                      <FoodVisual item={m} size="lg" className="absolute inset-0 -z-20 size-full rounded-none" />
+                      <div aria-hidden className="df-scrim absolute inset-0 -z-10" />
+                      <button type="button" onClick={() => onOpenItem(m)} aria-label={`Open ${m.name}`} className="absolute inset-0 cursor-pointer" />
+                      <div className="pointer-events-none grid gap-1 p-4">
+                        <h3 className="line-clamp-2 text-lg leading-snug">{m.name}</h3>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="df-price text-base">{formatMoney(m.price)}</span>
+                          <span className="pointer-events-auto relative"><AddButton item={m} onAdd={onAdd} /></span>
+                        </div>
+                      </div>
+                    </article>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <div className="grid grid-cols-2 gap-x-3 gap-y-10 pt-8 md:grid-cols-3">
-                {rest.map((m) => <PlateCard key={m.id} item={m} onOpen={() => onOpenItem(m)} onAdd={onAdd} />)}
-              </div>
-            )}
-          </section>
+            </section>
+          )}
+
+          {visible.length === 0 && <p className="df-card py-12 text-center text-sm text-muted">Nothing matches. Try clearing a filter.</p>}
+          {sections.filter((s) => s.items.length > 0).map((s) => (
+            <section key={s.title} aria-label={s.title}>
+              <SectionTitle title={s.title} eyebrow={`${s.items.length} ${s.items.length === 1 ? "dish" : "dishes"}`} />
+              <ul className={cx("grid gap-3 md:gap-4", compact ? "md:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-3")}>
+                {s.items.map((m) => <li key={m.id} className="grid"><DishCard item={m} compact={compact} onOpen={() => onOpenItem(m)} onAdd={onAdd} /></li>)}
+              </ul>
+            </section>
+          ))}
         </main>
 
-        <aside className="hidden lg:block" aria-label="Table basket">
-          <div className="df-card sticky top-48 grid gap-3 p-4">
-            <h2 className="text-lg">{cart.shared ? "Table basket" : "Basket"}</h2>
-            {cart.lines.length === 0 && <p className="text-sm text-muted">Nothing here yet. Add a dish to start.</p>}
-            <ul className="grid max-h-72 gap-2 overflow-y-auto">
-              {cart.lines.map((l) => (
-                <li key={l.key} className="flex justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate">{l.qty}× {l.item.name}{l.by && !l.mine && <span className="text-muted"> · {l.by}</span>}</span>
-                  <span className="df-price">{formatMoney(l.unit * l.qty)}</span>
-                </li>
-              ))}
-            </ul>
-            {cart.count > 0 && <Button block onClick={onCart}>View basket · {formatMoney(cart.subtotal)}</Button>}
+        <aside className="sticky top-24 hidden lg:block" aria-label="Table basket">
+          <div className="df-card flex max-h-[calc(100dvh-7rem)] flex-col gap-4 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg">{cart.shared ? "Table basket" : "Your basket"}</h2>
+              {cart.count > 0 && <Badge tone="primary">{cart.count} {cart.count === 1 ? "item" : "items"}</Badge>}
+            </div>
+            {cart.lines.length === 0 ? (
+              <div className="grid justify-items-center gap-3 py-4 text-center">
+                <Photo src={scene("feast")} className="h-32 w-full rounded-md" />
+                <p className="text-sm text-muted">Nothing here yet. Tap + on a dish to start your table’s order.</p>
+              </div>
+            ) : (
+              <>
+                <ul className="no-scrollbar grid min-h-24 content-start gap-3 overflow-y-auto">
+                  {cart.lines.map((l) => (
+                    <li key={l.key} className="flex gap-3">
+                      <Thumb item={l.item} className="size-12" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{l.item.name}</p>
+                        <p className="truncate text-xs text-muted">{[l.by && !l.mine ? l.by : "", ...l.labels].filter(Boolean).join(" · ")}</p>
+                        <div className="mt-1 flex items-center justify-between gap-2">
+                          <Quantity label={l.item.name} value={l.qty} onChange={(n) => cart.setQty(l.key, n)} />
+                          <span className="df-price text-sm">{formatMoney(l.unit * l.qty)}</span>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="shrink-0 rounded-md bg-low p-3"><BillRows totals={cart.totals} format={formatMoney} /></div>
+                <Button block size="lg" className="shrink-0" onClick={onCart}>Review and order<Icon name="chevron" size={18} /></Button>
+              </>
+            )}
             {onTrack && <Button block variant="outline" onClick={onTrack}>Track your order</Button>}
           </div>
         </aside>
@@ -178,10 +234,49 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
   );
 }
 
-function Facts({ item }: { item: MenuItem }) {
-  const facts = [item.calories && `${item.calories} kcal`, item.prepMinutes && `${item.prepMinutes} mins`, ...item.tags].filter(Boolean);
-  if (!facts.length) return null;
-  return <p className="font-mono text-xs capitalize text-muted">{facts.join(" · ")}</p>;
+function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
+  return (
+    <div className="mb-3 flex items-end justify-between gap-3">
+      <h2 className="text-xl sm:text-2xl">{title}</h2>
+      <span className="df-eyebrow shrink-0 text-muted">{eyebrow}</span>
+    </div>
+  );
+}
+
+function Thumb({ item, className }: { item?: MenuItem; className: string }) {
+  if (!item) return <span aria-hidden className={cx("shrink-0 rounded-full bg-high", className)} />;
+  return <FoodVisual item={item} round size="sm" className={cx("shrink-0", className)} />;
+}
+
+/** A row on phones (text beside the photo), a photo-topped card from tablet up. */
+function DishCard({ item, compact, onOpen, onAdd }: { item: MenuItem; compact: boolean; onOpen: () => void; onAdd: (m: MenuItem) => void }) {
+  const { favorites, toggleFavorite } = useCart();
+  const fav = favorites.has(item.id);
+  return (
+    <article className={cx("df-card relative flex min-h-36 overflow-hidden", !compact && "md:flex-col", item.available && "df-lift")}>
+      <div className={cx("relative order-last w-32 shrink-0 self-stretch sm:w-40", !compact && "md:order-first md:aspect-[4/3] md:w-full md:self-auto")}>
+        <FoodVisual item={item} size="md" className={cx("absolute inset-0 size-full rounded-none", !item.available && "opacity-55 grayscale")} />
+        <button type="button" onClick={onOpen} disabled={!item.available} aria-hidden tabIndex={-1} className="absolute inset-0 cursor-pointer disabled:cursor-default" />
+        <span className="absolute bottom-2 right-2 rounded-full shadow-pop"><AddButton item={item} onAdd={onAdd} /></span>
+        <button type="button" aria-pressed={fav} aria-label={fav ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`} onClick={() => toggleFavorite(item.id)}
+          className={cx("absolute right-2 top-2 grid size-9 cursor-pointer place-items-center rounded-full bg-surface/90 shadow-card transition active:scale-90", fav ? "text-danger" : "text-muted")}>
+          <Icon name="heart" size={17} fill={fav ? "currentColor" : "none"} />
+        </button>
+      </div>
+      <button type="button" onClick={onOpen} disabled={!item.available} aria-label={`${item.name}, ${formatMoney(item.price)}${item.available ? "" : ", sold out"}`}
+        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 p-3.5 text-left disabled:cursor-default">
+        <h3 className="text-base leading-snug">{item.name}</h3>
+        <p className="line-clamp-2 text-xs leading-relaxed text-muted">{item.description}</p>
+        <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
+          <span className="df-price text-base text-primary">{formatMoney(item.price)}</span>
+          {!item.available && <Badge tone="danger">Sold out</Badge>}
+          {item.tags.includes("spicy") && <Badge tone="warning">Spicy</Badge>}
+          {item.tags.includes("vegetarian") && <Badge tone="success">Veg</Badge>}
+          {item.prepMinutes && <span className="font-mono text-[0.7rem] text-muted">{item.prepMinutes} min</span>}
+        </span>
+      </button>
+    </article>
+  );
 }
 
 function AddButton({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem) => void }) {
@@ -193,41 +288,12 @@ function AddButton({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem) => vo
   );
 }
 
-/** Card with the dish plate overhanging the top edge. */
-function PlateCard({ item, onOpen, onAdd }: { item: MenuItem; onOpen: () => void; onAdd: (m: MenuItem) => void }) {
-  const { favorites, toggleFavorite } = useCart();
-  const fav = favorites.has(item.id);
-  return (
-    <article className={cx("df-card relative flex flex-col p-3 pt-0 transition duration-200", item.available && "hover:-translate-y-1 hover:shadow-pop")}>
-      <button type="button" onClick={onOpen} disabled={!item.available} className="flex cursor-pointer flex-col items-center text-center disabled:cursor-default"
-        aria-label={`${item.name}, ${formatMoney(item.price)}${item.available ? "" : ", sold out"}`}>
-        <FoodVisual item={item} round className={cx("-mt-8 size-28 border-4 border-surface shadow-card sm:size-32", !item.available && "opacity-60 grayscale")} />
-        <h3 className="mt-2 line-clamp-2 text-base leading-snug">{item.name}</h3>
-        <p className="line-clamp-2 min-h-[2.5em] text-xs text-muted">{item.description}</p>
-      </button>
-      <div className="mt-1.5 flex min-h-5 flex-wrap justify-center gap-1">
-        {!item.available && <Badge tone="danger">Sold out</Badge>}
-        {item.tags.includes("spicy") && <Badge tone="warning">Spicy</Badge>}
-        {item.tags.includes("vegetarian") && <Badge tone="success">Veg</Badge>}
-      </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="df-price text-base text-primary">{formatMoney(item.price)}</span>
-        <AddButton item={item} onAdd={onAdd} />
-      </div>
-      <button type="button" aria-pressed={fav} aria-label={fav ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`} onClick={() => toggleFavorite(item.id)}
-        className={cx("absolute right-2 top-2 grid size-8 cursor-pointer place-items-center rounded-full transition active:scale-90", fav ? "text-danger" : "text-muted")}>
-        <Icon name="heart" size={18} fill={fav ? "currentColor" : "none"} />
-      </button>
-    </article>
-  );
-}
-
 function ChefCard({ onAsk }: { onAsk: (text: string) => void }) {
   const [hidden, setHidden] = useState(false);
   const [draft, setDraft] = useState("");
   if (hidden) return <Button variant="soft" className="justify-self-start" onClick={() => setHidden(false)}><Icon name="spark" size={16} />Ask Chef AI</Button>;
   return (
-    <section className="rounded-lg border border-line bg-low p-4" aria-label="Chef AI assistant">
+    <section className="df-tint-secondary rounded-lg border border-secondary/25 p-4" aria-label="Chef AI assistant">
       <div className="flex items-center gap-3">
         <span aria-hidden className="grid size-10 place-items-center rounded-full bg-secondary text-secondary-fg"><Icon name="spark" size={18} /></span>
         <div className="min-w-0 flex-1">
@@ -236,7 +302,6 @@ function ChefCard({ onAsk }: { onAsk: (text: string) => void }) {
         </div>
         <Button size="sm" variant="ghost" onClick={() => setHidden(true)}>Hide</Button>
       </div>
-      <p className="mt-3 w-fit max-w-full rounded-lg rounded-tl-sm bg-surface px-4 py-2.5 text-sm shadow-card">Hello! Tell me what you feel like and I’ll find it on the menu.</p>
       <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
         {quickStarts.slice(0, 4).map((q) => (
           <button key={q.prompt} type="button" onClick={() => onAsk(q.prompt)} className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium hover:border-primary hover:text-primary">

@@ -41,7 +41,9 @@ const TAG_WORDS: Array<[RegExp, Tag]> = [
 ];
 const CAT_WORDS: Array<[RegExp, string]> = [
   [/\b(starter|appetizer|appetiser|small)s?\b/, "Starters"],
-  [/\b(main|mains|dinner|lunch|entree)s?\b/, "Mains"],
+  [/\b(rice|biryani|pulao|noodle)s?\b/, "Biryani & Rice"],
+  [/\b(curry|curries|grill|grilled|naan|kebab)s?\b/, "Curries & Grill"],
+  [/\b(burger|pizza)s?\b/, "Burgers & Pizza"],
   [/\b(dessert|sweet|cake|chocolate)s?\b/, "Desserts"],
   [/\b(drink|beverage|juice|coffee|lemonade|thirsty)s?\b/, "Drinks"],
 ];

@@ -7,7 +7,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 const shadows: Record<Theme["mode"], Record<Theme["elevation"], [string, string]>> = {
   light: {
     flat: ["none", "0 0 0 1px rgb(0 0 0 / 0.06)"],
-    soft: ["0 1px 2px rgb(16 24 40 / 0.06), 0 2px 8px rgb(16 24 40 / 0.06)", "0 12px 32px rgb(16 24 40 / 0.14)"],
+    soft: ["0 1px 2px rgb(74 38 20 / 0.05), 0 10px 28px -12px rgb(74 38 20 / 0.16)", "0 2px 6px rgb(74 38 20 / 0.08), 0 28px 56px -20px rgb(74 38 20 / 0.34)"],
     lifted: ["0 4px 12px rgb(30 20 40 / 0.10)", "0 20px 48px rgb(30 20 40 / 0.22)"],
   },
   dark: {

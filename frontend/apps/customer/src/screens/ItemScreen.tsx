@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { formatMoney, type MenuItem } from "@dineflow/mocks";
 import { Badge, Button, Icon, Quantity, cx } from "@dineflow/ui";
-import { unitPrice, type NewLine } from "../cart";
+import { unitPrice, useCart, type NewLine } from "../cart";
 import { FoodVisual } from "../FoodVisual";
-import { BottomBar, TopBar, useTableLabel } from "../parts";
-import { useCart } from "../cart";
+import { useMenu } from "../data";
+import { BottomBar, useTableLabel } from "../parts";
 
 /** Screen 3: portion, add-ons and notes for one dish. */
-export function ItemScreen({ item, onBack, onAdd }: { item: MenuItem; onBack: () => void; onAdd: (l: NewLine) => void }) {
+export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem; onBack: () => void; onAdd: (l: NewLine) => void; onOpenItem: (m: MenuItem) => void }) {
   const table = useTableLabel();
+  const { menu } = useMenu();
+  const pairings = menu.filter((m) => m.available && m.id !== item.id && m.category !== item.category && ["Drinks", "Desserts", "Starters"].includes(m.category)).slice(0, 3);
   const { favorites, toggleFavorite } = useCart();
   const [qty, setQty] = useState(1);
   const [choices, setChoices] = useState<Record<string, string[]>>({});
@@ -27,29 +29,34 @@ export function ItemScreen({ item, onBack, onAdd }: { item: MenuItem; onBack: ()
 
   return (
     <div className="pb-28">
-      <TopBar title="Customize" subtitle={table} onBack={onBack}
-        action={
-          <button type="button" aria-pressed={fav} aria-label="Favorite" onClick={() => toggleFavorite(item.id)}
-            className={cx("grid size-11 cursor-pointer place-items-center rounded-full border border-line bg-surface", fav ? "text-danger" : "text-muted")}>
-            <Icon name="heart" fill={fav ? "currentColor" : "none"} />
-          </button>
-        } />
-      <main className="mx-auto grid max-w-5xl gap-6 px-4 py-5 md:grid-cols-2 md:gap-10">
-        <div className="grid content-start gap-4 md:sticky md:top-24 md:self-start">
-          <FoodVisual item={item} round size="lg" className="mx-auto size-56 border-8 border-surface shadow-pop sm:size-72 md:size-full md:max-w-sm md:aspect-square" />
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-3xl leading-tight">{item.name}</h2>
-            <span className="df-price shrink-0 text-xl text-primary">{formatMoney(item.price)}</span>
+      <div className="mx-auto grid max-w-6xl lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-10 lg:px-8 lg:pt-6">
+        <div className="grid content-start gap-4 lg:sticky lg:top-6">
+          <div className="relative h-72 sm:h-96 lg:h-[28rem]">
+            <FoodVisual item={item} size="lg" className="size-full rounded-none lg:rounded-lg lg:shadow-pop" />
+            <div className="absolute inset-x-3 top-3 flex justify-between">
+              <button type="button" aria-label="Back" onClick={onBack} className="grid size-11 cursor-pointer place-items-center rounded-full bg-surface/95 shadow-pop"><Icon name="back" /></button>
+              <button type="button" aria-pressed={fav} aria-label="Favorite" onClick={() => toggleFavorite(item.id)}
+                className={cx("grid size-11 cursor-pointer place-items-center rounded-full bg-surface/95 shadow-pop", fav ? "text-danger" : "text-muted")}>
+                <Icon name="heart" fill={fav ? "currentColor" : "none"} />
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {item.prepMinutes && <Badge tone="neutral">{item.prepMinutes} mins</Badge>}
-            {item.calories && <Badge tone="neutral">{item.calories} kcal</Badge>}
-            {item.tags.map((t) => <Badge key={t} tone="secondary" className="capitalize">{t}</Badge>)}
+          <div className="relative -mt-9 grid gap-3 rounded-t-[1.75rem] bg-bg px-4 pt-5 lg:mt-0 lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-0">
+            <p className="df-eyebrow text-muted">{[item.category, table].filter(Boolean).join(" · ")}</p>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-3xl leading-tight lg:text-4xl">{item.name}</h1>
+              <span className="df-price shrink-0 text-2xl text-primary">{formatMoney(item.price)}</span>
+            </div>
+            <p className="text-base text-muted">{item.description}</p>
+            <div className="flex flex-wrap gap-2">
+              {item.prepMinutes && <Badge tone="neutral">{item.prepMinutes} mins</Badge>}
+              {item.calories && <Badge tone="neutral">{item.calories} kcal</Badge>}
+              {item.tags.map((t) => <Badge key={t} tone="secondary" className="capitalize">{t}</Badge>)}
+            </div>
           </div>
-          <p className="text-muted">{item.description}</p>
         </div>
 
-        <div className="grid content-start gap-5">
+        <div className="grid content-start gap-5 px-4 pt-5 lg:px-0 lg:pt-0">
           {(item.options ?? []).map((o) => (
             <fieldset key={o.id} className="df-card p-4">
               <legend className="float-left mb-3 flex w-full items-center justify-between gap-2 font-display text-lg font-bold">
@@ -79,8 +86,26 @@ export function ItemScreen({ item, onBack, onAdd }: { item: MenuItem; onBack: ()
             <textarea rows={3} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Allergies, less spice, no onions…"
               className="resize-none rounded-md border border-line bg-bg p-3 text-sm placeholder:text-muted focus:border-primary" />
           </label>
+          {pairings.length > 0 && (
+            <section aria-label="Goes well with">
+              <h2 className="mb-2 text-lg">Goes well with</h2>
+              <ul className="grid grid-cols-3 gap-3">
+                {pairings.map((m) => (
+                  <li key={m.id}>
+                    <button type="button" onClick={() => onOpenItem(m)} className="df-card df-lift grid w-full cursor-pointer overflow-hidden text-left">
+                      <span className="block aspect-[4/3]"><FoodVisual item={m} className="size-full rounded-none" /></span>
+                      <span className="grid gap-0.5 p-2.5">
+                        <span className="truncate text-xs font-semibold">{m.name}</span>
+                        <span className="df-price text-xs text-primary">{formatMoney(m.price)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
-      </main>
+      </div>
       <BottomBar>
         <Quantity label={item.name} value={qty} min={1} onChange={setQty} />
         <Button size="lg" className="flex-1" disabled={!item.available} onClick={() => (missing.length ? setShowErr(true) : onAdd({ item, qty, choices, note: note.trim() }))}>

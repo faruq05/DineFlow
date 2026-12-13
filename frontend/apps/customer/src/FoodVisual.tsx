@@ -3,13 +3,14 @@ import type { MenuItem } from "@dineflow/mocks";
 import { cx } from "@dineflow/ui";
 
 const TINTS = ["--df-primary", "--df-secondary", "--df-accent"] as const;
-const order = ["Starters", "Mains", "Desserts", "Drinks"];
+const order = ["Starters", "Biryani & Rice", "Curries & Grill", "Burgers & Pizza", "Desserts", "Drinks"];
 
 /** The dish photo when the restaurant uploaded one; otherwise a plated placeholder in theme colors. */
 export function FoodVisual({ item, className, round, size = "md" }: { item: MenuItem; className?: string; round?: boolean; size?: "sm" | "md" | "lg" }) {
   const [broken, setBroken] = useState(false);
   const tint = TINTS[Math.max(0, order.indexOf(item.category)) % TINTS.length]!;
-  const shape = round ? "rounded-full" : "rounded-md";
+  // A rounding class passed by the caller wins over the default.
+  const shape = round ? "rounded-full" : className?.includes("rounded-") ? "" : "rounded-md";
   if (item.image && !broken) return <img src={item.image} alt="" loading="lazy" onError={() => setBroken(true)} className={cx("object-cover", shape, className)} />;
   return (
     <div aria-hidden className={cx("relative grid shrink-0 place-items-center overflow-hidden", shape, className)}
