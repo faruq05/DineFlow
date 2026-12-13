@@ -1,10 +1,7 @@
 <?php
 
-use App\Modules\Menu\Models\MenuCategory;
-use App\Modules\Menu\Models\MenuItem;
 use App\Models\User;
-use App\Modules\Tenancy\Models\Tenant;
-use App\Support\Storage\FileStorageProvider;
+use App\Modules\Menu\Models\MenuItem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 

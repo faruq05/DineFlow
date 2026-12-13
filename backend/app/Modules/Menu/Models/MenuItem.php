@@ -5,6 +5,7 @@ namespace App\Modules\Menu\Models;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class MenuItem extends Model
 {
@@ -22,7 +23,7 @@ class MenuItem extends Model
 
     protected static function booted(): void
     {
-        static::creating(fn (MenuItem $i) => $i->public_id ??= (string) \Illuminate\Support\Str::ulid());
+        static::creating(fn (MenuItem $i) => $i->public_id ??= (string) Str::ulid());
     }
 
     public function category(): BelongsTo

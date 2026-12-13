@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Tenancy\Models\Tenant;
+
 /** Signs up a restaurant with 5% service charge and 5% tax, one table with a QR and two dishes. */
 function dinerSetup(string $restaurant = 'Urban Plate'): array
 {
@@ -173,8 +176,8 @@ it('lets only the owner change settings', function () {
     $s = dinerSetup();
     $this->getJson('/api/v1/dashboard/settings', $s['h'])->assertOk()->assertJsonPath('data.tax_bps', 500);
 
-    $waiter = \App\Models\User::factory()->make();
-    $waiter->tenant_id = \App\Modules\Tenancy\Models\Tenant::where('slug', 'urban-plate')->value('id');
+    $waiter = User::factory()->make();
+    $waiter->tenant_id = Tenant::where('slug', 'urban-plate')->value('id');
     $waiter->role = 'waiter';
     $waiter->save();
     $wh = ['Authorization' => 'Bearer '.$waiter->createToken('w')->plainTextToken];

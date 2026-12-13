@@ -33,13 +33,13 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ✅ **Seeder: The Urban Plate** — BDT, Asia/Dhaka, 31 dishes with photos, 12 tables, 6 staff, demo orders outside production. Idempotent.
 - ✅ **Production mock guard** — `ProviderGuard` refuses `mock` SMS/payment drivers when `APP_ENV=production`.
 - ✅ **FileStorageProvider** — interface plus local adapter (S3 later).
-- ⬜ **`.env` validation at boot** — check required keys beyond the mock guard.
-- ⬜ **CI pipeline** — lint, types and tests must pass before merge.
-- ⬜ **Pint / Larastan; ESLint strict** — static analysis for backend and frontend.
-- ⬜ **Pest architecture tests** — tenant trait present, no vendor SDK outside adapters, no `env()` outside config.
+- ✅ **Production settings check at boot** — refuses debug mode, a missing key or database password, and a non-https QR address.
+- ✅ **CI pipeline** — `.github/workflows/ci.yml`: style, analysis, tests and builds. Making it required before merge is a GitHub setting. 🧑
+- ✅ **Pint, Larastan (level 5), ESLint strict** — 30 older Larastan findings are baselined in `backend/phpstan-baseline.neon`.
+- ✅ **Architecture tests** — tenant trait on tenant models, no `env()` outside config, no HTTP calls in modules.
 - 🔄 **Idempotency** — order submit honours `Idempotency-Key`; no shared support class yet.
 - ✅ **Activity log** — orders, payments, refunds and cancellations with who did them.
-- ⬜ **ARCHITECTURE / DATABASE / API docs** and OpenAPI spec.
+- ✅ **ARCHITECTURE, DATABASE, API docs** and `docs/openapi.json` (endpoints and roles; no response schemas yet).
 - ⬜ **Playwright E2E setup** — needed for the M1 gate.
 
 ## 1. Frontend (Omor's work, PR #2 and PR #4)

@@ -1,0 +1,19 @@
+# DineFlow — Database
+
+PostgreSQL 17. The migrations in `backend/database/migrations` are the source of truth; this is the map.
+Every tenant table has `tenant_id` (not null, foreign key, indexed). Money columns end in `_minor`; rates in `_bps` (1% = 100).
+
+| Table | What it holds | Notes |
+|---|---|---|
+| `tenants` | One restaurant | `settings` JSON: branch details, charges, theme |
+| `users` | Staff and platform admins | `tenant_id` null = platform admin |
+| `menu_categories`, `menu_items` | The menu | English and Bangla names; `options` and `tags` JSON |
+| `dining_tables` | Tables | only the SHA-256 of the QR token is stored |
+| `table_sessions` | One visit at a table | at most one open per table |
+| `table_cart_lines` | The shared cart before ordering | |
+| `orders`, `order_items` | Orders, with names, prices and rates copied at order time | order number unique per tenant |
+| `order_status_logs` | Who changed an order's status | |
+| `payments` | Cash, card and test online payments, refunds | |
+| `otp_challenges` | Diner phone codes (hashed) | |
+| `service_requests` | "Call server" and "Ask for bill" | |
+| `expenses`, `stock_items` | Back office | API only, no screen yet |

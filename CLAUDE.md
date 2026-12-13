@@ -39,7 +39,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - [ ] Real SMS and online payment providers (both mocked)
 - [ ] Owner to confirm VAT base: we charge VAT on food + service + duty; the design mockup used food only
 - [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
-- [ ] CI check (none yet; Pint/Larastan later)
+- CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
 - [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
 
 ## 4. Errors faced (open)

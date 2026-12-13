@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Tenancy\Models\Tenant;
+
 // Reuses dinerSetup / verifyPhone / orderBody from OrderingTest.
 
 function placeOrder(array $s, string $key): array
@@ -12,8 +15,8 @@ function placeOrder(array $s, string $key): array
 
 function staffHeaders(string $role, string $slug = 'urban-plate'): array
 {
-    $user = \App\Models\User::factory()->make();
-    $user->tenant_id = \App\Modules\Tenancy\Models\Tenant::where('slug', $slug)->value('id');
+    $user = User::factory()->make();
+    $user->tenant_id = Tenant::where('slug', $slug)->value('id');
     $user->role = $role;
     $user->save();
 
