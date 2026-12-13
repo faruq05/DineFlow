@@ -13,6 +13,11 @@ Read this file at session start; open other docs only for the current task. Upda
 - **S3 (wk 5–6)** running bill, cash, close table, receipt, EN/BN, tax/service-charge settings.
 - **S4 (wk 7–8)** pilot 3 restaurants, real SMS, backups, VPS. Then SSLCommerz → subscriptions → AI.
 
+## Git workflow (Omor's standing rules, 2026-12-13)
+- Work and commit on `dev` (the source of truth for new work); feature branches only for major or risky changes. Keep localhost on the latest `dev`.
+- Release with one PR `dev` → `main`; merge it without asking once every required CI check passes and there are no conflicts, then confirm on GitHub and keep the branches in step. Never merge on red, never disable scanners, never drop newer work to solve a conflict.
+- Run backend, frontend and E2E tests before pushing. Don't ask about routine git or CI choices; ask only when something is critical, irreversible, security-sensitive, costs money or needs Omor's own accounts. Report completed work and blockers.
+
 ## 2. Done
 - Repo `E:\projects\DineFlow`, branch `claude/stage1-scaffold` (pushed). Docs in `docs/`.
 - Docker dev env verified: Postgres 17 (host **5433**), Redis, Mailpit (8025), Nginx (8000 → `/up`), app + queue. Migrations on Postgres.
