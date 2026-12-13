@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import { categories, menu, restaurant, type MenuItem } from "@dineflow/mocks";
 import type { ThemePatch } from "@dineflow/theme";
 import { api } from "./api";
+import { getLang, localeFor, setDefaultLang } from "@dineflow/i18n";
 
 export interface Profile { branch: string | null; address: string | null; hours: string | null; tagline: string | null }
 
@@ -37,8 +38,8 @@ interface ApiTable {
   test_payments: boolean;
 }
 interface ApiMenu {
-  categories: { name: string; items: {
-    id: string; name: string; description: string; price: number; available: boolean; emoji: string | null;
+  categories: { name: string; name_bn: string | null; items: {
+    id: string; name: string; name_bn: string | null; description: string; price: number; available: boolean; emoji: string | null;
     tags: string[]; image_url: string | null; calories: number | null; prep_minutes: number | null;
     options: { id: string; label: string; required: boolean; choices: { id: string; label: string; price_minor: number }[] }[];
   }[] }[];
@@ -47,9 +48,11 @@ interface ApiMenu {
 export async function loadMenu(token: string): Promise<MenuData> {
   const [info, data] = await Promise.all([api<ApiTable>(`/t/${token}`), api<ApiMenu>(`/t/${token}/menu`)]);
   const r = info.restaurant;
+  setDefaultLang(r.locale);
+  const local = (en: string, bangla: string | null | undefined) => (getLang() === "bn" && bangla ? bangla : en);
   // Money formatting and cart estimates read this object; fill it from the restaurant's own settings.
   Object.assign(restaurant, {
-    name: r.name, currency: r.currency, locale: r.locale === "bn" ? "bn-BD" : "en-BD", branch: r.branch ?? "",
+    name: r.name, currency: r.currency, locale: localeFor(), branch: r.branch ?? "",
     serviceChargeBps: r.service_charge_bps, taxBps: r.tax_bps, dutyBps: r.duty_bps,
   });
   return {
@@ -60,9 +63,9 @@ export async function loadMenu(token: string): Promise<MenuData> {
     profile: { branch: r.branch, address: r.address, hours: r.hours, tagline: r.tagline },
     testPayments: info.test_payments,
     theme: r.theme,
-    categories: data.categories.filter((c) => c.items.length).map((c) => c.name),
+    categories: data.categories.filter((c) => c.items.length).map((c) => local(c.name, c.name_bn)),
     menu: data.categories.flatMap((c) => c.items.map((i): MenuItem => ({
-      id: i.id, category: c.name, name: i.name, description: i.description, price: i.price, available: i.available,
+      id: i.id, category: local(c.name, c.name_bn), name: local(i.name, i.name_bn), description: i.description, price: i.price, available: i.available,
       tags: i.tags as MenuItem["tags"], emoji: i.emoji || "🍽️",
       // Uploaded photos are served by the API host; go through the same-origin proxy so phones can load them.
       image: i.image_url ? i.image_url.replace(/^https?:\/\/[^/]+(?=\/storage\/)/, "") : undefined,

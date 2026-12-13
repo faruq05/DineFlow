@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ThemeProvider, defaultTheme, mergeTheme } from "@dineflow/theme";
@@ -18,12 +19,12 @@ function Root() {
   }, []);
 
   if (!data) {
-    if (!error) return <StateScreen busy icon="table" title="Setting your table">Loading the menu…</StateScreen>;
+    if (!error) return <StateScreen busy icon="table" title={tr("Setting your table")}>{tr("Loading the menu…")}</StateScreen>;
     if (error instanceof ApiError && error.status === 404) {
-      return <StateScreen icon="qr" title="This QR code isn’t active">Please ask a member of staff for the code on your table.</StateScreen>;
+      return <StateScreen icon="qr" title={tr("This QR code isn’t active")}>{tr("Please ask a member of staff for the code on your table.")}</StateScreen>;
     }
     return (
-      <StateScreen icon="bell" title="We couldn’t load the menu" action={<Button onClick={() => window.location.reload()}>Try again</Button>}>
+      <StateScreen icon="bell" title={tr("We couldn’t load the menu")} action={<Button onClick={() => window.location.reload()}>{tr("Try again")}</Button>}>
         {error.message}
       </StateScreen>
     );

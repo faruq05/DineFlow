@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatMoney } from "@dineflow/mocks";
@@ -44,10 +45,10 @@ export function TakeOrder() {
 
   return (
     <section>
-      <PageHeader title="Take an order" subtitle="For guests who would rather order with you" />
+      <PageHeader title={tr("Take an order")} subtitle={tr("For guests who would rather order with you")} />
       <div className="grid gap-4 xl:grid-cols-[1fr_22rem] xl:items-start">
         <div className="grid min-w-0 content-start gap-3">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="Table">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label={tr("Table")}>
             {open.map((t) => (
               <button key={t.id} type="button" aria-pressed={tableId === t.id} onClick={() => setTableId(t.id)}
                 className={cx("h-12 min-w-16 shrink-0 cursor-pointer rounded-md border px-3 font-display font-bold", tableId === t.id ? "border-primary bg-primary text-primary-fg" : "border-line bg-surface hover:border-primary")}>
@@ -55,9 +56,9 @@ export function TakeOrder() {
               </button>
             ))}
           </div>
-          <Pills label="Categories" value={cat} onChange={setCat}
-            items={[{ value: 0, label: "All" }, ...(menu ?? []).filter((c) => c.is_active).map((c) => ({ value: c.id, label: c.name_en }))]} />
-          {menu && dishes.length === 0 && <Empty icon="book">No dishes here yet.</Empty>}
+          <Pills label={tr("Categories")} value={cat} onChange={setCat}
+            items={[{ value: 0, label: tr("All") }, ...(menu ?? []).filter((c) => c.is_active).map((c) => ({ value: c.id, label: c.name_en }))]} />
+          {menu && dishes.length === 0 && <Empty icon="book">{tr("No dishes here yet.")}</Empty>}
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {dishes.map((d) => (
               <li key={d.id}>
@@ -69,7 +70,7 @@ export function TakeOrder() {
                   </span>
                   <span className="grid gap-0.5 p-2.5">
                     <span className="truncate text-sm font-medium">{d.name_en}</span>
-                    <span className="df-price text-sm text-primary">{d.is_available ? formatMoney(d.price_minor) : "Sold out"}</span>
+                    <span className="df-price text-sm text-primary">{d.is_available ? formatMoney(d.price_minor) : tr("Sold out")}</span>
                   </span>
                 </button>
               </li>
@@ -78,8 +79,8 @@ export function TakeOrder() {
         </div>
 
         <Card id="ticket" className="grid scroll-mt-20 gap-3 p-4 xl:sticky xl:top-20">
-          <h2 className="text-lg">{table ? `Table ${tableNo(table.name)} ticket` : "Ticket"}</h2>
-          {lines.length === 0 && <p className="text-sm text-muted">Tap dishes to add them.</p>}
+          <h2 className="text-lg">{table ? tr("Table {0} ticket", tableNo(table.name)) : tr("Ticket")}</h2>
+          {lines.length === 0 && <p className="text-sm text-muted">{tr("Tap dishes to add them.")}</p>}
           <ul className="grid gap-3">
             {lines.map((l) => (
               <li key={l.key} className="flex items-center justify-between gap-2">
@@ -95,15 +96,15 @@ export function TakeOrder() {
               </li>
             ))}
           </ul>
-          <div className="flex justify-between border-t border-line pt-3 text-sm"><span className="text-muted">Subtotal, before charges</span><span className="df-price">{formatMoney(total)}</span></div>
+          <div className="flex justify-between border-t border-line pt-3 text-sm"><span className="text-muted">{tr("Subtotal, before charges")}</span><span className="df-price">{formatMoney(total)}</span></div>
           <Button size="lg" block loading={busy} disabled={!table || lines.length === 0} onClick={() => void send()}>
-            {table ? "Send order to kitchen" : "Choose a table first"}
+            {table ? tr("Send order to kitchen") : tr("Choose a table first")}
           </Button>
         </Card>
       </div>
       {lines.length > 0 && (
         <a href="#ticket" className="fixed inset-x-3 bottom-20 z-10 flex items-center justify-between rounded-button bg-fg px-5 py-3 text-sm font-semibold text-bg shadow-pop xl:hidden">
-          <span>View ticket · {lines.reduce((n, l) => n + l.qty, 0)} dishes</span><span className="df-price">{formatMoney(total)}</span>
+          <span>{tr("View ticket ·")}{" "}{lines.reduce((n, l) => n + l.qty, 0)}{" "}{tr("dishes")}</span><span className="df-price">{formatMoney(total)}</span>
         </a>
       )}
       <OptionSheet key={picking?.id ?? 0} dish={picking} onClose={() => setPicking(null)} onAdd={(c, n) => { add(picking!, c, n); setPicking(null); }} />
@@ -116,14 +117,14 @@ function OptionSheet({ dish, onClose, onAdd }: { dish: Dish | null; onClose: () 
   const [note, setNote] = useState("");
   const missing = dish?.options.filter((o) => o.required && !choices[o.id]?.length) ?? [];
   return (
-    <Sheet open={!!dish} onClose={onClose} title={dish?.name_en ?? "Options"}
+    <Sheet open={!!dish} onClose={onClose} title={dish?.name_en ?? tr("Options")}
       footer={dish && <Button block size="lg" disabled={missing.length > 0} onClick={() => onAdd(choices, note.trim())}>
-        {missing.length ? `Choose ${missing[0]!.label}` : `Add · ${formatMoney(priceOf(dish, choices))}`}
+        {missing.length ? tr("Choose {0}", missing[0]!.label) : tr("Add · {0}", formatMoney(priceOf(dish, choices)))}
       </Button>}>
       <div className="grid gap-4">
         {dish?.options.map((o) => (
           <fieldset key={o.id} className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">{o.label}{o.required ? " (required)" : ""}</legend>
+            <legend className="mb-1 text-sm font-medium">{o.label}{o.required ? tr(" (required)") : ""}</legend>
             <div className="flex flex-wrap gap-2">
               {o.choices.map((c) => (
                 <Chip key={c.id} pressed={!!choices[o.id]?.includes(c.id)} onClick={() => setChoices((s) => {
@@ -134,7 +135,7 @@ function OptionSheet({ dish, onClose, onAdd }: { dish: Dish | null; onClose: () 
             </div>
           </fieldset>
         ))}
-        <label className="grid gap-1 text-sm font-medium">Note for the kitchen
+        <label className="grid gap-1 text-sm font-medium">{tr("Note for the kitchen")}
           <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} className="h-11 rounded-md border border-line bg-surface px-3 font-normal focus:border-primary" />
         </label>
       </div>

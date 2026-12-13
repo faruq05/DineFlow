@@ -1,5 +1,6 @@
+import { tr } from "@dineflow/i18n";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Button, Card, Field, Icon, Photo, cx, scene } from "@dineflow/ui";
+import { Button, Card, Field, Icon, LangSwitch, Photo, cx, scene } from "@dineflow/ui";
 import { api, session } from "./api";
 
 export function Login({ onDone }: { onDone: () => void }) {
@@ -14,10 +15,10 @@ function Frame({ title, subtitle, children }: { title: string; subtitle: string;
         <Photo src={scene("chef")} eager className="absolute inset-0 -z-20 size-full" />
         <div aria-hidden className="df-scrim absolute inset-0 -z-10" />
         <span className="flex items-center gap-3 font-display text-lg font-bold">
-          <span className="grid size-10 place-items-center rounded-md bg-primary text-primary-fg"><Icon name="table" /></span>DineFlow
+          <span className="grid size-10 place-items-center rounded-md bg-primary text-primary-fg"><Icon name="table" /></span>{tr("DineFlow")}
         </span>
         <div>
-          <p className="max-w-lg font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-5xl">Run the whole floor from one screen.</p>
+          <p className="max-w-lg font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-5xl">{tr("Run the whole floor from one screen.")}</p>
           <ul className="mt-6 hidden max-w-xl gap-3 lg:grid">
             {([["qr", "Guests order from a QR code on their table"], ["flame", "Orders reach the kitchen at once"], ["bill", "Bills, cash and card settle in one place"]] as const).map(([icon, text]) => (
               <li key={text} className="flex items-center gap-3 text-sm"><span className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur"><Icon name={icon} size={16} /></span>{text}</li>
@@ -27,6 +28,7 @@ function Frame({ title, subtitle, children }: { title: string; subtitle: string;
       </div>
       <div className="relative -mt-8 grid content-center rounded-t-[1.75rem] bg-bg px-4 py-8 lg:mt-0 lg:rounded-none lg:p-12">
         <div className="mx-auto w-full max-w-md">
+          <div className="mb-4 flex justify-end"><LangSwitch /></div>
           <h1 className="text-3xl">{title}</h1>
           <p className="mb-5 mt-1 text-sm text-muted">{subtitle}</p>
           {children}
@@ -55,16 +57,16 @@ function SignIn({ onDone, onSignup }: { onDone: () => void; onSignup: () => void
     }
   }
   return (
-    <Frame title="Service terminal" subtitle="DineFlow staff sign in">
+    <Frame title={tr("Service terminal")} subtitle={tr("DineFlow staff sign in")}>
       <Card className="p-6">
         <form onSubmit={(e) => void submit(e)} className="grid gap-4">
-          <Field label="Email" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Field label="Password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Field label={tr("Email")} type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label={tr("Password")} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <Button type="submit" size="lg" loading={busy}>Clock in</Button>
+          <Button type="submit" size="lg" loading={busy}>{tr("Clock in")}</Button>
         </form>
       </Card>
-      <p className="mt-4 text-center text-sm text-muted">New restaurant? <button type="button" onClick={onSignup} className="cursor-pointer font-medium text-primary underline">Create your workspace</button></p>
+      <p className="mt-4 text-center text-sm text-muted">{tr("New restaurant?")}{" "}<button type="button" onClick={onSignup} className="cursor-pointer font-medium text-primary underline">{tr("Create your workspace")}</button></p>
     </Frame>
   );
 }
@@ -119,53 +121,53 @@ function Signup({ onDone, onBack }: { onDone: () => void; onBack: () => void }) 
   }
 
   return (
-    <Frame title="DineFlow partner" subtitle="Set up your dine-in workspace">
+    <Frame title={tr("DineFlow partner")} subtitle={tr("Set up your dine-in workspace")}>
       <Card className="p-6">
-        <ol className="mb-5 grid grid-cols-3 gap-2" aria-label="Setup steps">
+        <ol className="mb-5 grid grid-cols-3 gap-2" aria-label={tr("Setup steps")}>
           {STEPS.map((s, i) => (
             <li key={s} aria-current={i === step ? "step" : undefined} className="grid gap-1.5">
               <span className={cx("h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-high")} />
-              <span className={cx("text-xs", i === step ? "font-semibold" : "text-muted")}>{i + 1}. {s}</span>
+              <span className={cx("text-xs", i === step ? "font-semibold" : "text-muted")}>{i + 1}. {tr(s)}</span>
             </li>
           ))}
         </ol>
         <form onSubmit={next} className="grid gap-3">
           {step === 0 && (
             <>
-              <Field label="Restaurant name" required maxLength={120} {...bind("restaurant")} />
-              <Field label="Primary branch" maxLength={80} placeholder="Gulshan" {...bind("branch")} />
-              <Field label="Your name" required maxLength={120} autoComplete="name" {...bind("owner")} />
-              <Field label="Owner email" type="email" required autoComplete="username" {...bind("email")} />
-              <Field label="Password" type="password" required minLength={10} autoComplete="new-password" hint="At least 10 characters" {...bind("password")} />
+              <Field label={tr("Restaurant name")} required maxLength={120} {...bind("restaurant")} />
+              <Field label={tr("Primary branch")} maxLength={80} placeholder={tr("Gulshan")} {...bind("branch")} />
+              <Field label={tr("Your name")} required maxLength={120} autoComplete="name" {...bind("owner")} />
+              <Field label={tr("Owner email")} type="email" required autoComplete="username" {...bind("email")} />
+              <Field label={tr("Password")} type="password" required minLength={10} autoComplete="new-password" hint={tr("At least 10 characters")} {...bind("password")} />
             </>
           )}
           {step === 1 && (
             <>
-              <Field label="Number of tables" type="number" min={0} max={40} required {...bind("tables")} />
+              <Field label={tr("Number of tables")} type="number" min={0} max={40} required {...bind("tables")} />
               <div className="grid grid-cols-3 gap-2">
-                <Field label="VAT %" type="number" min={0} max={50} step="0.01" required {...bind("vat")} />
-                <Field label="Duty %" type="number" min={0} max={50} step="0.01" required {...bind("duty")} />
-                <Field label="Service %" type="number" min={0} max={50} step="0.01" required {...bind("service")} />
+                <Field label={tr("VAT %")} type="number" min={0} max={50} step="0.01" required {...bind("vat")} />
+                <Field label={tr("Duty %")} type="number" min={0} max={50} step="0.01" required {...bind("duty")} />
+                <Field label={tr("Service %")} type="number" min={0} max={50} step="0.01" required {...bind("service")} />
               </div>
-              <p className="text-xs text-muted">You can change all of these later.</p>
+              <p className="text-xs text-muted">{tr("You can change all of these later.")}</p>
             </>
           )}
           {step === 2 && (
             <>
-              <p className="text-sm text-muted">Optional. Add your first team member now, or later in Settings.</p>
-              <Field label="Name" maxLength={120} autoComplete="off" {...bind("staffName")} />
-              <Field label="Email" type="email" autoComplete="off" {...bind("staffEmail")} />
-              <Field label="Password" type="password" minLength={10} required={!!f.staffEmail} autoComplete="new-password" {...bind("staffPassword")} />
-              <label className="grid gap-1 text-sm font-medium">Role
-                <select {...bind("staffRole")} className="h-11 rounded-md border border-line bg-surface px-3 font-normal"><option value="waiter">Waiter</option><option value="kitchen">Kitchen</option></select>
+              <p className="text-sm text-muted">{tr("Optional. Add your first team member now, or later in Settings.")}</p>
+              <Field label={tr("Name")} maxLength={120} autoComplete="off" {...bind("staffName")} />
+              <Field label={tr("Email")} type="email" autoComplete="off" {...bind("staffEmail")} />
+              <Field label={tr("Password")} type="password" minLength={10} required={!!f.staffEmail} autoComplete="new-password" {...bind("staffPassword")} />
+              <label className="grid gap-1 text-sm font-medium">{tr("Role")}
+                <select {...bind("staffRole")} className="h-11 rounded-md border border-line bg-surface px-3 font-normal"><option value="waiter">{tr("Waiter")}</option><option value="kitchen">{tr("Kitchen")}</option></select>
               </label>
             </>
           )}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button variant="ghost" onClick={step === 0 ? onBack : () => setStep(step - 1)}>Back</Button>
-            <Button variant="outline" onClick={saveDraft}>{saved ? "Draft saved" : "Save draft"}</Button>
-            <Button type="submit" size="lg" className="ml-auto" loading={busy}>{step === STEPS.length - 1 ? "Launch workspace" : "Continue"}</Button>
+            <Button variant="ghost" onClick={step === 0 ? onBack : () => setStep(step - 1)}>{tr("Back")}</Button>
+            <Button variant="outline" onClick={saveDraft}>{saved ? tr("Draft saved") : tr("Save draft")}</Button>
+            <Button type="submit" size="lg" className="ml-auto" loading={busy}>{step === STEPS.length - 1 ? tr("Launch workspace") : tr("Continue")}</Button>
           </div>
         </form>
       </Card>

@@ -22,6 +22,11 @@ use Illuminate\Support\Str;
 class UrbanPlateSeeder extends Seeder
 {
     // name, name_bn, price (poisha), photo, emoji, tags, description, calories, minutes to prepare
+    private const CATEGORY_BN = [
+        'Starters' => 'শুরুর পদ', 'Biryani & Rice' => 'বিরিয়ানি ও ভাত', 'Curries & Grill' => 'কারি ও গ্রিল',
+        'Burgers & Pizza' => 'বার্গার ও পিজ্জা', 'Desserts' => 'মিষ্টি', 'Drinks' => 'পানীয়',
+    ];
+
     private const MENU = [
         'Starters' => [
             ['Chicken Wings', 'মুরগির উইংস', 22000, 'chicken-wings', '🍗', ['halal', 'spicy'], 'Six wings tossed in house chilli glaze.', 480, 15],
@@ -172,7 +177,9 @@ class UrbanPlateSeeder extends Seeder
         $order = 0;
         foreach (self::MENU as $category => $items) {
             $cat = MenuCategory::firstOrCreate(['name_en' => $category], ['sort_order' => ++$order]);
-            $cat->update(['sort_order' => $order]);
+            $cat->name_bn ??= self::CATEGORY_BN[$category] ?? null;
+            $cat->sort_order = $order;
+            $cat->save();
             foreach ($items as $j => [$en, $bn, $price, $photo, $emoji, $tags, $description, $calories, $minutes]) {
                 $item = MenuItem::firstOrCreate(['name_en' => $en], [
                     'menu_category_id' => $cat->id,

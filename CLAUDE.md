@@ -31,9 +31,11 @@ Read this file at session start; open other docs only for the current task. Upda
 - Tests now: **42 backend**, **28 frontend**.
 - **Visual upgrade (2026-12-13, same branch):** photo-led guest app with real phone/tablet/desktop layouts; staff dashboard with sidebar, `/overview` page and data panels (shared pieces in `apps/dashboard/src/kit.tsx`). Photos in `frontend/public/photos` and `backend/database/seeders/photos` (`CREDITS.md`). Seeder now loads 31 dishes, 12 tables, 6 staff and (outside production) 2 weeks of demo orders (`DemoActivitySeeder`). Vite proxies `/api` and `/storage`. Photo overlays: `df-scrim`, `df-scrim-low` (short cards), `df-scrim-side`.
 
+- **Stage 1 gaps closed (2026-12-13):** platform admin list (`dineflow:make-admin`), `packages/api-client`, `packages/i18n` (EN/BN in both apps). Tests: **45 backend**, **33 frontend**.
+
 ## 3. Left
-- [ ] Platform admin and password reset (server work needed)
-- [ ] EN/BN language; emailed receipts (print only today)
+- [ ] Password reset (server work needed)
+- [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
 - [ ] Real SMS and online payment providers (both mocked)
 - [ ] Owner to confirm VAT base: we charge VAT on food + service + duty; the design mockup used food only
 - [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
@@ -99,6 +101,8 @@ Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner appr
 - Don't paste big files or whole docs; show only failing test output.
 
 ## Frontend (Omor, PR #2 — do not overwrite)
+**PR #8's design is the main frontend** (Omor, 2026-12-13): every new screen matches it until Omor changes it.
+Wrap new screen text in `tr()` from `@dineflow/i18n` and add the Bangla to `packages/i18n/src/bn.ts`.
 `frontend/` pnpm workspace (Node 22+; pnpm 12 works). Both apps use the real API; `packages/mocks` holds types, the demo menu and `formatMoney`.
 Design system (2026-12-12 redesign): all looks come from theme tokens in `packages/theme`; `AppearancePanel` edits them;
 glass `Assistant` in `packages/ui` takes a `respond` provider. Its replies are a **mock** (`apps/*/src/brain.ts`); real AI stays deferred.

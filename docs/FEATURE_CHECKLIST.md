@@ -1,23 +1,25 @@
 # DineFlow — Development Plan & Feature Checklist
 
 Single tracker for the build. Source of the phase plan: `docs/DEVELOPMENT_PLAN.md` and `docs/ROADMAP.md` (project library).
-Updated 2026-12-12 · working branch **`dev`** · `main` only gets stable milestones.
+Updated 2026-12-13 · working branch **`dev`** · `main` only gets stable milestones.
 
-Legend: ✅ done (on `dev`) · 🔄 in progress · ⬜ to do · 🧑 needs you (credentials, decision)
+The **main frontend design** is the one on PR #8 (decided by Omor). Every new screen must match it until Omor changes it.
+
+Legend: ✅ done · 🔄 in progress · ⬜ to do · 🧑 needs you (credentials, decision)
 
 ---
 
 ## Status at a glance
 | Stage | Scope | Status |
 |---|---|---|
-| S1 (wk 1–2) | Scaffold, Docker, auth, menu + images, tables + QR, seed | ✅ done (menu editor screen still to do) |
-| S2 (wk 3–4) | Public menu via QR, cart, order, mock OTP, live kitchen | ✅ done on `dev` |
-| S3 (wk 5–6) | Running bill, cash, close table, receipt, EN/BN, tax settings | ⬜ |
+| S1 (wk 1–2) | Scaffold, Docker, auth, menu + images, tables + QR, seed | ✅ done |
+| S2 (wk 3–4) | Public menu via QR, cart, order, mock OTP, live kitchen | ✅ done |
+| S3 (wk 5–6) | Running bill, cash, close table, receipt, EN/BN, tax settings | ✅ built · ⬜ end-to-end (M1) test |
 | S4 (wk 7–8) | Pilot 3 restaurants, real SMS, backups, VPS | ⬜ 🧑 |
 | After | SSLCommerz → subscriptions → AI | ⬜ deferred |
 
-Tests: 34 backend tests passing on PostgreSQL · frontend 30 tests passing · both builds pass.
-Checked by hand on localhost: QR link → order with OTP → accept → prepare → diner sees the status.
+Tests: 45 backend tests passing on PostgreSQL · frontend 33 tests passing · both builds pass.
+Checked by hand on localhost: QR link → order with mock OTP → diner tracking, platform admin list, and both apps in Bangla.
 
 ---
 
@@ -28,26 +30,26 @@ Checked by hand on localhost: QR link → order with OTP → accept → prepare 
 - ✅ **Tenancy core** — `TenantContext` (fails closed), `BelongsToTenant` (adds tenant scope and fills tenant_id), `SetTenantFromUser` middleware.
 - ✅ **Money** — integer minor units; basis-point percent, rounded half-up.
 - ✅ **Tenant-isolation harness** — cross-tenant tests on auth, menu and QR endpoints, each with a positive owner check.
-- ✅ **Seeder: The Urban Plate** — BDT, Asia/Dhaka, 8 menu items, 6 tables, owner/waiter/kitchen accounts. Idempotent.
+- ✅ **Seeder: The Urban Plate** — BDT, Asia/Dhaka, 31 dishes with photos, 12 tables, 6 staff, demo orders outside production. Idempotent.
 - ✅ **Production mock guard** — `ProviderGuard` refuses `mock` SMS/payment drivers when `APP_ENV=production`.
 - ✅ **FileStorageProvider** — interface plus local adapter (S3 later).
 - ⬜ **`.env` validation at boot** — check required keys beyond the mock guard.
 - ⬜ **CI pipeline** — lint, types and tests must pass before merge.
 - ⬜ **Pint / Larastan; ESLint strict** — static analysis for backend and frontend.
 - ⬜ **Pest architecture tests** — tenant trait present, no vendor SDK outside adapters, no `env()` outside config.
-- ⬜ **Idempotency support class** — `Idempotency-Key` storage with unique (tenant, scope, key).
-- ⬜ **Audit log** — record financial and admin actions with actor.
+- 🔄 **Idempotency** — order submit honours `Idempotency-Key`; no shared support class yet.
+- ✅ **Activity log** — orders, payments, refunds and cancellations with who did them.
 - ⬜ **ARCHITECTURE / DATABASE / API docs** and OpenAPI spec.
 - ⬜ **Playwright E2E setup** — needed for the M1 gate.
 
 ## 1. Frontend (Omor's work, PR #2 and PR #4)
-- ✅ **pnpm workspace** — `apps/customer`, `apps/dashboard`, `packages/{theme,ui,mocks}`.
+- ✅ **pnpm workspace** — `apps/customer`, `apps/dashboard`, `packages/{theme,ui,mocks,api-client,i18n}`.
 - ✅ **Themeable UI shell on mock data** — customer menu/cart; dashboard bills, kitchen, branding (PR #2).
 - ✅ **Design system v2** — theme tokens, appearance panel, fonts, presets (PR #4).
 - ✅ **Glass assistant UI** — draggable, staff assistant, mock engine only (PR #4). Real AI is deferred.
 - ✅ **Font pins** — fraunces 5.2.9 and inter 5.2.8, to pass the one-day release-age policy.
-- ⬜ **`packages/api-client`** — typed client, generated from the OpenAPI spec.
-- ⬜ **`packages/i18n`** — EN/BN strings, locale-aware money and dates.
+- ✅ **`packages/api-client`** — one typed request client for both apps (not generated from OpenAPI yet).
+- ✅ **`packages/i18n`** — English/Bangla switch in both apps, Bangla money and dates, Bangla dish and category names. Restaurant-written text and server error messages stay as written.
 - ✅ **Wire both apps to the real API** — diner menu, cart, OTP, order and tracking; staff sign-in, board, bills, tables, branding.
 - ⬜ **More frontend tests** — cart logic and checkout validation.
 
@@ -56,10 +58,10 @@ Checked by hand on localhost: QR link → order with OTP → accept → prepare 
 - ✅ **Login, logout, `me`** — Sanctum tokens, throttled.
 - ✅ **Dashboard route** — tenant comes only from the authenticated user.
 - ✅ **Owner-only writes** — `role:owner` middleware; waiters and kitchen can read.
-- ⬜ **Staff management** — owner creates waiter and kitchen accounts.
+- ✅ **Staff accounts** — owner creates waiter and kitchen accounts.
 - ✅ **Restaurant settings API** — name, currency, locale, timezone, service charge, tax and theme (owner only).
 - ⬜ **Public slug resolver** — for restaurant pages.
-- ⬜ **Platform admin (minimal)** — list tenants; Filament later.
+- ✅ **Platform admin (minimal)** — list of all restaurants with counts; `php artisan dineflow:make-admin {email}`.
 - ⬜ **Password reset** — via Mailpit locally.
 
 ## 3. Menu & tables (Phase 2)
@@ -69,10 +71,10 @@ Checked by hand on localhost: QR link → order with OTP → accept → prepare 
 - ✅ **QR tokens** — 32 random bytes; only the SHA-256 is stored; raw token shown once; rotate and revoke.
 - ✅ **Public table lookup** — `GET /api/v1/t/{token}` returns table and restaurant name only.
 - ✅ **Dashboard table UI** — add tables, create QR links.
-- ⬜ **Dashboard menu editor** — add and edit dishes, photos, options and sold-out from the dashboard. Next.
-- ⬜ **Printable QR codes** — per table.
+- ✅ **Dashboard menu editor** — add and edit dishes, photos, option groups.
+- ✅ **Printable QR codes** — per table.
 - ✅ **Public menu endpoint** — items by QR token; customer app shows the real menu and the restaurant's saved theme.
-- ⬜ **Sold-out toggle** — `is_available` in the UI.
+- ✅ **Sold-out toggle**.
 - ⬜ **Variants, modifiers, allergens** — deferred unless you confirm they're needed for MVP. 🧑
 
 ## 4. Cart, order & OTP (Phase 3 / S2)
@@ -88,13 +90,13 @@ Checked by hand on localhost: QR link → order with OTP → accept → prepare 
 - ✅ **Kitchen display** — same board, on live data.
 - ✅ **Accept, reject, cancel** — orders from the board.
 - ✅ **Customer order tracking** — status on the diner's phone, polls every 5 seconds.
-- ⬜ **Running bill** per table session.
-- ⬜ **Cash payment** — payment state kept separate from order state.
-- ⬜ **Close table** — ends the session.
-- ⬜ **Receipt and kitchen ticket**.
+- ✅ **Running bill** per table session.
+- ✅ **Cash payment** — payment state kept separate from order state.
+- ✅ **Close table** — ends the session.
+- ✅ **Receipt and kitchen ticket**.
 - ✅ **Tax and service-charge settings** — `BillCalculator`, set per restaurant on the Branding page.
-- ⬜ **EN/BN translations** — in both apps.
-- ⬜ **M1 gate** — Playwright E2E: scan → order → kitchen → bill → close.
+- ✅ **EN/BN translations** — in both apps.
+- ⬜ **M1 gate** — Playwright E2E: scan → order → kitchen → bill → close. Also: confirm the VAT base with your accountant. 🧑
 
 ## 6. Pilot & production (Phase 10 / S4)
 - ⬜ **Real SMS provider** — 🧑 NEEDS CREDENTIALS.
@@ -106,7 +108,7 @@ Checked by hand on localhost: QR link → order with OTP → accept → prepare 
 - ⬜ **Pilot with 3 restaurants** — 🧑 choose the restaurants.
 
 ## 7. After MVP (deferred — don't build before M1)
-- ⬜ **Online payments** — gateway interface, mock gateway, webhooks, SSLCommerz. 🧑 credentials.
+- 🔄 **Online payments** — test gateway only; webhooks and SSLCommerz to do. 🧑 credentials.
 - ⬜ **Subscriptions and plans** — usage metering.
 - ⬜ **AI assistant backend** — provider interface, tenant-scoped tools.
 - ⬜ **Embeds, hosted page, WordPress plugin**.
@@ -116,7 +118,7 @@ Checked by hand on localhost: QR link → order with OTP → accept → prepare 
 ---
 
 ## Branches
-- `main` — stable milestones only. Currently at the PR #6 frontend.
-- `dev` — working branch: Stage 1 backend, PR #4 frontend, font pins.
-- `claude/stage1-scaffold` — kept as a separate branch, identical to `dev` for Stage 1.
-- `claude/ui-shell` — has one commit not in `main` or `dev`; not yet reviewed.
+- `main` — stable milestones only.
+- `dev` — working branch, includes the PR #8 design, platform admin, API client and English/Bangla.
+- `claude/project-thread-o2i5cg` — PR #8's branch, same commits as `dev`.
+- `claude/stage1-scaffold`, `claude/stitch-ui`, `claude/ui-design-system`, `claude/ui-shell`, `claude/project-thread-flu3n9` — older branches, kept until you say to delete them.

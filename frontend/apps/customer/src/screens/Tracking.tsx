@@ -1,3 +1,4 @@
+import { localeFor, tr } from "@dineflow/i18n";
 import { useState } from "react";
 import { formatMoney, restaurant, type OrderStatus } from "@dineflow/mocks";
 import { Badge, Button, Icon, Photo, cx, scene, useToast } from "@dineflow/ui";
@@ -9,10 +10,10 @@ import { FoodVisual } from "../FoodVisual";
 import { PaymentDialog } from "../PaymentDialog";
 
 const STEPS: { at: OrderStatus; title: string; detail: string }[] = [
-  { at: "New", title: "Submitted", detail: "Your order reached the restaurant" },
-  { at: "Accepted", title: "Accepted", detail: "The team has taken it on" },
-  { at: "Preparing", title: "Preparing", detail: "The kitchen is cooking" },
-  { at: "Served", title: "Served", detail: "Enjoy your meal" },
+  { at: "New", title: tr("Submitted"), detail: "Your order reached the restaurant" },
+  { at: "Accepted", title: tr("Accepted"), detail: "The team has taken it on" },
+  { at: "Preparing", title: tr("Preparing"), detail: "The kitchen is cooking" },
+  { at: "Served", title: tr("Served"), detail: "Enjoy your meal" },
 ];
 const STEP_OF: Record<OrderStatus, number> = { New: 0, Accepted: 1, Preparing: 2, Ready: 2, Served: 3, Completed: 3, Cancelled: 0 };
 const HEADLINE: Record<OrderStatus, [string, string]> = {
@@ -24,7 +25,7 @@ const HEADLINE: Record<OrderStatus, [string, string]> = {
   Completed: ["All done", "Thank you for dining with us."],
   Cancelled: ["Cancelled", "Please speak to the staff."],
 };
-const time = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
+const time = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString(localeFor(), { hour: "numeric", minute: "2-digit" }) : "");
 
 /** Screen 6: live order tracking. Dine-in only. */
 export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: () => void; onMore: () => void }) {
@@ -38,35 +39,35 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
   const order = current?.order;
 
   const call = (type: "call_server" | "bill") => api(`/t/${token}/requests`, { method: "POST", body: { type } })
-    .then(() => toast(type === "bill" ? "The bill is on its way" : "A server is coming over"), (e: Error) => toast(e.message));
+    .then(() => toast(type === "bill" ? tr("The bill is on its way") : tr("A server is coming over")), (e: Error) => toast(e.message));
 
   if (!current || !order) {
     return (
       <div>
-        <TopBar title="Your order" subtitle={table} onBack={onBack} />
+        <TopBar title={tr("Your order")} subtitle={table} onBack={onBack} />
         <div className="df-card mx-4 mt-4 grid max-w-xl justify-items-center gap-4 overflow-hidden pb-10 text-center sm:mx-auto">
           <Photo src={scene("chef")} className="h-56 w-full" />
-          <p className="text-muted">No order from this phone yet.</p>
-          <Button onClick={onMore}>Browse the menu</Button>
+          <p className="text-muted">{tr("No order from this phone yet.")}</p>
+          <Button onClick={onMore}>{tr("Browse the menu")}</Button>
         </div>
       </div>
     );
   }
 
   const step = STEP_OF[order.status];
-  const [headline, detail] = HEADLINE[order.status];
+  const [headline, detail] = HEADLINE[order.status].map((s) => tr(s)) as [string, string];
   const paid = order.payment_status === "Paid";
   const cancelled = order.status === "Cancelled";
   const totals = { ...order.totals, service: order.totals.service_charge };
 
   return (
     <div className="pb-28">
-      <TopBar title={`Order ${order.number}`} subtitle={table} onBack={onBack}
-        action={<span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/15 px-3 py-1.5 text-xs font-medium text-secondary"><span className="size-2 animate-pulse rounded-full bg-secondary" />Live</span>} />
+      <TopBar title={tr("Order {0}", order.number)} subtitle={table} onBack={onBack}
+        action={<span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/15 px-3 py-1.5 text-xs font-medium text-secondary"><span className="size-2 animate-pulse rounded-full bg-secondary" />{tr("Live")}</span>} />
       <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 print:block lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-8 lg:px-8 lg:py-6">
         <div className="grid gap-4 print:hidden">
           {list.length > 1 && (
-            <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label="Your orders">
+            <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label={tr("Your orders")}>
               {list.map((s) => (
                 <button key={s.id} type="button" aria-pressed={s.id === current.id} onClick={() => setPick(s.id)}
                   className={cx("shrink-0 cursor-pointer rounded-full border px-4 py-1.5 font-mono text-sm", s.id === current.id ? "border-fg bg-fg text-bg" : "border-line bg-surface")}>
@@ -80,15 +81,15 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
             <div aria-hidden className="df-scrim absolute inset-0 -z-10" />
             <div className="flex items-center justify-between gap-3">
               <span className="rounded-full bg-black/40 px-3 py-1 text-xs font-medium backdrop-blur">{headline}</span>
-              {order.eta_minutes && <span className="df-price text-lg">~{order.eta_minutes} mins</span>}
+              {order.eta_minutes && <span className="df-price text-lg">~{order.eta_minutes}{" "}{tr("mins")}</span>}
             </div>
             <p className="mt-3 font-display text-2xl font-bold leading-tight">{detail}</p>
           </section>
 
           {!cancelled && (
             <section className="df-card p-5">
-              <h2 className="mb-3 text-lg">Kitchen progress</h2>
-              <ol aria-label="Order progress">
+              <h2 className="mb-3 text-lg">{tr("Kitchen progress")}</h2>
+              <ol aria-label={tr("Order progress")}>
                 {STEPS.map((s, i) => {
                   const done = i < step || (s.at === "Served" && step === 3);
                   const now = i === step && !done;
@@ -101,9 +102,9 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className={cx("block", done || now ? "font-semibold" : "text-muted")}>{s.title}</span>
-                        <span className="block text-xs text-muted">{s.detail}</span>
+                        <span className="block text-xs text-muted">{tr(s.detail)}</span>
                       </span>
-                      <span className="font-mono text-xs text-muted">{now && !at ? "In progress" : at ? time(at) : "Upcoming"}</span>
+                      <span className="font-mono text-xs text-muted">{now && !at ? tr("In progress") : at ? time(at) : tr("Upcoming")}</span>
                     </li>
                   );
                 })}
@@ -116,11 +117,11 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
           <section className="df-card grid gap-3 p-5 print:border-0 print:shadow-none">
             <div className="hidden print:block">
               <p className="text-xl font-bold">{restaurant.name}</p>
-              <p className="text-sm">{table} · {order.number} · {new Date(order.placed_at).toLocaleString()}</p>
+              <p className="text-sm">{table} · {order.number} · {new Date(order.placed_at).toLocaleString(localeFor())}</p>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg">Your dishes</h2>
-              <Badge tone={paid ? "success" : order.payment_status === "Failed" ? "danger" : "warning"}>{order.payment_status}</Badge>
+              <h2 className="text-lg">{tr("Your dishes")}</h2>
+              <Badge tone={paid ? "success" : order.payment_status === "Failed" ? "danger" : "warning"}>{tr(order.payment_status)}</Badge>
             </div>
             <ul className="grid gap-2 border-b border-line pb-3">
               {order.items.map((i, k) => (
@@ -134,25 +135,25 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
             <BillRows totals={totals} format={formatMoney} />
             {!paid && !cancelled && order.payment_status !== "Refunded" && (
               <Button className="print:hidden" onClick={() => void orders.startPayment(current).then(setPaying, (e: Error) => toast(e.message))}>
-                <Icon name="card" size={18} />Pay {formatMoney(order.totals.total)} online{testPayments && " (test)"}
+                <Icon name="card" size={18} />{tr("Pay")}{" "}{formatMoney(order.totals.total)}{" "}{tr("online")}{testPayments && tr(" (test)")}
               </Button>
             )}
-            {paid && <Button variant="outline" className="print:hidden" onClick={() => window.print()}><Icon name="printer" size={18} />Save or print receipt</Button>}
-            {!paid && !cancelled && <p className="text-xs text-muted print:hidden">Or pay with cash: tap “Ask for bill”.</p>}
+            {paid && <Button variant="outline" className="print:hidden" onClick={() => window.print()}><Icon name="printer" size={18} />{tr("Save or print receipt")}</Button>}
+            {!paid && !cancelled && <p className="text-xs text-muted print:hidden">{tr("Or pay with cash: tap “Ask for bill”.")}</p>}
           </section>
         </div>
       </main>
       <BottomBar className="print:hidden">
-        <Button variant="outline" size="lg" className="min-w-0 flex-1 whitespace-nowrap px-2! text-sm" onClick={() => void call("call_server")}><Icon name="bell" size={18} className="hidden sm:block" />Call server</Button>
-        <Button variant="outline" size="lg" className="min-w-0 flex-1 whitespace-nowrap px-2! text-sm" onClick={() => void call("bill")}><Icon name="bill" size={18} className="hidden sm:block" />Ask for bill</Button>
-        <Button size="lg" className="min-w-0 flex-1 whitespace-nowrap px-2! text-sm" onClick={onMore}><Icon name="plus" size={18} className="hidden sm:block" />Order more</Button>
+        <Button variant="outline" size="lg" className="min-w-0 flex-1 px-2! text-center text-sm leading-tight" onClick={() => void call("call_server")}><Icon name="bell" size={18} className="hidden sm:block" />{tr("Call server")}</Button>
+        <Button variant="outline" size="lg" className="min-w-0 flex-1 px-2! text-center text-sm leading-tight" onClick={() => void call("bill")}><Icon name="bill" size={18} className="hidden sm:block" />{tr("Ask for bill")}</Button>
+        <Button size="lg" className="min-w-0 flex-1 px-2! text-center text-sm leading-tight" onClick={onMore}><Icon name="plus" size={18} className="hidden sm:block" />{tr("Order more")}</Button>
       </BottomBar>
       <PaymentDialog payment={paying} onClose={() => setPaying(null)}
         onResult={async (outcome) => {
           if (!paying) return;
           try {
             await orders.confirmPayment(current, paying.id, outcome);
-            toast(outcome === "success" ? "Payment received" : "Payment declined. You can try again.");
+            toast(outcome === "success" ? tr("Payment received") : tr("Payment declined. You can try again."));
           } catch (x) {
             toast((x as Error).message);
           }

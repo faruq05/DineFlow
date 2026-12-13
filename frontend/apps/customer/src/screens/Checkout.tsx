@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { useRef, useState } from "react";
 import { formatMoney } from "@dineflow/mocks";
 import { Button, Field, Icon, cx, useToast, type IconName } from "@dineflow/ui";
@@ -51,19 +52,19 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
         const payment = await orders.startPayment(saved);
         setPaying({ ...payment, order: saved });
       } catch {
-        toast("Order placed. Payment did not start, you can pay from the order screen.");
+        toast(tr("Order placed. Payment did not start, you can pay from the order screen."));
         onDone();
       }
     } else {
-      toast("Order sent to the kitchen");
+      toast(tr("Order sent to the kitchen"));
       onDone();
     }
   }
 
   async function go() {
     const e: typeof err = {};
-    if (!name.trim()) e.name = "Please enter your name";
-    if (!/^01[3-9]\d{8}$/.test(digits)) e.phone = "Enter a valid Bangladesh mobile number";
+    if (!name.trim()) e.name = tr("Please enter your name");
+    if (!/^01[3-9]\d{8}$/.test(digits)) e.phone = tr("Enter a valid Bangladesh mobile number");
     setErr(e);
     if (Object.keys(e).length) return;
     setBusy(true); // locks the button against double submit
@@ -88,48 +89,48 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
     }
   }
 
-  const label = !token ? "Scan a table QR to order"
-    : codeNeeded ? "Verify and place order"
-    : verified?.phone !== digits ? "Send verification code"
-    : method === "online" ? `Pay ${formatMoney(cart.totals.total)} online` : "Place order · pay cash";
+  const label = !token ? tr("Scan a table QR to order")
+    : codeNeeded ? tr("Verify and place order")
+    : verified?.phone !== digits ? tr("Send verification code")
+    : method === "online" ? tr("Pay {0} online", formatMoney(cart.totals.total)) : tr("Place order · pay cash");
 
   return (
     <div className="pb-28">
-      <TopBar title="Billing and checkout" subtitle={table} onBack={onBack} />
+      <TopBar title={tr("Billing and checkout")} subtitle={table} onBack={onBack} />
       <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 lg:grid-cols-[1fr_26rem] lg:items-start lg:gap-8 lg:px-8 lg:py-6">
         <div className="grid gap-4">
-          <ol aria-label="Checkout steps" className="df-card flex items-center gap-2 p-3 text-xs sm:text-sm">
+          <ol aria-label={tr("Checkout steps")} className="df-card flex items-center gap-2 p-3 text-xs sm:text-sm">
             {["Details", "Verify", "Kitchen"].map((name, n) => (
               <li key={name} aria-current={n === step ? "step" : undefined} className="flex min-w-0 flex-1 items-center gap-2">
                 <span className={cx("grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs", n <= step ? "bg-primary text-primary-fg" : "border border-line text-muted")}>{n + 1}</span>
-                <span className={cx("truncate", n === step ? "font-semibold" : "text-muted")}>{name}</span>
+                <span className={cx("truncate", n === step ? "font-semibold" : "text-muted")}>{tr(name)}</span>
               </li>
             ))}
           </ol>
           <section className="df-card grid gap-4 p-5">
-          <h2 className="text-lg">Your details</h2>
-          <Field label="Full name" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={err.name} />
-          <Field label="Mobile number" inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} error={err.phone}
-            hint="We check your number with a one-time code." />
+          <h2 className="text-lg">{tr("Your details")}</h2>
+          <Field label={tr("Full name")} autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={err.name} />
+          <Field label={tr("Mobile number")} inputMode="tel" autoComplete="tel" placeholder={tr("01XXXXXXXXX")} value={phone} onChange={(e) => setPhone(e.target.value)} error={err.phone}
+            hint={tr("We check your number with a one-time code.")} />
           {codeNeeded && (
-            <Field label="6-digit code" inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)}
-              hint={sent?.mock ? `Test mode: no SMS is sent. Your code is ${sent.mock}.` : "Check your messages."} />
+            <Field label={tr("6-digit code")} inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)}
+              hint={sent?.mock ? tr("Test mode: no SMS is sent. Your code is {0}.", sent.mock) : tr("Check your messages.")} />
           )}
-          {verified?.phone === digits && <p className="inline-flex items-center gap-1.5 text-sm text-success"><Icon name="check" size={16} />Number verified</p>}
+          {verified?.phone === digits && <p className="inline-flex items-center gap-1.5 text-sm text-success"><Icon name="check" size={16} />{tr("Number verified")}</p>}
           </section>
           <fieldset className="df-card p-5">
-            <legend className="float-left mb-3 w-full font-display text-lg font-bold">How would you like to pay?</legend>
+            <legend className="float-left mb-3 w-full font-display text-lg font-bold">{tr("How would you like to pay?")}</legend>
             <div className="clear-both grid gap-2 sm:grid-cols-2">
-              <PayChoice value="online" picked={method} onPick={setMethod} icon="card" title="Pay online"
-                detail={testPayments ? "Test payment for now: no money moves" : "Card, mobile wallet or bank"} />
-              <PayChoice value="cash" picked={method} onPick={setMethod} icon="cash" title="Pay with cash" detail="Pay your server at the table" />
+              <PayChoice value="online" picked={method} onPick={setMethod} icon="card" title={tr("Pay online")}
+                detail={testPayments ? tr("Test payment for now: no money moves") : tr("Card, mobile wallet or bank")} />
+              <PayChoice value="cash" picked={method} onPick={setMethod} icon="cash" title={tr("Pay with cash")} detail={tr("Pay your server at the table")} />
             </div>
           </fieldset>
         </div>
 
         <div className="grid gap-4 lg:sticky lg:top-24">
           <section className="df-card grid gap-3 p-5">
-            <h2 className="text-lg">Bill summary</h2>
+            <h2 className="text-lg">{tr("Bill summary")}</h2>
             <ul className="grid gap-2 border-b border-line pb-3">
               {lines.map((l) => (
                 <li key={l.key} className="flex items-center gap-3 text-sm">
@@ -153,7 +154,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
           if (!paying) return;
           try {
             await orders.confirmPayment(paying.order, paying.id, outcome);
-            toast(outcome === "success" ? "Payment received" : "Payment declined. You can try again.");
+            toast(outcome === "success" ? tr("Payment received") : tr("Payment declined. You can try again."));
           } catch (x) {
             toast((x as Error).message);
           }

@@ -50,6 +50,12 @@ importers:
 
   apps/customer:
     dependencies:
+      '@dineflow/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
+      '@dineflow/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@dineflow/mocks':
         specifier: workspace:*
         version: link:../../packages/mocks
@@ -65,6 +71,12 @@ importers:
 
   apps/dashboard:
     dependencies:
+      '@dineflow/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
+      '@dineflow/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@dineflow/mocks':
         specifier: workspace:*
         version: link:../../packages/mocks
@@ -81,6 +93,10 @@ importers:
         specifier: ^7.18.7
         version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
+  packages/api-client: {}
+
+  packages/i18n: {}
+
   packages/mocks: {}
 
   packages/theme:
@@ -91,6 +107,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@dineflow/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@dineflow/theme':
         specifier: workspace:*
         version: link:../theme

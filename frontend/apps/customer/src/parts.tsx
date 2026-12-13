@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 /** Layout pieces shared by the diner screens. */
 import type { ReactNode } from "react";
 import { restaurant } from "@dineflow/mocks";
@@ -17,7 +18,7 @@ export function TopBar({ title, subtitle, onBack, action }: { title: string; sub
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-bg/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 lg:px-8">
-        <RoundButton label="Back" onClick={onBack}><Icon name="back" /></RoundButton>
+        <RoundButton label={tr("Back")} onClick={onBack}><Icon name="back" /></RoundButton>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg leading-tight">{title}</h1>
           {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
@@ -40,7 +41,7 @@ export function BottomBar({ children, className }: { children: ReactNode; classN
 export function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return (
     <div className={cx("flex items-baseline justify-between gap-3", strong ? "mt-2 border-t border-line pt-3 text-base font-semibold" : "text-sm text-muted")}>
-      <dt>{k}</dt><dd className={cx("df-price", strong && "text-xl text-primary")}>{v}</dd>
+      <dt>{tr(k)}</dt><dd className={cx("df-price", strong && "text-xl text-primary")}>{v}</dd>
     </div>
   );
 }
@@ -51,9 +52,9 @@ export function BillRows({ totals, format }: { totals: { subtotal: number; servi
   return (
     <dl className="grid gap-1.5">
       <Row k="Items subtotal" v={format(totals.subtotal)} />
-      <Row k={`Service charge${pct(restaurant.serviceChargeBps)}`} v={format(totals.service)} />
-      {totals.duty > 0 && <Row k={`Supplementary duty${pct(restaurant.dutyBps)}`} v={format(totals.duty)} />}
-      <Row k={`VAT${pct(restaurant.taxBps)}`} v={format(totals.tax)} />
+      <Row k={`${tr("Service charge")}${pct(restaurant.serviceChargeBps)}`} v={format(totals.service)} />
+      {totals.duty > 0 && <Row k={`${tr("Supplementary duty")}${pct(restaurant.dutyBps)}`} v={format(totals.duty)} />}
+      <Row k={`${tr("VAT")}${pct(restaurant.taxBps)}`} v={format(totals.tax)} />
       <Row k="Total payable" v={format(totals.total)} strong />
     </dl>
   );
@@ -80,5 +81,5 @@ export function Hero({ cover, className, children }: { cover: keyof typeof COVER
 
 export function useTableLabel() {
   const { tableName, profile } = useMenu();
-  return [`Table ${tableName.replace(/^T(?=\d)/, "")}`, profile.branch].filter(Boolean).join(" · ");
+  return [tr("Table {0}", tableName.replace(/^T(?=\d)/, "")), profile.branch].filter(Boolean).join(" · ");
 }

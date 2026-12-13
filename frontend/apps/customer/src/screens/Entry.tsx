@@ -1,6 +1,7 @@
+import { tr } from "@dineflow/i18n";
 import { formatMoney, restaurant } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
-import { Badge, Button, Field, Icon } from "@dineflow/ui";
+import { Badge, Button, Field, Icon, LangSwitch } from "@dineflow/ui";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import { FoodVisual } from "../FoodVisual";
@@ -20,20 +21,20 @@ export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: 
       <Hero cover={theme.hero} className="flex min-h-[24rem] flex-col justify-between p-5 text-white sm:min-h-[30rem] sm:p-8 lg:sticky lg:top-0 lg:h-dvh lg:p-14">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-xs font-medium backdrop-blur">
-            <Icon name={token ? "check" : "qr"} size={14} />{token ? "QR checked in" : "Demo preview"}
+            <Icon name={token ? "check" : "qr"} size={14} />{token ? tr("QR checked in") : tr("Demo preview")}
           </span>
-          <span className="rounded-full bg-black/35 px-3 py-1.5 text-xs font-medium backdrop-blur">Dine-in only</span>
+          <span className="flex items-center gap-2"><span className="rounded-full bg-black/35 px-3 py-1.5 text-xs font-medium backdrop-blur">{tr("Dine-in only")}</span><LangSwitch className="bg-black/35" /></span>
         </div>
         <div className="pb-6 lg:pb-0">
-          <p className="df-eyebrow mb-3 opacity-85">Welcome to Table {table}</p>
+          <p className="df-eyebrow mb-3 opacity-85">{tr("Welcome to Table")}{" "}{table}</p>
           <h1 className="max-w-2xl text-[2.6rem] leading-[1.02] sm:text-6xl xl:text-7xl">{restaurant.name}</h1>
           {profile.tagline && <p className="mt-3 max-w-md text-base text-white/90 sm:text-lg">{profile.tagline}</p>}
           <ul className="mt-6 hidden max-w-xl grid-cols-3 gap-3 sm:grid">
             {POINTS.map(([icon, title, detail]) => (
               <li key={title} className="rounded-lg border border-white/20 bg-black/30 p-3 backdrop-blur">
                 <Icon name={icon} size={18} />
-                <p className="mt-2 text-sm font-semibold">{title}</p>
-                <p className="text-xs text-white/75">{detail}</p>
+                <p className="mt-2 text-sm font-semibold">{tr(title)}</p>
+                <p className="text-xs text-white/75">{tr(detail)}</p>
               </li>
             ))}
           </ul>
@@ -41,15 +42,15 @@ export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: 
       </Hero>
 
       <div className="relative z-10 mx-auto -mt-6 grid w-full max-w-xl content-center gap-4 rounded-t-[1.75rem] bg-bg p-4 pb-10 sm:p-8 lg:mt-0 lg:rounded-none">
-        <section className="df-card grid gap-4 p-5" aria-label="Where you are">
+        <section className="df-card grid gap-4 p-5" aria-label={tr("Where you are")}>
           <div className="flex items-center gap-3">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/12 text-primary"><Icon name="table" /></span>
             <div className="min-w-0 flex-1">
-              <p className="df-eyebrow text-muted">Your table</p>
-              <p className="font-display text-2xl font-bold leading-tight">Table {table}</p>
+              <p className="df-eyebrow text-muted">{tr("Your table")}</p>
+              <p className="font-display text-2xl font-bold leading-tight">{tr("Table")}{" "}{table}</p>
               {area && <p className="text-sm text-muted">{area}</p>}
             </div>
-            {capacity && <Badge tone="accent">{capacity} seats</Badge>}
+            {capacity && <Badge tone="accent">{capacity}{" "}{tr("seats")}</Badge>}
           </div>
           <div className="flex items-start gap-3 border-t border-line pt-4">
             <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary/15 text-secondary"><Icon name="pin" /></span>
@@ -62,8 +63,8 @@ export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: 
         </section>
 
         {taste.length > 0 && (
-          <section aria-label="A taste of the menu">
-            <p className="df-eyebrow mb-2 text-muted">A taste of the menu</p>
+          <section aria-label={tr("A taste of the menu")}>
+            <p className="df-eyebrow mb-2 text-muted">{tr("A taste of the menu")}</p>
             <ul className="grid grid-cols-4 gap-2 sm:gap-3">
               {taste.map((m) => (
                 <li key={m.id}>
@@ -81,14 +82,14 @@ export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: 
         )}
 
         <div className="grid gap-2.5">
-          <Button size="lg" block onClick={onStart}>Start ordering at Table {table}<Icon name="chevron" size={18} /></Button>
-          <Button size="lg" block variant="secondary" onClick={onAskChef}><Icon name="spark" size={18} />Ask Chef AI what’s good</Button>
-          <p className="text-center text-xs text-muted">Chef AI is a demo helper for now. It suggests from this menu only.</p>
+          <Button size="lg" block onClick={onStart}>{tr("Start ordering at Table")}{" "}{table}<Icon name="chevron" size={18} /></Button>
+          <Button size="lg" block variant="secondary" onClick={onAskChef}><Icon name="spark" size={18} />{tr("Ask Chef AI what’s good")}</Button>
+          <p className="text-center text-xs text-muted">{tr("Chef AI is a demo helper for now. It suggests from this menu only.")}</p>
         </div>
 
         <section className="df-card grid gap-2 p-5">
-          <Field label="Your name for the table cart" placeholder="Optional" autoComplete="given-name" maxLength={80} value={dinerName} onChange={(e) => setDinerName(e.target.value)} />
-          <p className="text-xs text-muted">Everyone who scans this table’s code shares one basket. Your name shows next to the dishes you add.</p>
+          <Field label={tr("Your name for the table cart")} placeholder={tr("Optional")} autoComplete="given-name" maxLength={80} value={dinerName} onChange={(e) => setDinerName(e.target.value)} />
+          <p className="text-xs text-muted">{tr("Everyone who scans this table’s code shares one basket. Your name shows next to the dishes you add.")}</p>
         </section>
       </div>
     </main>

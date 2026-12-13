@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { useState, type FormEvent } from "react";
 import { formatMoney } from "@dineflow/mocks";
 import { Badge, Button, Card, Field, Icon, Select, Sheet, Switch, cx } from "@dineflow/ui";
@@ -15,7 +16,7 @@ export function MenuEditor({ owner }: { owner: boolean }) {
   const shown = all.filter((d) => (!cat || d.menu_category_id === cat) && d.name_en.toLowerCase().includes(query.toLowerCase()));
 
   async function addCategory() {
-    const name = window.prompt("Name of the new category")?.trim();
+    const name = window.prompt(tr("Name of the new category"))?.trim();
     if (!name) return;
     await run(() => api("/dashboard/menu/categories", { method: "POST", body: { name_en: name.slice(0, 80) } }), "Category added");
     await reload();
@@ -26,11 +27,11 @@ export function MenuEditor({ owner }: { owner: boolean }) {
     await reload();
   }
   async function renameCategory() {
-    const name = window.prompt("New name for this category", current?.name_en)?.trim();
+    const name = window.prompt(tr("New name for this category"), current?.name_en)?.trim();
     if (name) await changeCategory({ name_en: name.slice(0, 80) }, "Category renamed");
   }
   async function deleteCategory() {
-    if (!window.confirm(`Delete the empty category “${current?.name_en}”?`)) return;
+    if (!window.confirm(tr("Delete the empty category “{0}”?", current?.name_en))) return;
     const ok = await run(() => api(`/dashboard/menu/categories/${cat}`, { method: "DELETE" }), "Category deleted");
     if (ok) { setCat(0); await reload(); }
   }
@@ -41,52 +42,52 @@ export function MenuEditor({ owner }: { owner: boolean }) {
 
   return (
     <section>
-      <PageHeader title="Menu editor" subtitle={`${all.length} dishes · changes reach the QR menu at once`}
+      <PageHeader title={tr("Menu editor")} subtitle={tr("{0} dishes · changes reach the QR menu at once", all.length)}
         action={owner && (
           <>
-            <Button variant="outline" onClick={() => void addCategory()}>+ Category</Button>
-            <Button disabled={categories.length === 0} onClick={() => setEditing("new")}>+ Add dish</Button>
+            <Button variant="outline" onClick={() => void addCategory()}>{tr("+ Category")}</Button>
+            <Button disabled={categories.length === 0} onClick={() => setEditing("new")}>{tr("+ Add dish")}</Button>
           </>
         )} />
       <Stats>
-        <Stat icon="book" label="Dishes" value={String(all.length)} hint={`${categories.length} categories`} />
-        <Stat icon="check" tone="success" label="On sale" value={String(all.filter((d) => d.is_available).length)} />
-        <Stat icon="close" tone="danger" label="Sold out" value={String(all.filter((d) => !d.is_available).length)} />
-        <Stat icon="coin" tone="accent" label="Average price" value={formatMoney(all.length ? Math.round(all.reduce((n, d) => n + d.price_minor, 0) / all.length / 100) * 100 : 0)} />
+        <Stat icon="book" label={tr("Dishes")} value={String(all.length)} hint={tr("{0} categories", categories.length)} />
+        <Stat icon="check" tone="success" label={tr("On sale")} value={String(all.filter((d) => d.is_available).length)} />
+        <Stat icon="close" tone="danger" label={tr("Sold out")} value={String(all.filter((d) => !d.is_available).length)} />
+        <Stat icon="coin" tone="accent" label={tr("Average price")} value={formatMoney(all.length ? Math.round(all.reduce((n, d) => n + d.price_minor, 0) / all.length / 100) * 100 : 0)} />
       </Stats>
       <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_16rem]">
-        <Pills label="Categories" value={cat} onChange={setCat}
-          items={[{ value: 0, label: "All", count: all.length }, ...categories.map((c) => ({ value: c.id, label: c.name_en, count: c.items.length }))]} />
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter dishes" aria-label="Filter dishes"
+        <Pills label={tr("Categories")} value={cat} onChange={setCat}
+          items={[{ value: 0, label: tr("All"), count: all.length }, ...categories.map((c) => ({ value: c.id, label: c.name_en, count: c.items.length }))]} />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("Filter dishes")} aria-label={tr("Filter dishes")}
           className="h-10 rounded-full border border-line bg-surface px-4 text-sm focus:border-primary" />
       </div>
       {owner && current && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          {!current.is_active && <Badge tone="warning">Hidden from guests</Badge>}
-          <Button size="sm" variant="outline" onClick={() => void renameCategory()}><Icon name="edit" size={14} />Rename</Button>
+          {!current.is_active && <Badge tone="warning">{tr("Hidden from guests")}</Badge>}
+          <Button size="sm" variant="outline" onClick={() => void renameCategory()}><Icon name="edit" size={14} />{tr("Rename")}</Button>
           <Button size="sm" variant="outline" onClick={() => void changeCategory({ is_active: !current.is_active }, current.is_active ? "Category hidden" : "Category shown")}>
-            {current.is_active ? "Hide from guests" : "Show to guests"}
+            {current.is_active ? tr("Hide from guests") : tr("Show to guests")}
           </Button>
-          {current.items.length === 0 && <Button size="sm" variant="ghost" onClick={() => void deleteCategory()}><Icon name="trash" size={14} />Delete category</Button>}
+          {current.items.length === 0 && <Button size="sm" variant="ghost" onClick={() => void deleteCategory()}><Icon name="trash" size={14} />{tr("Delete category")}</Button>}
         </div>
       )}
-      {menu && shown.length === 0 && <Empty icon="book">{categories.length === 0 ? "Start by adding a category, then dishes." : "No dishes match."}</Empty>}
+      {menu && shown.length === 0 && <Empty icon="book">{categories.length === 0 ? tr("Start by adding a category, then dishes.") : tr("No dishes match.")}</Empty>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {shown.map((d) => (
           <Card key={d.id} className="flex flex-col overflow-hidden">
             <div className="relative">
               <DishThumb dish={d} className={cx("aspect-[4/3] w-full rounded-none text-5xl", !d.is_available && "grayscale")} />
-              <Badge tone={d.is_available ? "success" : "danger"} className="absolute left-2 top-2 bg-surface">{d.is_available ? "On sale" : "Sold out"}</Badge>
+              <Badge tone={d.is_available ? "success" : "danger"} className="absolute left-2 top-2 bg-surface">{d.is_available ? tr("On sale") : tr("Sold out")}</Badge>
             </div>
             <div className="flex-1 p-3">
               <h2 className="truncate text-sm sm:text-base">{d.name_en}</h2>
-              <p className="truncate text-xs text-muted">{categories.find((c) => c.id === d.menu_category_id)?.name_en}{d.options.length > 0 && ` · ${d.options.length} options`}</p>
+              <p className="truncate text-xs text-muted">{categories.find((c) => c.id === d.menu_category_id)?.name_en}{d.options.length > 0 && tr(" · {0} options", d.options.length)}</p>
               <p className="df-price mt-1 text-base text-primary">{formatMoney(d.price_minor)}</p>
             </div>
             {owner && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
-                <Switch label="On sale" checked={d.is_available} onChange={() => void toggle(d)} />
-                <Button size="sm" variant="soft" onClick={() => setEditing(d)}><Icon name="edit" size={14} />Edit</Button>
+                <Switch label={tr("On sale")} checked={d.is_available} onChange={() => void toggle(d)} />
+                <Button size="sm" variant="soft" onClick={() => setEditing(d)}><Icon name="edit" size={14} />{tr("Edit")}</Button>
               </div>
             )}
           </Card>
@@ -147,54 +148,54 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
   }
 
   async function remove() {
-    if (!dish || !window.confirm(`Delete ${dish.name_en} from the menu? Past orders keep their record.`)) return;
+    if (!dish || !window.confirm(tr("Delete {0} from the menu? Past orders keep their record.", dish.name_en))) return;
     if (await run(() => api(`/dashboard/menu/items/${dish.id}`, { method: "DELETE" }), "Dish deleted")) onSaved();
   }
 
   return (
-    <Sheet open onClose={onClose} title={dish ? "Edit dish" : "New dish"} side="right">
+    <Sheet open onClose={onClose} title={dish ? tr("Edit dish") : tr("New dish")} side="right">
       <form onSubmit={(e) => void save(e)} className="grid gap-3">
-        <Field label="Name" required maxLength={120} value={f.name} onChange={set("name")} />
+        <Field label={tr("Name")} required maxLength={120} value={f.name} onChange={set("name")} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label={`Price`} type="number" min={0} step="0.01" required value={f.price} onChange={set("price")} />
-          <Field label="Emoji" maxLength={8} placeholder="🍛" value={f.emoji} onChange={set("emoji")} />
+          <Field label={tr("Price")} type="number" min={0} step="0.01" required value={f.price} onChange={set("price")} />
+          <Field label={tr("Emoji")} maxLength={8} placeholder="🍛" value={f.emoji} onChange={set("emoji")} />
         </div>
-        <Select label="Category" value={f.category} onChange={(v) => setF((s) => ({ ...s, category: v }))} options={categories.map((c) => ({ value: String(c.id), label: c.name_en }))} />
-        <label className="grid gap-1 text-sm font-medium">Description
+        <Select label={tr("Category")} value={f.category} onChange={(v) => setF((s) => ({ ...s, category: v }))} options={categories.map((c) => ({ value: String(c.id), label: c.name_en }))} />
+        <label className="grid gap-1 text-sm font-medium">{tr("Description")}
           <textarea rows={3} maxLength={1000} value={f.description} onChange={set("description")} className="rounded-md border border-line bg-surface p-3 font-normal focus:border-primary" />
         </label>
-        <Field label="Tags" hint="Comma separated: halal, spicy, vegetarian, gluten-free" value={f.tags} onChange={set("tags")} />
+        <Field label={tr("Tags")} hint={tr("Comma separated: halal, spicy, vegetarian, gluten-free")} value={f.tags} onChange={set("tags")} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Calories" type="number" min={0} value={f.calories} onChange={set("calories")} />
-          <Field label="Minutes to cook" type="number" min={1} max={240} value={f.prep} onChange={set("prep")} />
+          <Field label={tr("Calories")} type="number" min={0} value={f.calories} onChange={set("calories")} />
+          <Field label={tr("Minutes to cook")} type="number" min={1} max={240} value={f.prep} onChange={set("prep")} />
         </div>
-        <label className="grid gap-1 text-sm font-medium">Photo (JPG, PNG or WebP, up to 2 MB)
+        <label className="grid gap-1 text-sm font-medium">{tr("Photo (JPG, PNG or WebP, up to 2 MB)")}
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImage(e.target.files?.[0] ?? null)} className="text-sm font-normal" />
         </label>
 
         <div className="grid gap-3 border-t border-line pt-3">
-          <p className="text-sm font-medium">Portions and add-ons</p>
+          <p className="text-sm font-medium">{tr("Portions and add-ons")}</p>
           {groups.map((g, i) => (
             <div key={i} className="grid gap-2 rounded-md border border-line p-3">
               <div className="flex items-end gap-2">
-                <Field className="flex-1" label="Group name" placeholder="Portion size" maxLength={60} value={g.label} onChange={(e) => setGroup(i, { ...g, label: e.target.value })} />
-                <Button size="icon" variant="ghost" aria-label="Remove group" onClick={() => setGroups((l) => l.filter((_, k) => k !== i))}><Icon name="trash" size={16} /></Button>
+                <Field className="flex-1" label={tr("Group name")} placeholder={tr("Portion size")} maxLength={60} value={g.label} onChange={(e) => setGroup(i, { ...g, label: e.target.value })} />
+                <Button size="icon" variant="ghost" aria-label={tr("Remove group")} onClick={() => setGroups((l) => l.filter((_, k) => k !== i))}><Icon name="trash" size={16} /></Button>
               </div>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={g.required} onChange={(e) => setGroup(i, { ...g, required: e.target.checked })} className="size-4 accent-[var(--df-primary)]" />Guest must pick one</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={g.required} onChange={(e) => setGroup(i, { ...g, required: e.target.checked })} className="size-4 accent-[var(--df-primary)]" />{tr("Guest must pick one")}</label>
               {g.choices.map((c, j) => (
                 <div key={j} className="grid grid-cols-[1fr_6rem] gap-2">
-                  <input aria-label="Choice name" placeholder="Choice" maxLength={60} value={c.label} onChange={(e) => setGroup(i, { ...g, choices: g.choices.map((x, k) => (k === j ? { ...x, label: e.target.value } : x)) })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
-                  <input aria-label="Extra price" placeholder="+ price" type="number" min={0} step="0.01" value={c.price} onChange={(e) => setGroup(i, { ...g, choices: g.choices.map((x, k) => (k === j ? { ...x, price: e.target.value } : x)) })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
+                  <input aria-label={tr("Choice name")} placeholder={tr("Choice")} maxLength={60} value={c.label} onChange={(e) => setGroup(i, { ...g, choices: g.choices.map((x, k) => (k === j ? { ...x, label: e.target.value } : x)) })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
+                  <input aria-label={tr("Extra price")} placeholder={tr("+ price")} type="number" min={0} step="0.01" value={c.price} onChange={(e) => setGroup(i, { ...g, choices: g.choices.map((x, k) => (k === j ? { ...x, price: e.target.value } : x)) })} className="h-9 min-w-0 rounded-md border border-line bg-surface px-3 text-sm" />
                 </div>
               ))}
-              <Button size="sm" variant="ghost" onClick={() => setGroup(i, { ...g, choices: [...g.choices, { label: "", price: "" }] })}>+ Choice</Button>
+              <Button size="sm" variant="ghost" onClick={() => setGroup(i, { ...g, choices: [...g.choices, { label: "", price: "" }] })}>{tr("+ Choice")}</Button>
             </div>
           ))}
-          <Button size="sm" variant="outline" onClick={() => setGroups((l) => [...l, { label: "", required: false, choices: [{ label: "", price: "" }] }])}>+ Option group</Button>
+          <Button size="sm" variant="outline" onClick={() => setGroups((l) => [...l, { label: "", required: false, choices: [{ label: "", price: "" }] }])}>{tr("+ Option group")}</Button>
         </div>
 
-        <Button type="submit" size="lg" loading={busy}>Save dish</Button>
-        {dish && <Button variant="ghost" className="text-danger" onClick={() => void remove()}>Delete dish</Button>}
+        <Button type="submit" size="lg" loading={busy}>{tr("Save dish")}</Button>
+        {dish && <Button variant="ghost" className="text-danger" onClick={() => void remove()}>{tr("Delete dish")}</Button>}
       </form>
     </Sheet>
   );

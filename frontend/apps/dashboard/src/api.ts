@@ -1,4 +1,5 @@
 /** Thin client for the staff API. The token is a Sanctum bearer token kept in this browser. */
+import { createApi } from "@dineflow/api-client";
 import type { MockOrder, OrderStatus, PaymentStatus } from "@dineflow/mocks";
 
 const KEY = "dineflow.staff.token";
@@ -7,33 +8,8 @@ export const session = {
   set: (t: string | null) => (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY)),
 };
 
-export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
-
-export async function api<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
-  const token = session.get();
-  const form = init.body instanceof FormData;
-  const res = await fetch(`/api/v1${path}`, {
-    method: init.method ?? "GET",
-    headers: {
-      Accept: "application/json",
-      ...(init.body && !form ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init.headers,
-    },
-    body: form ? (init.body as FormData) : init.body ? JSON.stringify(init.body) : undefined,
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    const first = data?.errors ? (Object.values(data.errors)[0] as string[])[0] : data?.message;
-    throw new ApiError(res.status, res.status === 429 ? "Too many tries. Please wait a moment." : (res.status < 500 && first) || "Something went wrong. Please try again.");
-  }
-  return data as T;
-}
-
-/** Random hex for Idempotency-Key. */
-export const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+export { ApiError, newKey } from "@dineflow/api-client";
+export const api = createApi(session.get);
 
 export interface Totals { subtotal: number; service_charge: number; duty: number; tax: number; total: number }
 

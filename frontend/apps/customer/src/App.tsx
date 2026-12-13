@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { useCallback, useEffect, useState } from "react";
 import type { MenuItem } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
@@ -47,12 +48,12 @@ export function App() {
   const quickAdd = useCallback((m: MenuItem) => {
     if (m.options?.some((o) => o.required)) return openItem(m); // required choices must be made first
     cart.add({ item: m, qty: 1, choices: {}, note: "" });
-    toast(`${m.name} added`);
+    toast(tr("{0} added", m.name));
   }, [cart, openItem, toast]);
 
   let view;
   if (item) {
-    view = <ItemScreen key={item.id} item={item} onOpenItem={openItem} onBack={() => go("menu")} onAdd={(l) => { cart.add(l); toast(`${l.item.name} added`); go("menu"); }} />;
+    view = <ItemScreen key={item.id} item={item} onOpenItem={openItem} onBack={() => go("menu")} onAdd={(l) => { cart.add(l); toast(tr("{0} added", l.item.name)); go("menu"); }} />;
   } else if (screen === "cart") {
     view = <CartScreen onBack={() => go("menu")} onCheckout={() => go("checkout")} onAdd={(mid) => { const m = menu.find((x) => x.id === mid); if (m) quickAdd(m); }} />;
   } else if (screen === "checkout") {
@@ -68,8 +69,8 @@ export function App() {
   return (
     <>
       {view}
-      <Assistant title="Chef AI" note="Demo mode · you can always order from the menu" request={ask} hideOrb={theme.assistantStyle === "inline" || screen !== "menu"}
-        greeting={<>Hey there, <span className="text-primary">what are you craving?</span></>} quickStarts={quickStarts} placeholder="Try “spicy under 500”"
+      <Assistant title={tr("Chef AI")} note={tr("Demo mode · you can always order from the menu")} request={ask} hideOrb={theme.assistantStyle === "inline" || screen !== "menu"}
+        greeting={<>{tr("Hey there,")}{" "}<span className="text-primary">{tr("what are you craving?")}</span></>} quickStarts={quickStarts} placeholder={tr("Try “spicy under 500”")}
         storageKey="dineflow.customer.assistant"
         respond={(p) => menuReply(p, {
           menu, placed: last ? { number: last.number, status: last.status } : null,

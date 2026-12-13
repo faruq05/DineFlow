@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { cx } from "./cx";
 
@@ -35,7 +36,7 @@ export function Sheet({ open, onClose, title, children, side = "bottom", footer 
         )}>
           <header className="flex items-center justify-between border-b border-[var(--df-glass-line)] px-5 py-4">
             <h2 className="text-lg">{title}</h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-pointer">✕</button>
+            <button type="button" onClick={onClose} aria-label={tr("Close")} className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-pointer">✕</button>
           </header>
           <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {footer && <footer className="border-t border-[var(--df-glass-line)] px-5 py-4">{footer}</footer>}

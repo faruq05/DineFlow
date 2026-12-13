@@ -10,6 +10,7 @@ use App\Modules\Operations\Http\ReportController;
 use App\Modules\Ordering\Http\DinerController;
 use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
+use App\Modules\Platform\Http\RestaurantController;
 use App\Modules\QRManagement\Http\TableController;
 use App\Modules\Tenancy\Http\SettingsController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
+        Route::get('platform/restaurants', [RestaurantController::class, 'index'])->middleware('platform');
 
         // Dashboard: tenant comes from the authenticated user only.
         Route::middleware(SetTenantFromUser::class)->prefix('dashboard')->group(function () {

@@ -1,7 +1,8 @@
+import { tr } from "@dineflow/i18n";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, restaurant, type MenuItem } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
-import { Badge, Button, Chip, Icon, Photo, Quantity, ThemeDrawer, cx, scene } from "@dineflow/ui";
+import { Badge, Button, Chip, Icon, LangSwitch, Photo, Quantity, ThemeDrawer, cx, scene } from "@dineflow/ui";
 import { quickStarts } from "../assistant/brain";
 import type { Tag } from "../assistant/engine";
 import { useCart } from "../cart";
@@ -47,7 +48,7 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
     : [];
   const sections = browsing
     ? categories.map((c) => ({ title: c, items: menu.filter((m) => m.category === c) }))
-    : [{ title: query ? "Search results" : cat || "Matching dishes", items: visible }];
+    : [{ title: query ? tr("Search results") : cat || tr("Matching dishes"), items: visible }];
   const compact = theme.menuStyle === "compact";
   const count = (c: string) => (c ? menu.filter((m) => m.category === c).length : menu.length);
   const cover = (c: string) => menu.find((m) => (!c || m.category === c) && m.image);
@@ -56,9 +57,9 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
   const filters = usedTags.length > 0 && (
     <>
       {usedTags.map((t) => (
-        <Chip key={t} className="h-8 shrink-0 text-xs capitalize" pressed={tags.includes(t)} onClick={() => setTags(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t])}>{t}</Chip>
+        <Chip key={t} className="h-8 shrink-0 text-xs capitalize" pressed={tags.includes(t)} onClick={() => setTags(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t])}>{tr(t)}</Chip>
       ))}
-      {tags.length > 0 && <Button size="sm" variant="ghost" onClick={() => setTags([])}>Clear</Button>}
+      {tags.length > 0 && <Button size="sm" variant="ghost" onClick={() => setTags([])}>{tr("Clear")}</Button>}
     </>
   );
 
@@ -67,7 +68,7 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
       <header className="sticky top-0 z-20 border-b border-line/70 bg-bg/92 backdrop-blur">
         <div className="mx-auto grid max-w-[90rem] gap-3 px-4 py-3 lg:grid-cols-[15rem_minmax(0,1fr)_21rem] lg:items-center lg:gap-8 lg:px-8">
           <div className="flex items-center gap-3">
-            <button type="button" onClick={onHome} aria-label="Table details" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary font-display text-lg font-bold text-primary-fg shadow-card">
+            <button type="button" onClick={onHome} aria-label={tr("Table details")} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-primary font-display text-lg font-bold text-primary-fg shadow-card">
               {restaurant.name.replace(/^The\s+/i, "").charAt(0)}
             </button>
             <div className="min-w-0 flex-1">
@@ -75,27 +76,29 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
               <p className="truncate text-xs text-muted">{table}</p>
             </div>
             <div className="flex items-center gap-2 lg:hidden">
-              {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners} diners</Badge>}
-              {onTrack && <RoundButton label="Track your order" onClick={onTrack}><Icon name="clock" /></RoundButton>}
+              {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners}{" "}{tr("diners")}</Badge>}
+              {onTrack && <RoundButton label={tr("Track your order")} onClick={onTrack}><Icon name="clock" /></RoundButton>}
+              <LangSwitch />
               {!token && <ThemeDrawer />}
             </div>
           </div>
           <div className="relative">
             <Icon name="search" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search dishes or ingredients" aria-label="Search the menu"
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("Search dishes or ingredients")} aria-label={tr("Search the menu")}
               className="h-11 w-full rounded-full border border-line bg-surface pl-11 pr-4 text-sm shadow-card placeholder:text-muted focus:border-primary" />
           </div>
           <div className="hidden items-center justify-end gap-2 lg:flex">
-            {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners} diners at this table</Badge>}
-            {onTrack && <Button variant="outline" onClick={onTrack}><Icon name="clock" size={16} />Track order</Button>}
-            {!token && <ThemeDrawer />}
+            {cart.shared && cart.diners > 1 && <Badge tone="secondary">{cart.diners}{" "}{tr("diners at this table")}</Badge>}
+            {onTrack && <Button variant="outline" onClick={onTrack}><Icon name="clock" size={16} />{tr("Track order")}</Button>}
+            <LangSwitch />
+              {!token && <ThemeDrawer />}
           </div>
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden" role="group" aria-label="Menu categories">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden" role="group" aria-label={tr("Menu categories")}>
             {["", ...categories].map((c) => (
               <button key={c || "all"} type="button" aria-pressed={cat === c} onClick={() => pick(c)}
                 className={cx("inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border pl-1.5 pr-4 text-sm font-medium transition",
                   cat === c ? "border-fg bg-fg text-bg" : "border-line bg-surface hover:border-primary")}>
-                <Thumb item={cover(c)} className="size-8" />{c || "All dishes"}
+                <Thumb item={cover(c)} className="size-8" />{c || tr("All dishes")}
               </button>
             ))}
           </div>
@@ -103,7 +106,7 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
       </header>
 
       <div className="mx-auto grid max-w-[90rem] gap-6 px-4 pt-4 lg:grid-cols-[15rem_minmax(0,1fr)_21rem] lg:items-start lg:gap-8 lg:px-8 lg:pt-6">
-        <nav className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] content-start gap-5 overflow-y-auto pb-4 lg:grid" aria-label="Menu sections">
+        <nav className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] content-start gap-5 overflow-y-auto pb-4 lg:grid" aria-label={tr("Menu sections")}>
           <ul className="grid gap-1">
             {["", ...categories].map((c) => (
               <li key={c || "all"}>
@@ -111,7 +114,7 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
                   className={cx("flex w-full cursor-pointer items-center gap-3 rounded-lg p-2 text-left transition",
                     cat === c ? "bg-primary text-primary-fg shadow-card" : "hover:bg-surface hover:shadow-card")}>
                   <Thumb item={cover(c)} className="size-11" />
-                  <span className="min-w-0 flex-1 text-sm font-semibold leading-tight">{c || "All dishes"}</span>
+                  <span className="min-w-0 flex-1 text-sm font-semibold leading-tight">{c || tr("All dishes")}</span>
                   <span className={cx("font-mono text-xs", cat === c ? "opacity-80" : "text-muted")}>{count(c)}</span>
                 </button>
               </li>
@@ -119,42 +122,42 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
           </ul>
           {filters && (
             <div className="grid gap-2 border-t border-line pt-4">
-              <p className="df-eyebrow text-muted">Dietary</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Dietary filters">{filters}</div>
+              <p className="df-eyebrow text-muted">{tr("Dietary")}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Dietary filters")}>{filters}</div>
             </div>
           )}
         </nav>
 
         <main className="grid min-w-0 content-start gap-7">
           {browsing && (
-            <section aria-label="Welcome" className="relative isolate flex min-h-40 items-end overflow-hidden rounded-lg bg-fg text-white shadow-pop sm:min-h-52 xl:min-h-60">
+            <section aria-label={tr("Welcome")} className="relative isolate flex min-h-40 items-end overflow-hidden rounded-lg bg-fg text-white shadow-pop sm:min-h-52 xl:min-h-60">
               <Photo src={scene("spread")} eager className="absolute inset-0 -z-20 size-full" />
               <div aria-hidden className="df-scrim-side absolute inset-0 -z-10" />
               <div className="grid gap-2 p-5 sm:p-7">
                 <p className="df-eyebrow opacity-85">{table}</p>
-                <h1 className="max-w-md text-2xl leading-tight sm:text-3xl xl:text-4xl">{profile.tagline || "Cooked to order, served at your table."}</h1>
+                <h1 className="max-w-md text-2xl leading-tight sm:text-3xl xl:text-4xl">{profile.tagline || tr("Cooked to order, served at your table.")}</h1>
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs opacity-90 sm:text-sm">
-                  <span className="inline-flex items-center gap-1.5"><Icon name="book" size={14} />{menu.length} dishes</span>
+                  <span className="inline-flex items-center gap-1.5"><Icon name="book" size={14} />{menu.length}{" "}{tr("dishes")}</span>
                   {profile.hours && <span className="inline-flex items-center gap-1.5"><Icon name="clock" size={14} />{profile.hours}</span>}
                 </p>
               </div>
             </section>
           )}
 
-          {filters && <div className="no-scrollbar -mx-4 -my-3 flex gap-2 overflow-x-auto px-4 py-1 lg:hidden" role="group" aria-label="Dietary filters">{filters}</div>}
+          {filters && <div className="no-scrollbar -mx-4 -my-3 flex gap-2 overflow-x-auto px-4 py-1 lg:hidden" role="group" aria-label={tr("Dietary filters")}>{filters}</div>}
 
           {theme.assistantStyle === "inline" && <ChefCard onAsk={onAsk} />}
 
           {picks.length > 0 && (
-            <section aria-label="Chef's picks">
-              <SectionTitle eyebrow="Loved at this table" title="Chef’s picks" />
+            <section aria-label={tr("Chef's picks")}>
+              <SectionTitle eyebrow={tr("Loved at this table")} title={tr("Chef’s picks")} />
               <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
                 {picks.map((m) => (
                   <li key={m.id} className="w-60 shrink-0 snap-start sm:w-auto">
                     <article className="df-lift relative isolate flex h-60 flex-col justify-end overflow-hidden rounded-lg bg-fg text-white shadow-card xl:h-64">
                       <FoodVisual item={m} size="lg" className="absolute inset-0 -z-20 size-full rounded-none" />
                       <div aria-hidden className="df-scrim-low absolute inset-0 -z-10" />
-                      <button type="button" onClick={() => onOpenItem(m)} aria-label={`Open ${m.name}`} className="absolute inset-0 cursor-pointer" />
+                      <button type="button" onClick={() => onOpenItem(m)} aria-label={tr("Open {0}", m.name)} className="absolute inset-0 cursor-pointer" />
                       <div className="pointer-events-none grid gap-1 p-4">
                         <h3 className="line-clamp-2 text-lg leading-snug">{m.name}</h3>
                         <div className="flex items-center justify-between gap-2">
@@ -169,10 +172,10 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
             </section>
           )}
 
-          {visible.length === 0 && <p className="df-card py-12 text-center text-sm text-muted">Nothing matches. Try clearing a filter.</p>}
+          {visible.length === 0 && <p className="df-card py-12 text-center text-sm text-muted">{tr("Nothing matches. Try clearing a filter.")}</p>}
           {sections.filter((s) => s.items.length > 0).map((s) => (
             <section key={s.title} aria-label={s.title}>
-              <SectionTitle title={s.title} eyebrow={`${s.items.length} ${s.items.length === 1 ? "dish" : "dishes"}`} />
+              <SectionTitle title={s.title} eyebrow={tr(s.items.length === 1 ? "{0} dish" : "{0} dishes", s.items.length)} />
               <ul className={cx("grid gap-3 md:gap-4", compact ? "md:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-3")}>
                 {s.items.map((m) => <li key={m.id} className="grid"><DishCard item={m} compact={compact} onOpen={() => onOpenItem(m)} onAdd={onAdd} /></li>)}
               </ul>
@@ -180,16 +183,16 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
           ))}
         </main>
 
-        <aside className="sticky top-24 hidden lg:block" aria-label="Table basket">
+        <aside className="sticky top-24 hidden lg:block" aria-label={tr("Table basket")}>
           <div className="df-card flex max-h-[calc(100dvh-7rem)] flex-col gap-4 p-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg">{cart.shared ? "Table basket" : "Your basket"}</h2>
-              {cart.count > 0 && <Badge tone="primary">{cart.count} {cart.count === 1 ? "item" : "items"}</Badge>}
+              <h2 className="text-lg">{cart.shared ? tr("Table basket") : tr("Your basket")}</h2>
+              {cart.count > 0 && <Badge tone="primary">{cart.count} {cart.count === 1 ? tr("item") : tr("items")}</Badge>}
             </div>
             {cart.lines.length === 0 ? (
               <div className="grid justify-items-center gap-3 py-4 text-center">
                 <Photo src={scene("feast")} className="h-32 w-full rounded-md" />
-                <p className="text-sm text-muted">Nothing here yet. Tap + on a dish to start your table’s order.</p>
+                <p className="text-sm text-muted">{tr("Nothing here yet. Tap + on a dish to start your table’s order.")}</p>
               </div>
             ) : (
               <>
@@ -209,10 +212,10 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
                   ))}
                 </ul>
                 <div className="shrink-0 rounded-md bg-low p-3"><BillRows totals={cart.totals} format={formatMoney} /></div>
-                <Button block size="lg" className="shrink-0" onClick={onCart}>Review and order<Icon name="chevron" size={18} /></Button>
+                <Button block size="lg" className="shrink-0" onClick={onCart}>{tr("Review and order")}<Icon name="chevron" size={18} /></Button>
               </>
             )}
-            {onTrack && <Button block variant="outline" onClick={onTrack}>Track your order</Button>}
+            {onTrack && <Button block variant="outline" onClick={onTrack}>{tr("Track your order")}</Button>}
           </div>
         </aside>
       </div>
@@ -223,8 +226,8 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
             className="df-bump mx-auto flex w-full max-w-xl cursor-pointer items-center gap-3 rounded-button bg-fg py-3 pl-3 pr-5 text-left text-bg shadow-pop">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-bg/15 font-mono">{cart.count > 0 ? cart.count : <Icon name="clock" />}</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{cart.count > 0 ? (cart.shared ? "View shared cart" : "View basket") : "Track your order"}</span>
-              <span className="block truncate text-xs opacity-75">{table}{cart.shared && cart.diners > 1 ? ` · ${cart.diners} diners` : ""}</span>
+              <span className="block text-sm font-semibold">{cart.count > 0 ? (cart.shared ? tr("View shared cart") : tr("View basket")) : tr("Track your order")}</span>
+              <span className="block truncate text-xs opacity-75">{table}{cart.shared && cart.diners > 1 ? tr(" · {0} diners", cart.diners) : ""}</span>
             </span>
             {cart.count > 0 && <span className="df-price text-base">{formatMoney(cart.subtotal)}</span>}
           </button>
@@ -258,7 +261,7 @@ function DishCard({ item, compact, onOpen, onAdd }: { item: MenuItem; compact: b
         <FoodVisual item={item} size="md" className={cx("absolute inset-0 size-full rounded-none", !item.available && "opacity-55 grayscale")} />
         <button type="button" onClick={onOpen} disabled={!item.available} aria-hidden tabIndex={-1} className="absolute inset-0 cursor-pointer disabled:cursor-default" />
         <span className="absolute bottom-2 right-2 rounded-full shadow-pop"><AddButton item={item} onAdd={onAdd} /></span>
-        <button type="button" aria-pressed={fav} aria-label={fav ? `Remove ${item.name} from favorites` : `Save ${item.name} to favorites`} onClick={() => toggleFavorite(item.id)}
+        <button type="button" aria-pressed={fav} aria-label={fav ? tr("Remove {0} from favorites", item.name) : tr("Save {0} to favorites", item.name)} onClick={() => toggleFavorite(item.id)}
           className={cx("absolute right-2 top-2 grid size-9 cursor-pointer place-items-center rounded-full bg-surface/90 shadow-card transition active:scale-90", fav ? "text-danger" : "text-muted")}>
           <Icon name="heart" size={17} fill={fav ? "currentColor" : "none"} />
         </button>
@@ -269,10 +272,10 @@ function DishCard({ item, compact, onOpen, onAdd }: { item: MenuItem; compact: b
         <p className="line-clamp-2 text-xs leading-relaxed text-muted">{item.description}</p>
         <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           <span className="df-price text-base text-primary">{formatMoney(item.price)}</span>
-          {!item.available && <Badge tone="danger">Sold out</Badge>}
-          {item.tags.includes("spicy") && <Badge tone="warning">Spicy</Badge>}
-          {item.tags.includes("vegetarian") && <Badge tone="success">Veg</Badge>}
-          {item.prepMinutes && <span className="font-mono text-[0.7rem] text-muted">{item.prepMinutes} min</span>}
+          {!item.available && <Badge tone="danger">{tr("Sold out")}</Badge>}
+          {item.tags.includes("spicy") && <Badge tone="warning">{tr("Spicy")}</Badge>}
+          {item.tags.includes("vegetarian") && <Badge tone="success">{tr("Veg")}</Badge>}
+          {item.prepMinutes && <span className="font-mono text-[0.7rem] text-muted">{item.prepMinutes}{" "}{tr("min")}</span>}
         </span>
       </button>
     </article>
@@ -281,7 +284,7 @@ function DishCard({ item, compact, onOpen, onAdd }: { item: MenuItem; compact: b
 
 function AddButton({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem) => void }) {
   return (
-    <button type="button" onClick={() => onAdd(item)} disabled={!item.available} aria-label={`Add ${item.name}`}
+    <button type="button" onClick={() => onAdd(item)} disabled={!item.available} aria-label={tr("Add {0}", item.name)}
       className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-primary-fg transition hover:scale-110 active:scale-90 disabled:pointer-events-none disabled:opacity-35">
       <Icon name="plus" size={18} />
     </button>
@@ -291,16 +294,16 @@ function AddButton({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem) => vo
 function ChefCard({ onAsk }: { onAsk: (text: string) => void }) {
   const [hidden, setHidden] = useState(false);
   const [draft, setDraft] = useState("");
-  if (hidden) return <Button variant="soft" className="justify-self-start" onClick={() => setHidden(false)}><Icon name="spark" size={16} />Ask Chef AI</Button>;
+  if (hidden) return <Button variant="soft" className="justify-self-start" onClick={() => setHidden(false)}><Icon name="spark" size={16} />{tr("Ask Chef AI")}</Button>;
   return (
-    <section className="df-tint-secondary rounded-lg border border-secondary/25 p-4" aria-label="Chef AI assistant">
+    <section className="df-tint-secondary rounded-lg border border-secondary/25 p-4" aria-label={tr("Chef AI assistant")}>
       <div className="flex items-center gap-3">
         <span aria-hidden className="grid size-10 place-items-center rounded-full bg-secondary text-secondary-fg"><Icon name="spark" size={18} /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base leading-tight">Chef AI assistant</h2>
-          <p className="text-xs text-muted">Demo helper · suggests from this menu</p>
+          <h2 className="text-base leading-tight">{tr("Chef AI assistant")}</h2>
+          <p className="text-xs text-muted">{tr("Demo helper · suggests from this menu")}</p>
         </div>
-        <Button size="sm" variant="ghost" onClick={() => setHidden(true)}>Hide</Button>
+        <Button size="sm" variant="ghost" onClick={() => setHidden(true)}>{tr("Hide")}</Button>
       </div>
       <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
         {quickStarts.slice(0, 4).map((q) => (
@@ -310,9 +313,9 @@ function ChefCard({ onAsk }: { onAsk: (text: string) => void }) {
         ))}
       </div>
       <form className="mt-3 flex gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); if (draft.trim()) { onAsk(draft.trim()); setDraft(""); } }}>
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Try “spicy under 500”" aria-label="Ask Chef AI"
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr("Try “spicy under 500”")} aria-label={tr("Ask Chef AI")}
           className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm placeholder:text-muted focus:border-primary" />
-        <Button type="submit" size="icon" aria-label="Send" className="size-11" disabled={!draft.trim()}><Icon name="send" size={18} /></Button>
+        <Button type="submit" size="icon" aria-label={tr("Send")} className="size-11" disabled={!draft.trim()}><Icon name="send" size={18} /></Button>
       </form>
     </section>
   );

@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { AssistantAction, AssistantBlock, AssistantQuickStart, AssistantReply, AssistantRespond } from "./assistantTypes";
 import { Badge } from "./Badge";
@@ -114,7 +115,7 @@ function Panel({ title, note, greeting, quickStarts, respond, placeholder, reque
     setDraft("");
     setTurns((t) => [...t, { id, ask: prompt, blocks: null }]);
     const [reply] = await Promise.all([
-      Promise.resolve().then(() => respond(prompt)).catch((): AssistantReply => ({ blocks: [{ type: "text", text: "Something went wrong. Please try again." }] })),
+      Promise.resolve().then(() => respond(prompt)).catch((): AssistantReply => ({ blocks: [{ type: "text", text: tr("Something went wrong. Please try again.") }] })),
       new Promise((r) => setTimeout(r, 500)),
     ]);
     setTurns((t) => t.map((x) => (x.id === id ? { ...x, blocks: reply.blocks, understood: reply.understood } : x)));
@@ -148,7 +149,7 @@ function Panel({ title, note, greeting, quickStarts, respond, placeholder, reque
           onKeyDown={(e) => { const d = arrow(e); if (d) { e.preventDefault(); setPos(clampPos({ x: pos.x + d.x, y: pos.y + d.y }, size)); } }}
           aria-label="Move assistant. Use arrow keys, hold Shift for bigger steps."
           className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-grab"><Icon name="grip" size={18} /></button>
-        <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={onClose} aria-label="Minimize assistant"
+        <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={onClose} aria-label={tr("Minimize assistant")}
           className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-pointer"><Icon name="close" size={16} /></button>
       </header>
 
@@ -156,7 +157,7 @@ function Panel({ title, note, greeting, quickStarts, respond, placeholder, reque
         {turns.length === 0 && (
           <div className="df-fade-in">
             <h3 className="text-2xl leading-tight">{greeting}</h3>
-            <p className="mt-1 text-sm text-muted">Pick a quick start or type your own request.</p>
+            <p className="mt-1 text-sm text-muted">{tr("Pick a quick start or type your own request.")}</p>
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               {quickStarts.map((q) => (
                 <button key={q.prompt} type="button" onClick={() => ask(q.prompt)}
@@ -174,13 +175,13 @@ function Panel({ title, note, greeting, quickStarts, respond, placeholder, reque
               <div className="justify-self-end max-w-[85%] rounded-lg rounded-br-sm bg-primary px-4 py-3 text-primary-fg shadow-[0_10px_22px_-12px_var(--df-primary)]">
                 <p className="text-sm">{t.ask}</p>
                 {!!t.understood?.length && (
-                  <p className="mt-2 flex flex-wrap gap-1.5" aria-label="Understood as">
+                  <p className="mt-2 flex flex-wrap gap-1.5" aria-label={tr("Understood as")}>
                     {t.understood.map((c) => <span key={c} className="rounded-full bg-black/20 px-2 py-0.5 text-xs">{c}</span>)}
                   </p>
                 )}
               </div>
               {t.blocks === null ? (
-                <p className="df-glass-inner flex w-fit gap-1.5 rounded-full px-4 py-3" aria-label="Thinking">
+                <p className="df-glass-inner flex w-fit gap-1.5 rounded-full px-4 py-3" aria-label={tr("Thinking")}>
                   {[0, 1, 2].map((i) => <span key={i} className="size-2 rounded-full bg-primary" style={{ animation: `df-dot 1s ${i * 0.15}s infinite` }} />)}
                 </p>
               ) : t.blocks.map((b, i) => <BlockView key={i} block={b} onAsk={ask} onAct={(a) => act(t.id, a)} />)}
@@ -191,7 +192,7 @@ function Panel({ title, note, greeting, quickStarts, respond, placeholder, reque
 
       <footer className="relative border-t border-[var(--df-glass-line)] p-3">
         {turns.length > 0 && (
-          <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" role="group" aria-label="Quick requests">
+          <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" role="group" aria-label={tr("Quick requests")}>
             {quickStarts.slice(0, 4).map((q) => (
               <button key={q.prompt} type="button" onClick={() => ask(q.prompt)}
                 className="df-glass-inner inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition hover:-translate-y-0.5 hover:text-primary cursor-pointer">
@@ -201,9 +202,9 @@ function Panel({ title, note, greeting, quickStarts, respond, placeholder, reque
           </div>
         )}
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(draft); }} className="flex items-center gap-2">
-          <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Ask the assistant" placeholder={placeholder}
+          <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={tr("Ask the assistant")} placeholder={placeholder}
             className="df-glass-inner h-11 min-w-0 flex-1 rounded-full px-4 text-sm placeholder:text-muted focus:border-primary" />
-          <Button type="submit" size="icon" aria-label="Send" disabled={!draft.trim() || busy}><Icon name="send" size={18} /></Button>
+          <Button type="submit" size="icon" aria-label={tr("Send")} disabled={!draft.trim() || busy}><Icon name="send" size={18} /></Button>
         </form>
       </footer>
     </section>

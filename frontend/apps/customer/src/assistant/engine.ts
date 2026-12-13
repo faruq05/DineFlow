@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import type { MenuItem } from "@dineflow/mocks";
 
 /**
@@ -121,7 +122,7 @@ export function respond(input: string, menu: MenuItem[]): { parsed: Parsed; bloc
     ] };
   }
   const blocks: Block[] = [{ kind: "items", title: wantsPicks && !hasCriteria ? "Popular right now" : `${pool.length} match${pool.length > 1 ? "es" : ""}`, itemIds: pool.slice(0, 5).map((i) => i.id) }];
-  if (soldOut.length) blocks.push({ kind: "text", text: `${soldOut.map((i) => i.name).join(", ")} is sold out today.` });
+  if (soldOut.length) blocks.push({ kind: "text", text: tr("{0} is sold out today.", soldOut.map((i) => i.name).join(", ")) });
   blocks.push({ kind: "text", text: "Prices are estimates. The restaurant confirms the final total." });
   return { parsed, blocks };
 }

@@ -1,11 +1,13 @@
+import { localeFor, setDefaultLang, tr } from "@dineflow/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { restaurant } from "@dineflow/mocks";
 import { defaultTheme, mergeTheme, useTheme, type ThemePatch } from "@dineflow/theme";
-import { Assistant, Button, Icon, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
+import { Assistant, Button, Icon, LangSwitch, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
 import { api, ApiError, session, toOrder, type ApiOrder, type ServiceRequest } from "./api";
 import { staffReply } from "./brain";
 import { Login } from "./Login";
+import { Platform } from "./pages/Platform";
 import { Kitchen, Pipeline } from "./pages/Board";
 import { Floor } from "./pages/Floor";
 import { MenuEditor } from "./pages/MenuEditor";
@@ -17,25 +19,26 @@ import { SettingsPage, type RestaurantSettings } from "./pages/Settings";
 import { TakeOrder } from "./pages/TakeOrder";
 
 type Role = "owner" | "waiter" | "kitchen";
+type Me = { name: string; role: Role | "platform_admin" };
 const ALL: Role[] = ["owner", "waiter", "kitchen"];
 const FLOOR: Role[] = ["owner", "waiter"];
 const OWNER: Role[] = ["owner"];
 
 type Group = "Service" | "Manage" | "Insights";
 const NAV: { to: string; label: string; short?: string; icon: IconName; roles: Role[]; group: Group }[] = [
-  { to: "/overview", label: "Overview", icon: "home", roles: FLOOR, group: "Service" },
-  { to: "/tables", label: "Table floor", short: "Tables", icon: "table", roles: FLOOR, group: "Service" },
-  { to: "/take-order", label: "Take order", icon: "plus", roles: FLOOR, group: "Service" },
-  { to: "/kitchen", label: "Kitchen display", short: "Kitchen", icon: "flame", roles: ALL, group: "Service" },
-  { to: "/orders", label: "Order tracking", short: "Orders", icon: "orders", roles: ALL, group: "Service" },
-  { to: "/bills", label: "Cashier", icon: "cash", roles: FLOOR, group: "Service" },
-  { to: "/cancellations", label: "Cancel and refund", icon: "undo", roles: FLOOR, group: "Manage" },
-  { to: "/menu", label: "Menu editor", short: "Menu", icon: "book", roles: ALL, group: "Manage" },
-  { to: "/qr", label: "QR management", icon: "qr", roles: OWNER, group: "Manage" },
-  { to: "/settings", label: "Settings", icon: "settings", roles: OWNER, group: "Manage" },
-  { to: "/report", label: "Daily report", icon: "chart", roles: OWNER, group: "Insights" },
-  { to: "/alerts", label: "Notifications", short: "Alerts", icon: "bell", roles: ALL, group: "Insights" },
-  { to: "/activity", label: "Activity log", icon: "log", roles: OWNER, group: "Insights" },
+  { to: "/overview", label: tr("Overview"), icon: "home", roles: FLOOR, group: "Service" },
+  { to: "/tables", label: tr("Table floor"), short: tr("Tables"), icon: "table", roles: FLOOR, group: "Service" },
+  { to: "/take-order", label: tr("Take order"), icon: "plus", roles: FLOOR, group: "Service" },
+  { to: "/kitchen", label: tr("Kitchen display"), short: tr("Kitchen"), icon: "flame", roles: ALL, group: "Service" },
+  { to: "/orders", label: tr("Order tracking"), short: tr("Orders"), icon: "orders", roles: ALL, group: "Service" },
+  { to: "/bills", label: tr("Cashier"), icon: "cash", roles: FLOOR, group: "Service" },
+  { to: "/cancellations", label: tr("Cancel and refund"), icon: "undo", roles: FLOOR, group: "Manage" },
+  { to: "/menu", label: tr("Menu editor"), short: tr("Menu"), icon: "book", roles: ALL, group: "Manage" },
+  { to: "/qr", label: tr("QR management"), icon: "qr", roles: OWNER, group: "Manage" },
+  { to: "/settings", label: tr("Settings"), icon: "settings", roles: OWNER, group: "Manage" },
+  { to: "/report", label: tr("Daily report"), icon: "chart", roles: OWNER, group: "Insights" },
+  { to: "/alerts", label: tr("Notifications"), short: tr("Alerts"), icon: "bell", roles: ALL, group: "Insights" },
+  { to: "/activity", label: tr("Activity log"), icon: "log", roles: OWNER, group: "Insights" },
 ];
 const HOME: Record<Role, string> = { owner: "/overview", waiter: "/overview", kitchen: "/kitchen" };
 /** The four destinations kept within thumb reach on phones. */
@@ -44,31 +47,55 @@ const DOCK: Record<Role, string[]> = { owner: ["/overview", "/tables", "/orders"
 export function App() {
   const [signedIn, setSignedIn] = useState(() => !!session.get());
   if (!signedIn) return <Login onDone={() => setSignedIn(true)} />;
+  return <Account onSignOut={() => { session.set(null); setSignedIn(false); }} />;
+}
+
+/** A platform admin has no restaurant, so they get their own page instead of the restaurant workspace. */
+function Account({ onSignOut }: { onSignOut: () => void }) {
+  const [me, setMe] = useState<Me | null>(null);
+  const [failed, setFailed] = useState(false);
+  const signOut = useRef(onSignOut);
+  signOut.current = onSignOut;
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const load = () => api<{ user: Me }>("/me").then((r) => setMe(r.user), (e: Error) => {
+      if (e instanceof ApiError && e.status === 401) return signOut.current();
+      setFailed(true);
+      timer = setTimeout(load, POLL_MS);
+    });
+    void load();
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!me) return <StateScreen busy icon="table" title={tr("Opening your workspace")}>{failed ? tr("Can’t reach the server. Retrying…") : tr("One moment…")}</StateScreen>;
+  const leave = () => { void api("/auth/logout", { method: "POST" }).catch(() => {}); onSignOut(); };
+  if (me.role === "platform_admin") return <Platform name={me.name} onSignOut={leave} />;
   return (
     <BrowserRouter>
-      <Shell onSignOut={() => { session.set(null); setSignedIn(false); }} />
+      <Shell me={{ name: me.name, role: me.role }} onSignOut={onSignOut} />
     </BrowserRouter>
   );
 }
 
 const POLL_MS = 4000;
 
-function Shell({ onSignOut }: { onSignOut: () => void }) {
+function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut: () => void }) {
   const go = useNavigate();
   const { pathname } = useLocation();
   const { setTheme } = useTheme();
   const [orders, setOrders] = useState<ApiOrder[]>([]);
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [settings, setSettings] = useState<RestaurantSettings | null>(null);
-  const [me, setMe] = useState<{ name: string; role: Role } | null>(null);
   const [offline, setOffline] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const signOut = useRef(onSignOut);
   signOut.current = onSignOut;
 
   const applySettings = useCallback((s: RestaurantSettings) => {
+    setDefaultLang(s.locale);
     // Money formatting reads this object; fill it from the restaurant's own settings.
-    Object.assign(restaurant, { name: s.name, currency: s.currency, locale: s.locale === "bn" ? "bn-BD" : "en-BD", serviceChargeBps: s.service_charge_bps, taxBps: s.tax_bps, dutyBps: s.duty_bps });
+    Object.assign(restaurant, { name: s.name, currency: s.currency, locale: localeFor(), serviceChargeBps: s.service_charge_bps, taxBps: s.tax_bps, dutyBps: s.duty_bps });
     setSettings(s);
   }, []);
 
@@ -79,7 +106,6 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   ]), [fail]);
 
   useEffect(() => {
-    api<{ user: { name: string; role: Role } }>("/me").then((r) => setMe(r.user), fail);
     api<{ data: RestaurantSettings }>("/dashboard/settings").then((r) => {
       applySettings(r.data);
       setTheme(mergeTheme(defaultTheme, (r.data.theme ?? {}) as ThemePatch));
@@ -91,7 +117,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
   useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [pathname]);
 
-  if (!me || !settings) return <StateScreen busy icon="table" title="Opening your workspace">{offline ? "Can’t reach the server. Retrying…" : "One moment…"}</StateScreen>;
+  if (!settings) return <StateScreen busy icon="table" title={tr("Opening your workspace")}>{offline ? tr("Can’t reach the server. Retrying…") : tr("One moment…")}</StateScreen>;
 
   const role = me.role;
   const nav = NAV.filter((n) => n.roles.includes(role));
@@ -106,7 +132,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         const items = nav.filter((n) => n.group === group);
         return items.length === 0 ? null : (
           <div key={group}>
-            <p className={cx("df-eyebrow mb-1.5 px-3", dark ? "opacity-55" : "text-muted")}>{group}</p>
+            <p className={cx("df-eyebrow mb-1.5 px-3", dark ? "opacity-55" : "text-muted")}>{tr(group)}</p>
             <ul className="grid gap-0.5">
               {items.map((n) => (
                 <li key={n.to}>
@@ -126,14 +152,14 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const account = (dark: boolean) => (
     <div className={cx("flex items-center gap-3 border-t pt-3", dark ? "border-white/15" : "border-line")}>
       <span className={cx("grid size-10 shrink-0 place-items-center rounded-full font-display font-bold", dark ? "bg-white/15" : "bg-primary/12 text-primary")}>{me.name.charAt(0)}</span>
-      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{me.name}</span><span className={cx("block text-xs capitalize", dark ? "opacity-60" : "text-muted")}>{role}</span></span>
-      <button type="button" onClick={leave} aria-label="Sign out" className={cx("grid size-9 cursor-pointer place-items-center rounded-full", dark ? "hover:bg-white/10" : "text-muted hover:bg-fg/8 hover:text-fg")}><Icon name="logout" size={18} /></button>
+      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{me.name}</span><span className={cx("block text-xs capitalize", dark ? "opacity-60" : "text-muted")}>{tr(role)}</span></span>
+      <button type="button" onClick={leave} aria-label={tr("Sign out")} className={cx("grid size-9 cursor-pointer place-items-center rounded-full", dark ? "hover:bg-white/10" : "text-muted hover:bg-fg/8 hover:text-fg")}><Icon name="logout" size={18} /></button>
     </div>
   );
   const mark = <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary font-display text-lg font-bold text-primary-fg shadow-card">{settings.name.replace(/^The\s+/i, "").charAt(0)}</span>;
   const current = nav.find((n) => n.to === pathname);
   const bell = (
-    <NavLink to="/alerts" aria-label={`Notifications${alerts ? `, ${alerts} open` : ""}`} className="relative grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface hover:border-primary">
+    <NavLink to="/alerts" aria-label={tr("Notifications{0}", alerts ? tr(", {0} open", alerts) : "")} className="relative grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface hover:border-primary">
       <Icon name="bell" size={18} />
       {alerts > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 font-mono text-[0.65rem] text-primary-fg">{alerts}</span>}
     </NavLink>
@@ -141,12 +167,12 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <nav aria-label="Main" className="df-ink hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5 print:hidden">
+      <nav aria-label={tr("Main")} className="df-ink hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5 print:hidden">
         <div className="flex items-center gap-3">
           {mark}
           <div className="min-w-0">
             <p className="truncate font-display text-base font-bold">{settings.name}</p>
-            <p className="truncate text-xs opacity-60">{settings.branch ?? "DineFlow"}</p>
+            <p className="truncate text-xs opacity-60">{settings.branch ?? tr("DineFlow")}</p>
           </div>
         </div>
         <div className="no-scrollbar -mx-1 flex-1 overflow-y-auto px-1">{links(true)}</div>
@@ -155,18 +181,19 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
       <div className="min-w-0">
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line/70 bg-bg/92 px-4 py-2.5 backdrop-blur lg:px-8 print:hidden">
-          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open menu" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface lg:hidden"><Icon name="menu" /></button>
+          <button type="button" onClick={() => setMenuOpen(true)} aria-label={tr("Open menu")} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface lg:hidden"><Icon name="menu" /></button>
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-base font-bold lg:hidden">{settings.name}</p>
-            <p className="hidden text-sm font-semibold lg:block">{current?.label ?? "DineFlow"}</p>
+            <p className="hidden text-sm font-semibold lg:block">{current?.label ?? tr("DineFlow")}</p>
             <p className={cx("truncate text-xs", offline ? "font-semibold text-danger" : "text-muted")} role={offline ? "alert" : undefined}>
-              {offline ? "Connection lost. Retrying…" : <><span className="mr-1.5 inline-block size-1.5 rounded-full bg-success align-middle" />Live · {settings.branch ?? "updates by itself"}</>}
+              {offline ? tr("Connection lost. Retrying…") : <><span className="mr-1.5 inline-block size-1.5 rounded-full bg-success align-middle" />{tr("Live ·")}{" "}{settings.branch ?? tr("updates by itself")}</>}
             </p>
           </div>
-          {role !== "kitchen" && <div className="hidden sm:block"><Button onClick={() => go("/take-order")}><Icon name="plus" size={16} />New order</Button></div>}
+          {role !== "kitchen" && <div className="hidden sm:block"><Button onClick={() => go("/take-order")}><Icon name="plus" size={16} />{tr("New order")}</Button></div>}
+          <LangSwitch />
           {bell}
         </header>
-        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" side="right">
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={tr("Menu")} side="right">
           <div className="grid gap-4">{links(false)}{account(false)}</div>
         </Sheet>
 
@@ -190,7 +217,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         </main>
       </div>
 
-      <nav aria-label="Shortcuts" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line/70 bg-surface/95 shadow-pop pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden">
+      <nav aria-label={tr("Shortcuts")} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line/70 bg-surface/95 shadow-pop pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden">
         {DOCK[role].map((to) => nav.find((n) => n.to === to)!).map((n) => (
           <NavLink key={n.to} to={n.to} className={({ isActive }) => cx("relative flex flex-col items-center gap-1 py-2.5 text-[0.7rem]", isActive ? "font-semibold text-primary" : "text-muted")}>
             <Icon name={n.icon} />{n.short ?? n.label}
@@ -201,13 +228,13 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
       {/* Kept off the till, order and form screens so it never covers their buttons. */}
       {["/overview", "/tables", "/orders", "/alerts"].includes(pathname) && (
-        <Assistant title="Service assistant" note="Demo assistant · reads the live orders, changes nothing" storageKey="dineflow.dashboard.assistant"
-          greeting={<>Ask about <span className="text-primary">orders or a table.</span></>} placeholder="Try “Table 4”"
+        <Assistant title={tr("Service assistant")} note={tr("Demo assistant · reads the live orders, changes nothing")} storageKey="dineflow.dashboard.assistant"
+          greeting={<>{tr("Ask about")}{" "}<span className="text-primary">{tr("orders or a table.")}</span></>} placeholder={tr("Try “Table 4”")}
           quickStarts={[
-            { icon: "clock", label: "Who is waiting longest?", prompt: "Who is waiting longest?" },
-            { icon: "bill", label: "Unpaid bills", prompt: "Summary of unpaid bills" },
-            { icon: "table", label: "Table 4", prompt: "Table 4" },
-            { icon: "orders", label: "Open orders", prompt: "What orders are open?" },
+            { icon: "clock", label: tr("Who is waiting longest?"), prompt: "Who is waiting longest?" },
+            { icon: "bill", label: tr("Unpaid bills"), prompt: "Summary of unpaid bills" },
+            { icon: "table", label: tr("Table 4"), prompt: "Table 4" },
+            { icon: "orders", label: tr("Open orders"), prompt: "What orders are open?" },
           ]}
           respond={(p) => staffReply(p, orders.map(toOrder), go)} />
       )}

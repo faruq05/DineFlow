@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { useState } from "react";
 import { Badge, Button, Chip, Icon, Quantity, useToast, type IconName } from "@dineflow/ui";
 import { estimateTotals, formatMoney, type MenuItem } from "@dineflow/mocks";
@@ -27,14 +28,14 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
               <p className="mt-2 line-clamp-1 text-sm font-medium">{it.name}</p>
               <p className="text-xs text-muted tabular-nums">{formatMoney(it.price)}</p>
               <div className="mt-2 flex gap-1.5">
-                <Button size="sm" className="flex-1 px-2" variant={added.has(it.id) ? "soft" : "primary"} aria-label={needsChoice ? `Choose options for ${it.name}` : `Add ${it.name} to cart`}
+                <Button size="sm" className="flex-1 px-2" variant={added.has(it.id) ? "soft" : "primary"} aria-label={needsChoice ? tr("Choose options for {0}", it.name) : tr("Add {0} to cart", it.name)}
                   onClick={() => {
                     if (needsChoice) return onOpenItem(it);
                     add({ item: it, qty: 1, choices: {}, note: "" });
                     setAdded((s) => new Set(s).add(it.id));
-                    toast(`${it.name} added`);
-                  }}>{added.has(it.id) ? <>Added <Icon name="check" size={14} /></> : needsChoice ? "Options" : "Add"}</Button>
-                <Button size="sm" variant="ghost" className="px-2" onClick={() => onOpenItem(it)} aria-label={`Details for ${it.name}`}>Info</Button>
+                    toast(tr("{0} added", it.name));
+                  }}>{added.has(it.id) ? <>{tr("Added")}{" "}<Icon name="check" size={14} /></> : needsChoice ? tr("Options") : tr("Add")}</Button>
+                <Button size="sm" variant="ghost" className="px-2" onClick={() => onOpenItem(it)} aria-label={tr("Details for {0}", it.name)}>{tr("Info")}</Button>
               </div>
             </li>
           );
@@ -49,22 +50,22 @@ export function FiltersCard({ tags, onApply }: { tags: Tag[]; onApply: (t: Tag[]
   const toast = useToast();
   return (
     <div className="df-glass-inner grid gap-3 rounded-lg p-3">
-      <h3 className="text-sm">Dietary filters</h3>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Dietary filters">
-        {tags.map((t) => <Chip key={t} pressed={sel.includes(t)} onClick={() => setSel((s) => (s.includes(t) ? s.filter((x) => x !== t) : [...s, t]))}>{t}</Chip>)}
+      <h3 className="text-sm">{tr("Dietary filters")}</h3>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Dietary filters")}>
+        {tags.map((t) => <Chip key={t} pressed={sel.includes(t)} onClick={() => setSel((s) => (s.includes(t) ? s.filter((x) => x !== t) : [...s, t]))}>{tr(t)}</Chip>)}
       </div>
-      <Button size="sm" variant="soft" onClick={() => { onApply(sel); toast(sel.length ? "Menu filtered" : "Filters cleared"); }}>Apply to menu</Button>
+      <Button size="sm" variant="soft" onClick={() => { onApply(sel); toast(sel.length ? tr("Menu filtered") : tr("Filters cleared")); }}>{tr("Apply to menu")}</Button>
     </div>
   );
 }
 
 export function CartCard({ onOpenCart }: { onOpenCart: () => void }) {
   const { lines, setQty, subtotal } = useCart();
-  if (lines.length === 0) return <p className="df-glass-inner rounded-lg px-4 py-3 text-sm">Your cart is empty. Ask me for ideas!</p>;
+  if (lines.length === 0) return <p className="df-glass-inner rounded-lg px-4 py-3 text-sm">{tr("Your cart is empty. Ask me for ideas!")}</p>;
   const t = estimateTotals(subtotal);
   return (
     <div className="df-glass-inner grid gap-3 rounded-lg p-3">
-      <h3 className="text-sm">Your cart</h3>
+      <h3 className="text-sm">{tr("Your cart")}</h3>
       <ul className="grid gap-2">
         {lines.map((l) => (
           <li key={l.key} className="flex items-center justify-between gap-2">
@@ -74,9 +75,9 @@ export function CartCard({ onOpenCart }: { onOpenCart: () => void }) {
         ))}
       </ul>
       <div className="flex items-center justify-between border-t border-[var(--df-glass-line)] pt-2 text-sm">
-        <span className="text-muted">Estimated total</span><Badge tone="primary" className="text-sm tabular-nums">{formatMoney(t.total)}</Badge>
+        <span className="text-muted">{tr("Estimated total")}</span><Badge tone="primary" className="text-sm tabular-nums">{formatMoney(t.total)}</Badge>
       </div>
-      <Button size="sm" onClick={onOpenCart}>Review and order</Button>
+      <Button size="sm" onClick={onOpenCart}>{tr("Review and order")}</Button>
     </div>
   );
 }
@@ -85,14 +86,14 @@ export function ActionsCard({ actions }: { actions: { id: "call-waiter" | "reque
   const toast = useToast();
   const { token } = useMenu();
   const send = (id: "call-waiter" | "request-bill") => {
-    if (!token) return toast("Scan a table QR to reach the staff");
+    if (!token) return toast(tr("Scan a table QR to reach the staff"));
     api(`/t/${token}/requests`, { method: "POST", body: { type: id === "call-waiter" ? "call_server" : "bill" } })
-      .then(() => toast(id === "call-waiter" ? "A server is coming over" : "The bill is on its way"), (e: Error) => toast(e.message));
+      .then(() => toast(id === "call-waiter" ? tr("A server is coming over") : tr("The bill is on its way")), (e: Error) => toast(e.message));
   };
   return (
     <div className="df-glass-inner grid gap-2 rounded-lg p-3">
       {actions.map((a) => (
-        <Button key={a.id} variant="soft" block onClick={() => send(a.id)}><Icon name={a.icon} size={18} />{a.label}</Button>
+        <Button key={a.id} variant="soft" block onClick={() => send(a.id)}><Icon name={a.icon} size={18} />{tr(a.label)}</Button>
       ))}
     </div>
   );

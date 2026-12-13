@@ -1,3 +1,4 @@
+import { localeFor, tr } from "@dineflow/i18n";
 /** Small building blocks and hooks shared by the staff screens. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { formatMoney } from "@dineflow/mocks";
@@ -8,8 +9,8 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl sm:text-[1.75rem]">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
+        <h1 className="text-2xl sm:text-[1.75rem]">{tr(title)}</h1>
+        {subtitle && <p className="mt-0.5 text-sm text-muted">{tr(subtitle)}</p>}
       </div>
       {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
     </header>
@@ -30,9 +31,9 @@ export function Stat({ label, value, hint, icon, tone = "primary" }: { label: st
   return (
     <Card className="flex items-start justify-between gap-3 p-4">
       <div className="min-w-0">
-        <p className="truncate text-xs font-medium text-muted">{label}</p>
+        <p className="truncate text-xs font-medium text-muted">{tr(label)}</p>
         <p className="df-price mt-1 truncate text-xl leading-tight xl:text-2xl">{value}</p>
-        {hint && <p className="mt-1 truncate text-xs text-muted">{hint}</p>}
+        {hint && <p className="mt-1 truncate text-xs text-muted">{tr(hint)}</p>}
       </div>
       {icon && <span className={cx("hidden size-10 shrink-0 place-items-center rounded-md sm:grid", TONES[tone])}><Icon name={icon} size={19} /></span>}
     </Card>
@@ -46,7 +47,7 @@ export function Panel({ title, action, children, className, flush }: { title: st
   return (
     <Card className={cx("flex min-w-0 flex-col overflow-hidden", className)}>
       <div className="flex min-h-13 items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-        <h2 className="text-base">{title}</h2>
+        <h2 className="text-base">{tr(title)}</h2>
         {action}
       </div>
       <div className={cx("min-w-0 flex-1", !flush && "p-4")}>{children}</div>
@@ -62,7 +63,7 @@ export function DayBars({ days, selected, className, allLabels }: {
 }) {
   const peak = Math.max(1, ...days.map((d) => d.sales));
   return (
-    <ol className={cx("flex h-56 items-stretch gap-2 sm:gap-3", className)} aria-label="Sales by day">
+    <ol className={cx("flex h-56 items-stretch gap-2 sm:gap-3", className)} aria-label={tr("Sales by day")}>
       {days.map((d) => (
         <li key={d.date} className="group flex min-w-0 flex-1 flex-col items-center gap-2" title={`${d.date}: ${formatMoney(d.sales)}`}>
           <div className="flex w-full flex-1 flex-col items-center justify-end gap-1 border-b border-line">
@@ -72,7 +73,7 @@ export function DayBars({ days, selected, className, allLabels }: {
             <span className={cx("w-full max-w-12 rounded-t-[4px] transition-colors", d.date === selected ? "bg-primary" : "bg-primary/30 group-hover:bg-primary/55")}
               style={{ height: `${Math.max(1, (d.sales / peak) * 82)}%` }} />
           </div>
-          <span className={cx("text-xs", d.date === selected ? "font-semibold" : "text-muted")}>{new Date(`${d.date}T12:00:00`).toLocaleDateString([], { weekday: "short" })}</span>
+          <span className={cx("text-xs", d.date === selected ? "font-semibold" : "text-muted")}>{new Date(`${d.date}T12:00:00`).toLocaleDateString(localeFor(), { weekday: "short" })}</span>
           <span className="sr-only">{formatMoney(d.sales)}</span>
         </li>
       ))}
@@ -86,7 +87,7 @@ export function ShareBars({ rows }: { rows: { label: string; value: number; show
   return (
     <ul className="grid gap-3">
       {rows.map((r) => (
-        <li key={r.label} className="grid gap-1.5">
+        <li key={tr(r.label)} className="grid gap-1.5">
           <div className="flex items-baseline justify-between gap-2 text-sm">
             <span className="capitalize">{r.label}<span className="ml-2 text-xs text-muted">{total ? Math.round((r.value / total) * 100) : 0}%</span></span>
             <span className="df-price">{r.shown}</span>
@@ -165,7 +166,7 @@ export function useAction() {
     setBusy(true);
     try {
       await work();
-      if (done) toast(done);
+      if (done) toast(tr(done));
       return true;
     } catch (e) {
       toast((e as Error).message);
@@ -180,7 +181,7 @@ export function useAction() {
 
 export const today = () => new Date().toLocaleDateString("en-CA");
 export const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+export const clock = (iso: string) => new Date(iso).toLocaleTimeString(localeFor(), { hour: "numeric", minute: "2-digit" });
 export const tableNo = (name: string) => name.replace(/^T(?=\d)/, "");
 
 export interface Daily {

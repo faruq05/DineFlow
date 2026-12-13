@@ -1,3 +1,4 @@
+import { tr } from "@dineflow/i18n";
 import { useState } from "react";
 import { formatMoney, type MenuItem } from "@dineflow/mocks";
 import { Badge, Button, Icon, Quantity, cx } from "@dineflow/ui";
@@ -34,8 +35,8 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
           <div className="relative h-72 sm:h-96 lg:h-[28rem]">
             <FoodVisual item={item} size="lg" className="size-full rounded-none lg:rounded-lg lg:shadow-pop" />
             <div className="absolute inset-x-3 top-3 flex justify-between">
-              <button type="button" aria-label="Back" onClick={onBack} className="grid size-11 cursor-pointer place-items-center rounded-full bg-surface/95 shadow-pop"><Icon name="back" /></button>
-              <button type="button" aria-pressed={fav} aria-label="Favorite" onClick={() => toggleFavorite(item.id)}
+              <button type="button" aria-label={tr("Back")} onClick={onBack} className="grid size-11 cursor-pointer place-items-center rounded-full bg-surface/95 shadow-pop"><Icon name="back" /></button>
+              <button type="button" aria-pressed={fav} aria-label={tr("Favorite")} onClick={() => toggleFavorite(item.id)}
                 className={cx("grid size-11 cursor-pointer place-items-center rounded-full bg-surface/95 shadow-pop", fav ? "text-danger" : "text-muted")}>
                 <Icon name="heart" fill={fav ? "currentColor" : "none"} />
               </button>
@@ -49,9 +50,9 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
             </div>
             <p className="text-base text-muted">{item.description}</p>
             <div className="flex flex-wrap gap-2">
-              {item.prepMinutes && <Badge tone="neutral">{item.prepMinutes} mins</Badge>}
-              {item.calories && <Badge tone="neutral">{item.calories} kcal</Badge>}
-              {item.tags.map((t) => <Badge key={t} tone="secondary" className="capitalize">{t}</Badge>)}
+              {item.prepMinutes && <Badge tone="neutral">{item.prepMinutes}{" "}{tr("mins")}</Badge>}
+              {item.calories && <Badge tone="neutral">{item.calories}{" "}{tr("kcal")}</Badge>}
+              {item.tags.map((t) => <Badge key={t} tone="secondary" className="capitalize">{tr(t)}</Badge>)}
             </div>
           </div>
         </div>
@@ -60,7 +61,7 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
           {(item.options ?? []).map((o) => (
             <fieldset key={o.id} className="df-card p-4">
               <legend className="float-left mb-3 flex w-full items-center justify-between gap-2 font-display text-lg font-bold">
-                {o.label}{o.required ? <Badge tone="primary">Required</Badge> : <span className="font-sans text-xs font-normal text-muted">Optional</span>}
+                {o.label}{o.required ? <Badge tone="primary">{tr("Required")}</Badge> : <span className="font-sans text-xs font-normal text-muted">{tr("Optional")}</span>}
               </legend>
               <div className={cx("clear-both grid gap-2", o.required && o.choices.length <= 3 && "grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]")}>
                 {o.choices.map((c) => {
@@ -73,22 +74,22 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
                       <input type={o.required ? "radio" : "checkbox"} name={o.id} checked={on} onChange={() => toggle(o.id, c.id, o.required)}
                         className={tile ? "sr-only" : "size-4 accent-[var(--df-primary)]"} />
                       <span className={cx("text-sm font-medium", !tile && "flex-1")}>{c.label}</span>
-                      <span className="df-price text-xs text-muted">{c.price ? `+${formatMoney(c.price)}` : "Included"}</span>
+                      <span className="df-price text-xs text-muted">{c.price ? `+${formatMoney(c.price)}` : tr("Included")}</span>
                     </label>
                   );
                 })}
               </div>
-              {showErr && missing.some((m) => m.id === o.id) && <p role="alert" className="mt-2 text-xs text-danger">Please choose one: {o.label}</p>}
+              {showErr && missing.some((m) => m.id === o.id) && <p role="alert" className="mt-2 text-xs text-danger">{tr("Please choose one:")}{" "}{o.label}</p>}
             </fieldset>
           ))}
           <label className="df-card grid gap-2 p-4">
-            <span className="font-display text-lg font-bold">Special instructions</span>
-            <textarea rows={3} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Allergies, less spice, no onions…"
+            <span className="font-display text-lg font-bold">{tr("Special instructions")}</span>
+            <textarea rows={3} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("Allergies, less spice, no onions…")}
               className="resize-none rounded-md border border-line bg-bg p-3 text-sm placeholder:text-muted focus:border-primary" />
           </label>
           {pairings.length > 0 && (
-            <section aria-label="Goes well with">
-              <h2 className="mb-2 text-lg">Goes well with</h2>
+            <section aria-label={tr("Goes well with")}>
+              <h2 className="mb-2 text-lg">{tr("Goes well with")}</h2>
               <ul className="grid grid-cols-3 gap-3">
                 {pairings.map((m) => (
                   <li key={m.id}>
@@ -109,7 +110,7 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
       <BottomBar>
         <Quantity label={item.name} value={qty} min={1} onChange={setQty} />
         <Button size="lg" className="flex-1" disabled={!item.available} onClick={() => (missing.length ? setShowErr(true) : onAdd({ item, qty, choices, note: note.trim() }))}>
-          {item.available ? `Add to basket · ${formatMoney(unit * qty)}` : "Sold out"}
+          {item.available ? tr("Add to basket · {0}", formatMoney(unit * qty)) : tr("Sold out")}
         </Button>
       </BottomBar>
     </div>

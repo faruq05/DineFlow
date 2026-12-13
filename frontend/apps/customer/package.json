@@ -10,6 +10,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@dineflow/api-client": "workspace:*",
+    "@dineflow/i18n": "workspace:*",
     "@dineflow/mocks": "workspace:*",
     "@dineflow/theme": "workspace:*",
     "@dineflow/ui": "workspace:*",
