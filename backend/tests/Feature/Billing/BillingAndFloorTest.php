@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Tenancy\Models\Tenant;
+
 // Reuses dinerSetup / verifyPhone / orderBody from OrderingTest.
 
 function placeOrder(array $s, string $key): array
@@ -12,8 +15,8 @@ function placeOrder(array $s, string $key): array
 
 function staffHeaders(string $role, string $slug = 'urban-plate'): array
 {
-    $user = \App\Models\User::factory()->make();
-    $user->tenant_id = \App\Modules\Tenancy\Models\Tenant::where('slug', $slug)->value('id');
+    $user = User::factory()->make();
+    $user->tenant_id = Tenant::where('slug', $slug)->value('id');
     $user->role = $role;
     $user->save();
 
@@ -22,14 +25,18 @@ function staffHeaders(string $role, string $slug = 'urban-plate'): array
 
 it('adds supplementary duty on the food subtotal and taxes it', function () {
     $s = dinerSetup();
-    $this->patchJson('/api/v1/dashboard/settings', ['duty_bps' => 1000], $s['h'])->assertOk()->assertJsonPath('data.duty_bps', 1000);
+    $this->patchJson('/api/v1/dashboard/settings', ['charges' => [
+        ['name' => 'Service charge', 'rate_bps' => 500, 'on' => 'food'],
+        ['name' => 'Supplementary duty', 'rate_bps' => 1000, 'on' => 'food'],
+        ['name' => 'VAT', 'rate_bps' => 500, 'on' => 'running'],
+    ]], $s['h'])->assertOk()->assertJsonPath('data.charges.1.rate_bps', 1000);
 
     $this->postJson("/api/v1/t/{$s['token']}/quote", ['lines' => [['item_id' => $s['burger'], 'qty' => 1, 'choices' => ['patty' => ['single']]]]])
         ->assertOk()
         ->assertJsonPath('totals.subtotal', 45000)
-        ->assertJsonPath('totals.service_charge', 2250)
-        ->assertJsonPath('totals.duty', 4500)
-        ->assertJsonPath('totals.tax', 2588)   // 5% of 51750
+        ->assertJsonPath('totals.charges.0.amount', 2250)
+        ->assertJsonPath('totals.charges.1.amount', 4500)
+        ->assertJsonPath('totals.charges.2.amount', 2588)   // 5% of 51750
         ->assertJsonPath('totals.total', 54338);
 });
 

@@ -10,6 +10,7 @@ use App\Modules\Ordering\Models\OrderStatusLog;
 use App\Modules\Ordering\Models\TableSession;
 use App\Modules\Ordering\OrderStatus;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Idempotency\Idempotency;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -30,9 +31,7 @@ class BillingService
     {
         return $this->locked(function () use ($sessionId, $method, $key, $userId) {
             $session = TableSession::query()->where('public_id', $sessionId)->firstOrFail();
-            if ($existing = Payment::query()->where('idempotency_key', $key)->first()) {
-                abort_if($existing->table_session_id !== $session->id, 409, 'This key was already used.');
-
+            if ($existing = Idempotency::replay(Payment::query(), $key, fn (Payment $p) => $p->table_session_id === $session->id)) {
                 return $existing;
             }
             abort_unless($session->status === 'open', 409, 'This table is already closed.');
@@ -79,9 +78,8 @@ class BillingService
     {
         return $this->locked(function () use ($order, $key) {
             $order->refresh();
-            if ($existing = Payment::query()->where('idempotency_key', $key)->first()) {
-                abort_if($existing->table_session_id !== $order->table_session_id || $existing->amount_minor !== (int) $order->total_minor, 409, 'This key was already used.');
-
+            $same = fn (Payment $p) => $p->table_session_id === $order->table_session_id && $p->amount_minor === (int) $order->total_minor;
+            if ($existing = Idempotency::replay(Payment::query(), $key, $same)) {
                 return $existing;
             }
             abort_if($order->status === OrderStatus::Cancelled, 409, 'This order was cancelled.');

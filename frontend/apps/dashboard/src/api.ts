@@ -11,7 +11,8 @@ export const session = {
 export { ApiError, newKey } from "@dineflow/api-client";
 export const api = createApi(session.get);
 
-export interface Totals { subtotal: number; service_charge: number; duty: number; tax: number; total: number }
+export type { Totals } from "@dineflow/mocks";
+import type { Totals } from "@dineflow/mocks";
 
 export interface ApiOrder {
   id: string; number: string; table: string; status: OrderStatus; payment_status: PaymentStatus; placed_at: string;

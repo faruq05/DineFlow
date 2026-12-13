@@ -13,6 +13,7 @@ use App\Modules\Ordering\CartPricer;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\OrderPayload;
 use App\Modules\Ordering\OrderPlacer;
+use App\Support\Idempotency\Idempotency;
 use App\Support\Storage\FileStorageProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -36,12 +37,11 @@ class DinerController extends Controller
                 'name' => $restaurant->name,
                 'currency' => $restaurant->currency,
                 'locale' => $restaurant->locale,
-                'service_charge_bps' => $restaurant->serviceChargeBps(),
-                'duty_bps' => $restaurant->dutyBps(),
-                'tax_bps' => $restaurant->taxBps(),
+                'charges' => $restaurant->charges(),
                 'theme' => $restaurant->theme(),
                 ...$restaurant->profile(),
             ],
+            'online_payments' => config('dineflow.drivers.payment') !== 'none',
             'test_payments' => $gateway->isTest(),
         ]);
     }
@@ -82,7 +82,7 @@ class DinerController extends Controller
         return response()->json([
             'currency' => $tenant->currency,
             'lines' => array_map(fn ($l) => ['item_id' => $l['item']->public_id, 'qty' => $l['qty'], 'unit_price' => $l['unit']], $lines),
-            'totals' => BillCalculator::totals($subtotal, $tenant->currency, $tenant->serviceChargeBps(), $tenant->taxBps(), $tenant->dutyBps()),
+            'totals' => BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges()),
         ]);
     }
 
@@ -109,7 +109,7 @@ class DinerController extends Controller
     public function placeOrder(Request $request, OtpService $otp, OrderPlacer $placer): JsonResponse
     {
         $this->normalisePhone($request);
-        $key = $this->idempotencyKey($request);
+        $key = Idempotency::key($request);
         $data = $request->validate(CartPricer::rules() + [
             'name' => ['required', 'string', 'max:80'],
             'phone' => self::PHONE,
@@ -136,7 +136,7 @@ class DinerController extends Controller
     public function pay(Request $request, BillingService $billing, string $token, string $order): JsonResponse
     {
         $model = $this->tracked($request, $order);
-        $payment = $billing->startOnline($model, $this->idempotencyKey($request));
+        $payment = $billing->startOnline($model, Idempotency::key($request));
 
         return response()->json(['payment' => BillingService::payload($payment)], 201);
     }
@@ -173,14 +173,6 @@ class DinerController extends Controller
         abort_unless($model && hash_equals(OrderPlacer::trackToken($model), (string) $request->header('X-Track-Token')), 404);
 
         return $model;
-    }
-
-    private function idempotencyKey(Request $request): string
-    {
-        $key = (string) $request->header('Idempotency-Key');
-        abort_unless(preg_match('/^[A-Za-z0-9_-]{8,100}$/', $key) === 1, 422, 'Idempotency-Key header is required.');
-
-        return $key;
     }
 
     private function normalisePhone(Request $request): void

@@ -1,0 +1,83 @@
+# Production stack. See docs/DEPLOY.md.
+#   docker compose -f docker/prod/compose.yml --env-file docker/prod/.env up -d --build
+name: dineflow-prod
+
+x-app: &app
+  build: { context: ../.., dockerfile: docker/prod/Dockerfile, target: app }
+  image: dineflow-app:prod
+  env_file: [ .env ]
+  environment:
+    APP_DEBUG: "false"
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: ${DB_DATABASE:-dineflow}
+    DB_USERNAME: ${DB_USERNAME:-dineflow}
+    REDIS_HOST: redis
+    REDIS_CLIENT: predis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: database
+    FILESYSTEM_DISK: public
+    APP_URL: https://${ORDER_DOMAIN:?set ORDER_DOMAIN}
+    CUSTOMER_APP_URL: https://${ORDER_DOMAIN}
+    FRONTEND_URLS: https://${ORDER_DOMAIN},https://${STAFF_DOMAIN:?set STAFF_DOMAIN}
+  volumes:
+    - uploads:/var/www/backend/storage/app/public
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  app:
+    <<: *app
+
+  queue:
+    <<: *app
+    command: sh -c "php artisan package:discover && exec php artisan queue:work --tries=3 --sleep=1"
+
+  web:
+    build: { context: ../.., dockerfile: docker/prod/Dockerfile, target: web }
+    image: dineflow-web:prod
+    environment:
+      ORDER_DOMAIN: ${ORDER_DOMAIN}
+      STAFF_DOMAIN: ${STAFF_DOMAIN}
+    ports: [ "${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443" ]
+    volumes:
+      - uploads:/srv/uploads:ro
+      - caddy_data:/data
+    restart: unless-stopped
+    depends_on: [ app ]
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-dineflow}
+      POSTGRES_USER: ${DB_USERNAME:-dineflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  caddy_data:

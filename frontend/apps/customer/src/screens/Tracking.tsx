@@ -29,7 +29,7 @@ const time = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString(localeFor
 
 /** Screen 6: live order tracking. Dine-in only. */
 export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: () => void; onMore: () => void }) {
-  const { token, testPayments, menu } = useMenu();
+  const { token, testPayments, onlinePayments, menu } = useMenu();
   const table = useTableLabel();
   const toast = useToast();
   const [pick, setPick] = useState<string | null>(null);
@@ -58,7 +58,6 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
   const [headline, detail] = HEADLINE[order.status].map((s) => tr(s)) as [string, string];
   const paid = order.payment_status === "Paid";
   const cancelled = order.status === "Cancelled";
-  const totals = { ...order.totals, service: order.totals.service_charge };
 
   return (
     <div className="pb-28">
@@ -132,8 +131,8 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
                 </li>
               ))}
             </ul>
-            <BillRows totals={totals} format={formatMoney} />
-            {!paid && !cancelled && order.payment_status !== "Refunded" && (
+            <BillRows totals={order.totals} format={formatMoney} />
+            {onlinePayments && !paid && !cancelled && order.payment_status !== "Refunded" && (
               <Button className="print:hidden" onClick={() => void orders.startPayment(current).then(setPaying, (e: Error) => toast(e.message))}>
                 <Icon name="card" size={18} />{tr("Pay")}{" "}{formatMoney(order.totals.total)}{" "}{tr("online")}{testPayments && tr(" (test)")}
               </Button>

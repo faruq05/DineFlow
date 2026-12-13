@@ -128,7 +128,7 @@ class TableCartController extends Controller
         return response()->json([
             'lines' => $out->values(),
             'diners' => $lines->pluck('diner_key')->push($diner)->unique()->count(),
-            'totals' => BillCalculator::totals($subtotal, $tenant->currency, $tenant->serviceChargeBps(), $tenant->taxBps(), $tenant->dutyBps()),
+            'totals' => BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges()),
         ], $status);
     }
 }

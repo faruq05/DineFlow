@@ -1,0 +1,13 @@
+# Static analysis: docker compose -f docker/compose.yml exec app php vendor/bin/phpstan analyse
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+    # Errors that existed when analysis was added. New code must be clean; shrink this over time.
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - database
+        - routes

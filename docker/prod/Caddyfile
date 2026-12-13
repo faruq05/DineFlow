@@ -1,0 +1,42 @@
+# Two hosts, one API. Caddy gets the certificates by itself for real domain names.
+(dineflow) {
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy {args[0]}
+		-Server
+	}
+	# Uploaded photos.
+	handle_path /storage/* {
+		root * /srv/uploads
+		file_server
+	}
+	@api path /api/* /up
+	handle @api {
+		request_body {
+			max_size 10MB
+		}
+		root * /var/www/backend/public
+		php_fastcgi app:9000
+	}
+}
+
+{$ORDER_DOMAIN} {
+	# The table's secret is in the address: never send it on to other sites.
+	import dineflow no-referrer
+	handle {
+		root * /srv/customer
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$STAFF_DOMAIN} {
+	import dineflow strict-origin-when-cross-origin
+	handle {
+		root * /srv/dashboard
+		try_files {path} /index.html
+		file_server
+	}
+}

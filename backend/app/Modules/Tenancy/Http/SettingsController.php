@@ -25,9 +25,10 @@ class SettingsController extends Controller
             'currency' => ['sometimes', 'string', 'regex:/^[A-Z]{3}$/'],
             'locale' => ['sometimes', 'in:en,bn'],
             'timezone' => ['sometimes', 'timezone'],
-            'service_charge_bps' => ['sometimes', 'integer', 'min:0', 'max:5000'],
-            'tax_bps' => ['sometimes', 'integer', 'min:0', 'max:5000'],
-            'duty_bps' => ['sometimes', 'integer', 'min:0', 'max:5000'],
+            'charges' => ['sometimes', 'array', 'list', 'max:6'],
+            'charges.*.name' => ['required', 'string', 'max:40', 'distinct:ignore_case'],
+            'charges.*.rate_bps' => ['required', 'integer', 'min:0', 'max:5000'],
+            'charges.*.on' => ['required', 'in:food,running'],
             'branch' => ['sometimes', 'nullable', 'string', 'max:80'],
             'address' => ['sometimes', 'nullable', 'string', 'max:160'],
             'hours' => ['sometimes', 'nullable', 'string', 'max:80'],
@@ -37,10 +38,14 @@ class SettingsController extends Controller
 
         $tenant = $this->context->get();
         $settings = $tenant->settings ?? [];
-        foreach (['service_charge_bps', 'tax_bps', 'duty_bps', 'theme', ...Tenant::PROFILE] as $key) {
+        foreach (['theme', ...Tenant::PROFILE] as $key) {
             if (array_key_exists($key, $data)) {
                 $settings[$key] = $data[$key];
             }
+        }
+        if (array_key_exists('charges', $data)) {
+            $settings['charges'] = array_map(fn (array $c) => ['name' => trim($c['name']), 'rate_bps' => (int) $c['rate_bps'], 'on' => $c['on']], $data['charges']);
+            unset($settings['service_charge_bps'], $settings['tax_bps'], $settings['duty_bps']);
         }
         $tenant->fill(array_intersect_key($data, array_flip(['name', 'currency', 'locale', 'timezone'])));
         $tenant->settings = $settings;
@@ -57,9 +62,7 @@ class SettingsController extends Controller
             'currency' => $t->currency,
             'locale' => $t->locale,
             'timezone' => $t->timezone,
-            'service_charge_bps' => $t->serviceChargeBps(),
-            'tax_bps' => $t->taxBps(),
-            'duty_bps' => $t->dutyBps(),
+            'charges' => $t->charges(),
             'theme' => $t->theme(),
             ...$t->profile(),
         ];

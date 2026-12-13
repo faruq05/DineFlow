@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\User;
 use App\Modules\QRManagement\Models\DiningTable;
 use App\Modules\QRManagement\QrTokenService;
+use App\Modules\Tenancy\Models\Tenant;
 
 function tableAuth(string $restaurant, string $role = 'owner'): array
 {
@@ -89,8 +91,8 @@ it('waiters cannot create tables or issue QR codes', function () {
     ])->json(); // unrelated account, just to ensure a second login works
     expect($res['token'])->toBeString();
 
-    $waiter = \App\Models\User::factory()->make();
-    $waiter->tenant_id = \App\Modules\Tenancy\Models\Tenant::where('slug', 'urban-plate')->value('id');
+    $waiter = User::factory()->make();
+    $waiter->tenant_id = Tenant::where('slug', 'urban-plate')->value('id');
     $waiter->role = 'waiter';
     $waiter->save();
     $wh = ['Authorization' => 'Bearer '.$waiter->createToken('w')->plainTextToken];

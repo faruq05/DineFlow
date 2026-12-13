@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Tenancy\Models\Tenant;
+
 /** Signs up a restaurant with 5% service charge and 5% tax, one table with a QR and two dishes. */
 function dinerSetup(string $restaurant = 'Urban Plate'): array
 {
@@ -11,7 +14,7 @@ function dinerSetup(string $restaurant = 'Urban Plate'): array
     ])->assertCreated();
     $h = ['Authorization' => 'Bearer '.$res->json('token')];
 
-    test()->patchJson('/api/v1/dashboard/settings', ['service_charge_bps' => 500, 'tax_bps' => 500], $h)->assertOk();
+    test()->patchJson('/api/v1/dashboard/settings', ['charges' => [['name' => 'Service charge', 'rate_bps' => 500, 'on' => 'food'], ['name' => 'VAT', 'rate_bps' => 500, 'on' => 'running']]], $h)->assertOk();
 
     $table = test()->postJson('/api/v1/dashboard/tables', ['name' => 'T1'], $h)->json('data.id');
     $token = test()->postJson("/api/v1/dashboard/tables/$table/qr", [], $h)->json('qr_token');
@@ -68,8 +71,8 @@ it('prices an order on the server, snapshots it and ignores client prices', func
         ->assertJsonPath('order.table', 'T1')
         ->assertJsonPath('order.number', '#1001')
         ->assertJsonPath('order.totals.subtotal', 129333)   // 2 x 63000 + 3333
-        ->assertJsonPath('order.totals.service_charge', 6467)
-        ->assertJsonPath('order.totals.tax', 6790)          // 5% of 135800
+        ->assertJsonPath('order.totals.charges.0.amount', 6467)
+        ->assertJsonPath('order.totals.charges.1.amount', 6790)          // 5% of 135800
         ->assertJsonPath('order.totals.total', 142590)
         ->assertJsonPath('order.items.0.unit_price', 63000)
         ->assertJsonMissingPath('order.customer');
@@ -171,15 +174,15 @@ it('cross-tenant: another restaurant cannot see, move, track or order these thin
 
 it('lets only the owner change settings', function () {
     $s = dinerSetup();
-    $this->getJson('/api/v1/dashboard/settings', $s['h'])->assertOk()->assertJsonPath('data.tax_bps', 500);
+    $this->getJson('/api/v1/dashboard/settings', $s['h'])->assertOk()->assertJsonPath('data.charges.1.rate_bps', 500);
 
-    $waiter = \App\Models\User::factory()->make();
-    $waiter->tenant_id = \App\Modules\Tenancy\Models\Tenant::where('slug', 'urban-plate')->value('id');
+    $waiter = User::factory()->make();
+    $waiter->tenant_id = Tenant::where('slug', 'urban-plate')->value('id');
     $waiter->role = 'waiter';
     $waiter->save();
     $wh = ['Authorization' => 'Bearer '.$waiter->createToken('w')->plainTextToken];
 
     $this->getJson('/api/v1/dashboard/orders', $wh)->assertOk();
-    $this->patchJson('/api/v1/dashboard/settings', ['tax_bps' => 0], $wh)->assertForbidden();
-    $this->getJson("/api/v1/t/{$s['token']}")->assertOk()->assertJsonPath('restaurant.tax_bps', 500);
+    $this->patchJson('/api/v1/dashboard/settings', ['charges' => []], $wh)->assertForbidden();
+    $this->getJson("/api/v1/t/{$s['token']}")->assertOk()->assertJsonPath('restaurant.charges.1.rate_bps', 500);
 });

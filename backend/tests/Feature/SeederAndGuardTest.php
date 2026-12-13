@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Modules\Menu\Models\MenuCategory;
 use App\Modules\Menu\Models\MenuItem;
 use App\Modules\Ordering\Models\Order;
@@ -19,7 +20,7 @@ it('seeds The Urban Plate idempotently with a full menu, tables, staff and demo 
     $tenant = Tenant::where('slug', 'the-urban-plate')->firstOrFail();
     expect($tenant->currency)->toBe('BDT')->and($tenant->timezone)->toBe('Asia/Dhaka');
     expect(Tenant::count())->toBe(1);
-    expect(\App\Models\User::where('tenant_id', $tenant->id)->count())->toBe(6);
+    expect(User::where('tenant_id', $tenant->id)->count())->toBe(6);
     expect(MenuCategory::withoutGlobalScopes()->count())->toBe(6);
     expect(MenuItem::withoutGlobalScopes()->count())->toBe(31);
     expect(MenuItem::withoutGlobalScopes()->whereNull('image_path')->count())->toBe(0);

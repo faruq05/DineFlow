@@ -1,7 +1,7 @@
 # DineFlow — Development Plan & Feature Checklist
 
 Single tracker for the build. Source of the phase plan: `docs/DEVELOPMENT_PLAN.md` and `docs/ROADMAP.md` (project library).
-Updated 2026-12-13 · working branch **`dev`** · `main` only gets stable milestones.
+Updated 2026-12-13 (after the CI fixes and the GitGuardian false-positive review) · working branch **`dev`** · `main` only gets stable milestones.
 
 The **main frontend design** is the one on PR #8 (decided by Omor). Every new screen must match it until Omor changes it.
 
@@ -15,7 +15,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ to do · 🧑 needs you (credentials
 | S1 (wk 1–2) | Scaffold, Docker, auth, menu + images, tables + QR, seed | ✅ done |
 | S2 (wk 3–4) | Public menu via QR, cart, order, mock OTP, live kitchen | ✅ done |
 | S3 (wk 5–6) | Running bill, cash, close table, receipt, EN/BN, tax settings | ✅ built · ⬜ end-to-end (M1) test |
-| S4 (wk 7–8) | Pilot 3 restaurants, real SMS, backups, VPS | ⬜ 🧑 |
+| S4 (wk 7–8) | Pilot 3 restaurants, real SMS, backups, VPS | 🟨 🧑 |
 | After | SSLCommerz → subscriptions → AI | ⬜ deferred |
 
 Tests: 45 backend tests passing on PostgreSQL · frontend 33 tests passing · both builds pass.
@@ -33,14 +33,14 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ✅ **Seeder: The Urban Plate** — BDT, Asia/Dhaka, 31 dishes with photos, 12 tables, 6 staff, demo orders outside production. Idempotent.
 - ✅ **Production mock guard** — `ProviderGuard` refuses `mock` SMS/payment drivers when `APP_ENV=production`.
 - ✅ **FileStorageProvider** — interface plus local adapter (S3 later).
-- ⬜ **`.env` validation at boot** — check required keys beyond the mock guard.
-- ⬜ **CI pipeline** — lint, types and tests must pass before merge.
-- ⬜ **Pint / Larastan; ESLint strict** — static analysis for backend and frontend.
-- ⬜ **Pest architecture tests** — tenant trait present, no vendor SDK outside adapters, no `env()` outside config.
-- 🔄 **Idempotency** — order submit honours `Idempotency-Key`; no shared support class yet.
+- ✅ **Production settings check at boot** — refuses debug mode, a missing key or database password, and a non-https QR address.
+- ✅ **CI pipeline** — `.github/workflows/ci.yml`: style, analysis, tests and builds. Making it required before merge is a GitHub setting. 🧑
+- ✅ **Pint, Larastan (level 5), ESLint strict** — 30 older Larastan findings are baselined in `backend/phpstan-baseline.neon`.
+- ✅ **Architecture tests** — tenant trait on tenant models, no `env()` outside config, no HTTP calls in modules.
+- ✅ **Idempotency** — `App\Support\Idempotency` reads `Idempotency-Key` and replays or refuses; used by order submit and payments. Webhooks will use it when a real gateway is added.
 - ✅ **Activity log** — orders, payments, refunds and cancellations with who did them.
-- ⬜ **ARCHITECTURE / DATABASE / API docs** and OpenAPI spec.
-- ⬜ **Playwright E2E setup** — needed for the M1 gate.
+- ✅ **ARCHITECTURE, DATABASE, API docs** and `docs/openapi.json` (endpoints and roles; no response schemas yet).
+- ✅ **Playwright E2E setup** — `frontend/e2e`, with its own database (`api-e2e` in compose); runs in CI.
 
 ## 1. Frontend (Omor's work, PR #2 and PR #4)
 - ✅ **pnpm workspace** — `apps/customer`, `apps/dashboard`, `packages/{theme,ui,mocks,api-client,i18n}`.
@@ -94,14 +94,14 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ✅ **Cash payment** — payment state kept separate from order state.
 - ✅ **Close table** — ends the session.
 - ✅ **Receipt and kitchen ticket**.
-- ✅ **Tax and service-charge settings** — `BillCalculator`, set per restaurant on the Branding page.
+- ✅ **Taxes and charges** — each restaurant adds its own lines (name, rate, on the food price or on food plus the lines above), up to 6, in Settings.
 - ✅ **EN/BN translations** — in both apps.
-- ⬜ **M1 gate** — Playwright E2E: scan → order → kitchen → bill → close. Also: confirm the VAT base with your accountant. 🧑
+- ✅ **M1 gate** — Playwright test passes: scan → order → kitchen → cash → table closed.
 
 ## 6. Pilot & production (Phase 10 / S4)
 - ⬜ **Real SMS provider** — 🧑 NEEDS CREDENTIALS.
-- ⬜ **Backups and restore drill**.
-- ⬜ **VPS, HTTPS, DNS, production config** — 🧑 hosting choice.
+- ✅ **Backups and restore drill** — `docker/backup.sh`, `docker/restore-drill.sh`; nightly schedule and off-server copy to set up on the server.
+- 🟨 **VPS, HTTPS, DNS, production config** — images and HTTPS config in `docker/prod/`, rehearsed locally (`docs/DEPLOY.md`). 🧑 server and domains.
 - ⬜ **Rate limits and audit-log review**.
 - ⬜ **Load and security tests**.
 - ⬜ **Legal docs, data export and deletion**.

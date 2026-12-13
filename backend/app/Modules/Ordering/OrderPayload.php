@@ -23,9 +23,7 @@ final class OrderPayload
             'timeline' => $o->statusLogs->map(fn ($l) => ['status' => $l->to_status, 'at' => $l->created_at->toIso8601String()])->values(),
             'totals' => [
                 'subtotal' => (int) $o->subtotal_minor,
-                'service_charge' => (int) $o->service_charge_minor,
-                'duty' => (int) $o->duty_minor,
-                'tax' => (int) $o->tax_minor,
+                'charges' => $o->charges ?? [],
                 'total' => (int) $o->total_minor,
             ],
             'items' => $o->items->map(fn ($i) => [

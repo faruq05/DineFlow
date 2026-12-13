@@ -9,6 +9,7 @@ use App\Modules\Ordering\Models\OrderStatusLog;
 use App\Modules\Ordering\Models\TableSession;
 use App\Modules\QRManagement\Models\DiningTable;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Idempotency\Idempotency;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,9 +33,8 @@ class OrderPlacer
         return DB::transaction(function () use ($tenant, $table, $key, $data, $hash, $staffId) {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->first();
 
-            if ($existing = Order::query()->where('idempotency_key', $key)->first()) {
-                abort_if($existing->request_hash !== $hash, 409, 'This order key was already used for a different order.');
-
+            $existing = Idempotency::replay(Order::query(), $key, fn (Order $o) => $o->request_hash === $hash, 'This order key was already used for a different order.');
+            if ($existing) {
                 return ['order' => $existing, 'replayed' => true];
             }
 
@@ -45,7 +45,7 @@ class OrderPlacer
 
             $lines = $this->pricer->price($data['lines']);
             $subtotal = array_sum(array_map(fn ($l) => $l['unit'] * $l['qty'], $lines));
-            $totals = BillCalculator::totals($subtotal, $tenant->currency, $tenant->serviceChargeBps(), $tenant->taxBps(), $tenant->dutyBps());
+            $totals = BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges());
             $prep = max(array_map(fn ($l) => (int) $l['item']->prep_minutes, $lines));
 
             $session = TableSession::query()->where('dining_table_id', $table->id)->where('status', 'open')->first()
@@ -62,13 +62,8 @@ class OrderPlacer
                 'payment_status' => 'Unpaid',
                 'currency' => $tenant->currency,
                 'subtotal_minor' => $totals['subtotal'],
-                'service_charge_minor' => $totals['service_charge'],
-                'duty_minor' => $totals['duty'],
-                'tax_minor' => $totals['tax'],
+                'charges' => $totals['charges'],
                 'total_minor' => $totals['total'],
-                'service_charge_bps' => $tenant->serviceChargeBps(),
-                'duty_bps' => $tenant->dutyBps(),
-                'tax_bps' => $tenant->taxBps(),
                 'eta_minutes' => $prep ?: null,
                 'placed_by_user_id' => $staffId,
                 'idempotency_key' => $key,

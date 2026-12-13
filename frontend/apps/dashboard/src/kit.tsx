@@ -185,7 +185,7 @@ export const clock = (iso: string) => new Date(iso).toLocaleTimeString(localeFor
 export const tableNo = (name: string) => name.replace(/^T(?=\d)/, "");
 
 export interface Daily {
-  date: string; sales: number; orders: number; average: number; cancelled: number; service_charge: number; duty: number; tax: number; refunded: number;
+  date: string; sales: number; orders: number; average: number; cancelled: number; charges: { name: string; rate_bps: number; amount: number }[]; refunded: number;
   paid: { cash: number; card: number; online: number };
   top: { name: string; qty: number; revenue: number }[];
   week: { date: string; sales: number }[];

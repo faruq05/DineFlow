@@ -14,7 +14,7 @@ class Order extends Model
 
     protected $guarded = ['id', 'tenant_id'];
 
-    protected $casts = ['status' => OrderStatus::class];
+    protected $casts = ['status' => OrderStatus::class, 'charges' => 'array'];
 
     protected static function booted(): void
     {

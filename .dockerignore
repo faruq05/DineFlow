@@ -1,0 +1,18 @@
+# Used by docker/prod/Dockerfile. Secrets and local builds must never reach an image.
+.git
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/dist
+backend/vendor
+backend/bootstrap/cache/*.php
+backend/public/storage
+backend/public/hot
+backend/storage/app/*
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+frontend/e2e-results
+backups

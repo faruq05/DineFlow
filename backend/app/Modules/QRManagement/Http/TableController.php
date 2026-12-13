@@ -5,7 +5,6 @@ namespace App\Modules\QRManagement\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\QRManagement\Models\DiningTable;
 use App\Modules\QRManagement\QrTokenService;
-use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
