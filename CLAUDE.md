@@ -21,7 +21,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - Menu: categories + items CRUD, price in minor units (`price_minor`), image upload (jpg/png/webp ≤2MB) via `FileStorageProvider` → `LocalFileStorage` (`public` disk, `storage:link` done).
 - Tables + QR: `dining_tables`; `QrTokenService` issues 32-byte token (64 hex), stores SHA-256 only, rotate = old dies, revoke. Public `GET /api/v1/t/{token}` → table + restaurant name only (404 if unknown/revoked/inactive).
 - `ProviderGuard`: mock drivers refused when `APP_ENV=production` (boot check).
-- Seeder `UrbanPlateSeeder` (idempotent): tenant BDT/Asia/Dhaka, 8 items, 6 tables T1–T6, 3 staff (owner/waiter/kitchen @urbanplate.test). Passwords written to `C:\Users\User\urbanplate-seed-output.txt` (local only, not in repo).
+- Seeder `UrbanPlateSeeder` (idempotent): tenant BDT/Asia/Dhaka, 31 items with photos, 12 tables, 6 staff (@urbanplate.test). Passwords written to `C:\Users\User\urbanplate-seed-output.txt` (local only, not in repo).
 - Tests: **27 passing on PostgreSQL** (`dineflow_test`): money, tenant isolation, auth (incl. cross-tenant dashboard), menu (incl. cross-tenant + waiter 403 + image), QR (token storage, rotate/revoke, cross-tenant), seeder + mock guard.
 
 - **S2:** diner API `/api/v1/t/{token}/{menu,quote,otp,otp/verify,orders}` (tracking needs `X-Track-Token`); staff `dashboard/{orders,orders/{id}/status,settings}`. `OrderPlacer` locks the tenant row (numbers from #1001, idempotent). Money rules in `BillCalculator` (tax on subtotal + service charge). Dishes have `public_id`, `emoji`, `tags`, `options`.
@@ -29,6 +29,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - Tests: **34 backend** (PostgreSQL), **30 frontend**.
 - **Stitch design (2026-12-13, branch `claude/project-thread-o2i5cg`):** all diner and staff screens built from the owner's 24-screen export. New: shared table cart, service requests (call server / bill), counter settle + refunds, **test** online payment (`PaymentGateway`), staff orders, daily report, activity log, staff accounts, supplementary duty. Stock and expenses have API and tables but no screen (not in the feature list). Routes in `backend/routes/api.php`.
 - Tests now: **42 backend**, **28 frontend**.
+- **Visual upgrade (2026-12-13, same branch):** photo-led guest app with real phone/tablet/desktop layouts; staff dashboard with sidebar, `/overview` page and data panels (shared pieces in `apps/dashboard/src/kit.tsx`). Photos in `frontend/public/photos` and `backend/database/seeders/photos` (`CREDITS.md`). Seeder now loads 31 dishes, 12 tables, 6 staff and (outside production) 2 weeks of demo orders (`DemoActivitySeeder`). Vite proxies `/api` and `/storage`. Photo overlays: `df-scrim`, `df-scrim-low` (short cards), `df-scrim-side`.
 
 ## 3. Left
 - [ ] Platform admin and password reset (server work needed)

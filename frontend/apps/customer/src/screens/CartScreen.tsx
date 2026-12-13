@@ -60,10 +60,8 @@ export function CartScreen({ onBack, onCheckout, onAdd }: { onBack: () => void; 
                   {l.labels.length > 0 && <p className="text-xs text-muted">{l.labels.join(", ")}</p>}
                   {l.note && <p className="text-xs text-muted">“{l.note}”</p>}
                   {!l.available && <p role="alert" className="text-xs font-medium text-danger">No longer available. Please remove it.</p>}
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    {cart.shared
-                      ? <Badge tone={l.mine ? "primary" : "neutral"}>Added by {l.mine ? "you" : l.by || "a tablemate"}</Badge>
-                      : <span />}
+                  {cart.shared && <div className="mt-1"><Badge tone={l.mine ? "primary" : "neutral"}>Added by {l.mine ? "you" : l.by || "a tablemate"}</Badge></div>}
+                  <div className="mt-2 flex items-center justify-end gap-2">
                     <div className="flex items-center gap-2">
                       <button type="button" aria-label={`Remove ${l.item.name}`} onClick={() => cart.setQty(l.key, 0)} className="grid size-8 cursor-pointer place-items-center rounded-full text-muted hover:text-danger"><Icon name="trash" size={16} /></button>
                       <Quantity label={l.item.name} value={l.qty} onChange={(n) => cart.setQty(l.key, n)} />
