@@ -127,6 +127,10 @@
 @utility df-scrim {
   background-image: linear-gradient(to top, rgb(20 8 4 / .84), rgb(20 8 4 / .42) 48%, rgb(20 8 4 / .08));
 }
+/* For short photo cards: shade only under the caption so the food stays bright. */
+@utility df-scrim-low {
+  background-image: linear-gradient(to top, rgb(20 8 4 / .88), rgb(20 8 4 / .48) 40%, rgb(20 8 4 / 0) 68%);
+}
 @utility df-scrim-side {
   background-image: linear-gradient(to right, rgb(20 8 4 / .86), rgb(20 8 4 / .55) 55%, rgb(20 8 4 / .15));
 }

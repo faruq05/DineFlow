@@ -153,7 +153,7 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
                   <li key={m.id} className="w-60 shrink-0 snap-start sm:w-auto">
                     <article className="df-lift relative isolate flex h-60 flex-col justify-end overflow-hidden rounded-lg bg-fg text-white shadow-card xl:h-64">
                       <FoodVisual item={m} size="lg" className="absolute inset-0 -z-20 size-full rounded-none" />
-                      <div aria-hidden className="df-scrim absolute inset-0 -z-10" />
+                      <div aria-hidden className="df-scrim-low absolute inset-0 -z-10" />
                       <button type="button" onClick={() => onOpenItem(m)} aria-label={`Open ${m.name}`} className="absolute inset-0 cursor-pointer" />
                       <div className="pointer-events-none grid gap-1 p-4">
                         <h3 className="line-clamp-2 text-lg leading-snug">{m.name}</h3>

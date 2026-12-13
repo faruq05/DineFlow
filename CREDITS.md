@@ -13,7 +13,7 @@ Dish photos live in `backend/database/seeders/photos` (the demo seeder uploads t
 | `beef-samosa.webp` | Alexandra Tran | https://unsplash.com/photos/brown-bread-on-white-ceramic-plate-UkudQyyeovs |
 | `corn-soup.webp` | Zayed Ahmed Zadu | https://unsplash.com/photos/a-bowl-of-creamy-yellow-corn-soup-and-fresh-vegetables-Fzh1okskWTQ |
 | `chicken-biryani.webp` | Mario Raj | https://unsplash.com/photos/a-white-bowl-filled-with-rice-and-meat-ysmeQt1dzcw |
-| `kacchi-biryani.webp` | Super deluxe kitchen | https://unsplash.com/photos/hands-serving-chicken-biryani-with-lemon-and-sauce-on-table-zVT0sPIo58g |
+| `kacchi-biryani.webp` | Shreyak Singh | https://unsplash.com/photos/cooked-food-on-white-ceramic-plate-0j4bisyPo3M |
 | `vegetable-pulao.webp` | Rashpal Singh | https://unsplash.com/photos/a-pan-filled-with-rice-and-broccoli-on-top-of-a-stove-3tpobXvtAEw |
 | `egg-fried-rice.webp` | Christopher Alvarenga | https://unsplash.com/photos/fried-rice-with-peas-and-carrots-rQX9eVpSFz8 |
 | `prawn-fried-rice.webp` | Annie Spratt | https://unsplash.com/photos/bowl-of-fried-rice-oT7_v-I0hHg |
