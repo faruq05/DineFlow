@@ -111,7 +111,13 @@ class DinerController extends Controller
         return response()->json(['order' => OrderPayload::of($this->tracked($request, $order))]);
     }
 
-    /** Starts a phone payment for one order. It is not paid until confirmed server-side. */
+    /** The whole table's bill for the sitting this order belongs to. Also the order history and receipt. */
+    public function bill(Request $request, BillingService $billing, string $token, string $order): JsonResponse
+    {
+        return response()->json(['bill' => $billing->bill($this->tracked($request, $order)->table_session_id)]);
+    }
+
+    /** Starts a phone payment for everything the table still owes. It is not paid until confirmed server-side. */
     public function pay(Request $request, BillingService $billing, string $token, string $order): JsonResponse
     {
         $model = $this->tracked($request, $order);

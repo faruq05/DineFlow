@@ -72,6 +72,38 @@ it('does not let the kitchen take money or a waiter see reports', function () {
     $this->postJson('/api/v1/dashboard/staff', ['name' => 'X', 'email' => 'x@example.test', 'password' => 'long-enough-1', 'role' => 'owner'], $s['h'])->assertStatus(422);
 });
 
+/** Walk an order through the kitchen to the table. */
+function serve(array $s, string $orderId): void
+{
+    foreach (['Accepted', 'Preparing', 'Ready', 'Served'] as $status) {
+        test()->patchJson("/api/v1/dashboard/orders/$orderId/status", ['status' => $status], $s['h'])->assertOk();
+    }
+}
+
+it('pays the whole table bill at once, including what was ordered later', function () {
+    $s = dinerSetup();
+    $first = placeOrder($s, 'key-whole-0001');
+    serve($s, $first['id']);
+    $this->travel(2)->minutes(); // one code a minute per phone
+    $second = placeOrder($s, 'key-whole-0002');
+    $base = "/api/v1/t/{$s['token']}/orders/{$first['id']}";
+    $track = ['X-Track-Token' => $first['track']];
+
+    $this->getJson("$base/bill")->assertNotFound(); // no track token
+    $bill = $this->getJson("$base/bill", $track)->assertOk()
+        ->assertJsonCount(2, 'bill.orders')->assertJsonPath('bill.can_pay', false)
+        ->assertJsonMissingPath('bill.orders.0.customer')->json('bill');
+    expect($bill['due'])->toBe($bill['totals']['total']);
+    $this->postJson("$base/payments", [], $track + ['Idempotency-Key' => 'pay-whole-0001'])->assertStatus(409);
+
+    serve($s, $second['id']);
+    $payment = $this->postJson("$base/payments", [], $track + ['Idempotency-Key' => 'pay-whole-0001'])->assertCreated()
+        ->assertJsonPath('payment.amount', $bill['due'])->json('payment.id');
+    $this->postJson("$base/payments/$payment/confirm", ['outcome' => 'success'], $track)->assertOk();
+    $this->getJson("$base/bill", $track)->assertJsonPath('bill.due', 0)->assertJsonPath('bill.can_pay', false)
+        ->assertJsonPath('bill.orders.0.payment_status', 'Paid')->assertJsonPath('bill.orders.1.payment_status', 'Paid');
+});
+
 it('marks an online payment paid only after server confirmation, then allows refund before cancel', function () {
     $s = dinerSetup();
     $order = placeOrder($s, 'key-bill-0002');
@@ -79,6 +111,9 @@ it('marks an online payment paid only after server confirmation, then allows ref
     $headers = ['X-Track-Token' => $order['track'], 'Idempotency-Key' => 'pay-000000001'];
 
     $this->postJson("$base/payments", [], ['Idempotency-Key' => 'pay-000000001'])->assertNotFound(); // no track token
+    // Payment opens once everything has been served.
+    $this->postJson("$base/payments", [], $headers)->assertStatus(409);
+    serve($s, $order['id']);
     $payment = $this->postJson("$base/payments", [], $headers)->assertCreated()
         ->assertJsonPath('payment.status', 'Pending')->json('payment.id');
     $this->getJson($base, $headers)->assertJsonPath('order.payment_status', 'Pending');
@@ -87,10 +122,20 @@ it('marks an online payment paid only after server confirmation, then allows ref
         ->assertJsonPath('order.payment_status', 'Paid');
     $this->postJson("$base/payments", [], ['X-Track-Token' => $order['track'], 'Idempotency-Key' => 'pay-000000002'])->assertStatus(409);
 
-    $status = "/api/v1/dashboard/orders/{$order['id']}/status";
-    $this->patchJson($status, ['status' => 'Cancelled'], $s['h'])->assertStatus(409);
     $this->postJson("/api/v1/dashboard/payments/$payment/refund", ['reason' => 'Out of fish'], $s['h'])->assertOk()
         ->assertJsonPath('payment.status', 'Refunded');
+});
+
+it('will not cancel an order paid at the counter until the money is refunded', function () {
+    $s = dinerSetup();
+    $order = placeOrder($s, 'key-bill-0009');
+    $session = $this->getJson('/api/v1/dashboard/bills', $s['h'])->json('data.0.id');
+    $payment = $this->postJson("/api/v1/dashboard/bills/$session/settle", ['method' => 'cash'], $s['h'] + ['Idempotency-Key' => 'settle-000009'])
+        ->assertOk()->json('payment.id');
+
+    $status = "/api/v1/dashboard/orders/{$order['id']}/status";
+    $this->patchJson($status, ['status' => 'Cancelled'], $s['h'])->assertStatus(409);
+    $this->postJson("/api/v1/dashboard/payments/$payment/refund", ['reason' => 'Out of fish'], $s['h'])->assertOk();
     $this->patchJson($status, ['status' => 'Cancelled', 'reason' => 'Out of fish'], $s['h'])->assertOk()
         ->assertJsonPath('data.payment_status', 'Refunded');
 });

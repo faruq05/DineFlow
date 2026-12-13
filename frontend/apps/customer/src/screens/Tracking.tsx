@@ -1,10 +1,10 @@
 import { localeFor, tr } from "@dineflow/i18n";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { formatMoney, restaurant, type OrderStatus } from "@dineflow/mocks";
 import { Badge, Button, Icon, Photo, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import { useMenu } from "../data";
-import type { Orders } from "../orders";
+import type { Orders, TableBill } from "../orders";
 import { BillRows, BottomBar, TopBar, useTableLabel } from "../parts";
 import { FoodVisual } from "../FoodVisual";
 import { PaymentDialog } from "../PaymentDialog";
@@ -38,6 +38,20 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
   const current = list.find((s) => s.id === pick) ?? list[list.length - 1];
   const order = current?.order;
 
+  // The bill covers the whole sitting of the newest order shown, tablemates' orders included.
+  const [bill, setBill] = useState<TableBill | null>(null);
+  const { loadBill } = orders;
+  const billId = current?.id;
+  const billTrack = current?.track;
+  const refreshBill = useCallback(() => {
+    if (billId && billTrack) void loadBill({ id: billId, track: billTrack }).then(setBill, () => {}); // retried on the next tick
+  }, [loadBill, billId, billTrack]);
+  useEffect(() => {
+    refreshBill();
+    const timer = setInterval(refreshBill, 5000);
+    return () => clearInterval(timer);
+  }, [refreshBill]);
+
   const call = (type: "call_server" | "bill") => api(`/t/${token}/requests`, { method: "POST", body: { type } })
     .then(() => toast(type === "bill" ? tr("The bill is on its way") : tr("A server is coming over")), (e: Error) => toast(e.message));
 
@@ -56,6 +70,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
 
   const step = STEP_OF[order.status];
   const [headline, detail] = HEADLINE[order.status].map((s) => tr(s)) as [string, string];
+  const settled = !!bill && bill.due === 0 && bill.totals.total > 0;
   const paid = order.payment_status === "Paid";
   const cancelled = order.status === "Cancelled";
 
@@ -113,11 +128,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
         </div>
 
         <div className="grid gap-4">
-          <section className="df-card grid gap-3 p-5 print:border-0 print:shadow-none">
-            <div className="hidden print:block">
-              <p className="text-xl font-bold">{restaurant.name}</p>
-              <p className="text-sm">{table} · {order.number} · {new Date(order.placed_at).toLocaleString(localeFor())}</p>
-            </div>
+          <section className="df-card grid gap-3 p-5 print:hidden">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg">{tr("Your dishes")}</h2>
               <Badge tone={paid ? "success" : order.payment_status === "Failed" ? "danger" : "warning"}>{tr(order.payment_status)}</Badge>
@@ -132,14 +143,46 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
               ))}
             </ul>
             <BillRows totals={order.totals} format={formatMoney} />
-            {onlinePayments && !paid && !cancelled && order.payment_status !== "Refunded" && (
-              <Button className="print:hidden" onClick={() => void orders.startPayment(current).then(setPaying, (e: Error) => toast(e.message))}>
-                <Icon name="card" size={18} />{tr("Pay")}{" "}{formatMoney(order.totals.total)}{" "}{tr("online")}{testPayments && tr(" (test)")}
-              </Button>
-            )}
-            {paid && <Button variant="outline" className="print:hidden" onClick={() => window.print()}><Icon name="printer" size={18} />{tr("Save or print receipt")}</Button>}
-            {!paid && !cancelled && <p className="text-xs text-muted print:hidden">{tr("Or pay with cash: tap “Ask for bill”.")}</p>}
           </section>
+
+          {bill && (
+            <section className="df-card grid gap-3 p-5 print:border-0 print:shadow-none">
+              <div className="hidden print:block">
+                <p className="text-xl font-bold">{restaurant.name}</p>
+                <p className="text-sm">{table} · {new Date(order.placed_at).toLocaleString(localeFor())}</p>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg">{tr("Order history and bill")}</h2>
+                {settled && <Badge tone="success">{tr("Paid")}</Badge>}
+              </div>
+              <ul className="grid gap-3 border-b border-line pb-3">
+                {bill.orders.map((o) => (
+                  <li key={o.id} className="text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-semibold">{o.number}</span>
+                      <span className="text-xs text-muted">{time(o.placed_at)} · {tr(HEADLINE[o.status][0])} · {tr(o.payment_status)}</span>
+                      <span className={cx("df-price", o.status === "Cancelled" && "line-through")}>{formatMoney(o.totals.total)}</span>
+                    </div>
+                    <p className="text-xs text-muted">{o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
+                  </li>
+                ))}
+              </ul>
+              <BillRows totals={bill.totals} format={formatMoney} />
+              {bill.due > 0 && bill.due !== bill.totals.total && <p className="flex justify-between text-sm font-semibold"><span>{tr("Still to pay")}</span><span className="df-price">{formatMoney(bill.due)}</span></p>}
+              {bill.can_pay && (
+                <div className="grid gap-2 print:hidden sm:grid-cols-2">
+                  <Button variant="outline" onClick={() => void call("bill")}><Icon name="cash" size={18} />{tr("Pay with cash")}</Button>
+                  {onlinePayments && (
+                    <Button onClick={() => void orders.startPayment(current).then(setPaying, (e: Error) => toast(e.message))}>
+                      <Icon name="card" size={18} />{tr("Pay {0} online", formatMoney(bill.due))}{testPayments && tr(" (test)")}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {!bill.can_pay && bill.due > 0 && <p className="text-xs text-muted print:hidden">{tr("You can pay once everything is served. Order more any time before that.")}</p>}
+              {(settled || paid) && <Button variant="outline" className="print:hidden" onClick={() => window.print()}><Icon name="printer" size={18} />{tr("Save or print receipt")}</Button>}
+            </section>
+          )}
         </div>
       </main>
       <BottomBar className="print:hidden">
@@ -152,6 +195,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
           if (!paying) return;
           try {
             await orders.confirmPayment(current, paying.id, outcome);
+            refreshBill();
             toast(outcome === "success" ? tr("Payment received") : tr("Payment declined. You can try again."));
           } catch (x) {
             toast((x as Error).message);

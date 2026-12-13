@@ -40,12 +40,11 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
     await diner.getByRole("button", { name: "Continue to billing" }).click();
     await diner.getByLabel("Full name").fill("E2E Guest");
-    await diner.getByLabel("Mobile number").fill("01700000000");
-    await diner.getByRole("radio").nth(1).check();
+    await diner.getByLabel("Mobile number").fill(`017${String(Date.now()).slice(-8)}`); // a new number each run: codes are capped per phone
     await diner.getByRole("button", { name: "Send verification code" }).click();
     const code = /Your code is (\d{6})/.exec((await diner.getByText(/Your code is \d{6}/).textContent()) ?? "")?.[1] ?? "";
     await diner.getByLabel("6-digit code").fill(code);
-    await diner.getByRole("button", { name: "Verify and place order" }).click();
+    await diner.getByRole("button", { name: "Verify and confirm order" }).click();
     await expect(diner.getByText("Waiting for the restaurant to accept it.")).toBeVisible();
   });
 
@@ -59,6 +58,7 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
       await staff.getByRole("button", { name: action }).click();
     }
     await expect(diner.getByText("Enjoy your meal!")).toBeVisible();
+    await diner.getByRole("button", { name: "Pay with cash" }).click();
   });
 
   await test.step("cashier takes cash and the table closes", async () => {
@@ -66,5 +66,6 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     staff.once("dialog", (dialog) => void dialog.accept()); // "Record the cash and close the table?"
     await staff.getByRole("button", { name: /Settle cash/ }).click();
     await expect(staff.getByText("No open tables. Everything is settled.")).toBeVisible();
+    await expect(diner.getByRole("button", { name: "Save or print receipt" })).toBeVisible();
   });
 });

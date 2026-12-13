@@ -1,32 +1,27 @@
 import { tr } from "@dineflow/i18n";
 import { useRef, useState } from "react";
 import { formatMoney } from "@dineflow/mocks";
-import { Button, Field, Icon, cx, useToast, type IconName } from "@dineflow/ui";
+import { Button, Field, Icon, cx, useToast } from "@dineflow/ui";
 import { api, ApiError, newKey } from "../api";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import type { DinerOrder, Orders } from "../orders";
 import { BillRows, BottomBar, TopBar, useTableLabel } from "../parts";
 import { FoodVisual } from "../FoodVisual";
-import { PaymentDialog } from "../PaymentDialog";
 
-type Method = "online" | "cash";
-
-/** Screen 5: details, bill and how to pay. */
+/** Screen 5: details, then confirm. Paying comes after the food is served. */
 export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: () => void; onDone: () => void }) {
   const cart = useCart();
-  const { token, testPayments, onlinePayments } = useMenu();
+  const { token } = useMenu();
   const table = useTableLabel();
   const toast = useToast();
   const [name, setName] = useState(cart.dinerName);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [method, setMethod] = useState<Method>("cash");
   const [sent, setSent] = useState<{ phone: string; mock?: string } | null>(null);
   const [verified, setVerified] = useState<{ phone: string; token: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ name?: string; phone?: string; form?: string }>({});
-  const [paying, setPaying] = useState<{ id: string; amount: number; order: { id: string; track: string } } | null>(null);
   const attempt = useRef<{ sig: string; key: string }>(undefined);
   const digits = phone.replace(/[\s-]/g, "").replace(/^\+?88(?=01)/, "");
   const codeNeeded = sent?.phone === digits && verified?.phone !== digits;
@@ -46,19 +41,8 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
     orders.addOrder(r.order, r.track_token);
     attempt.current = undefined;
     cart.clear();
-    if (method === "online") {
-      const saved = { id: r.order.id, track: r.track_token };
-      try {
-        const payment = await orders.startPayment(saved);
-        setPaying({ ...payment, order: saved });
-      } catch {
-        toast(tr("Order placed. Payment did not start, you can pay from the order screen."));
-        onDone();
-      }
-    } else {
-      toast(tr("Order sent to the kitchen"));
-      onDone();
-    }
+    toast(tr("Order sent to the restaurant"));
+    onDone();
   }
 
   async function go() {
@@ -89,17 +73,17 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
     }
   }
 
-  const label = codeNeeded ? tr("Verify and place order")
+  const label = codeNeeded ? tr("Verify and confirm order")
     : verified?.phone !== digits ? tr("Send verification code")
-    : method === "online" ? tr("Pay {0} online", formatMoney(cart.totals.total)) : tr("Place order · pay cash");
+    : tr("Confirm order");
 
   return (
     <div className="pb-28">
-      <TopBar title={tr("Billing and checkout")} subtitle={table} onBack={onBack} />
+      <TopBar title={tr("Review and confirm")} subtitle={table} onBack={onBack} />
       <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 lg:grid-cols-[1fr_26rem] lg:items-start lg:gap-8 lg:px-8 lg:py-6">
         <div className="grid gap-4">
           <ol aria-label={tr("Checkout steps")} className="df-card flex items-center gap-2 p-3 text-xs sm:text-sm">
-            {["Details", "Verify", "Kitchen"].map((name, n) => (
+            {["Details", "Verify", "Confirm"].map((name, n) => (
               <li key={name} aria-current={n === step ? "step" : undefined} className="flex min-w-0 flex-1 items-center gap-2">
                 <span className={cx("grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs", n <= step ? "bg-primary text-primary-fg" : "border border-line text-muted")}>{n + 1}</span>
                 <span className={cx("truncate", n === step ? "font-semibold" : "text-muted")}>{tr(name)}</span>
@@ -117,16 +101,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
           )}
           {verified?.phone === digits && <p className="inline-flex items-center gap-1.5 text-sm text-success"><Icon name="check" size={16} />{tr("Number verified")}</p>}
           </section>
-          <fieldset className="df-card p-5">
-            <legend className="float-left mb-3 w-full font-display text-lg font-bold">{tr("How would you like to pay?")}</legend>
-            <div className="clear-both grid gap-2 sm:grid-cols-2">
-              {onlinePayments && (
-                <PayChoice value="online" picked={method} onPick={setMethod} icon="card" title={tr("Pay online")}
-                  detail={testPayments ? tr("Test payment for now: no money moves") : tr("Card, mobile wallet or bank")} />
-              )}
-              <PayChoice value="cash" picked={method} onPick={setMethod} icon="cash" title={tr("Pay with cash")} detail={tr("Pay your server at the table")} />
-            </div>
-          </fieldset>
+          <p className="df-card flex items-center gap-3 p-4 text-sm"><Icon name="cash" />{tr("You pay after your food is served. You can order more until then.")}</p>
         </div>
 
         <div className="grid gap-4 lg:sticky lg:top-24">
@@ -150,29 +125,6 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
       <BottomBar className="lg:hidden">
         <Button size="lg" block loading={busy} disabled={lines.length === 0} onClick={go}>{label}</Button>
       </BottomBar>
-      <PaymentDialog payment={paying} onClose={() => { setPaying(null); onDone(); }}
-        onResult={async (outcome) => {
-          if (!paying) return;
-          try {
-            await orders.confirmPayment(paying.order, paying.id, outcome);
-            toast(outcome === "success" ? tr("Payment received") : tr("Payment declined. You can try again."));
-          } catch (x) {
-            toast((x as Error).message);
-          }
-          setPaying(null);
-          onDone();
-        }} />
     </div>
-  );
-}
-
-function PayChoice({ value, picked, onPick, icon, title, detail }: { value: Method; picked: Method; onPick: (m: Method) => void; icon: IconName; title: string; detail: string }) {
-  const on = picked === value;
-  return (
-    <label className={cx("flex cursor-pointer items-center gap-3 rounded-md border p-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary", on ? "border-primary bg-primary/10" : "border-line hover:border-primary/60")}>
-      <input type="radio" name="pay" checked={on} onChange={() => onPick(value)} className="size-4 accent-[var(--df-primary)]" />
-      <Icon name={icon} className={on ? "text-primary" : "text-muted"} />
-      <span className="min-w-0"><span className="block font-medium">{title}</span><span className="block text-xs text-muted">{detail}</span></span>
-    </label>
   );
 }

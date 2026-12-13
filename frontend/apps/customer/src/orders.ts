@@ -10,6 +10,8 @@ export interface DinerOrder {
   totals: Totals;
   items: { name: string; qty: number; unit_price: number; choices: { label: string }[]; note: string | null }[];
 }
+/** Everything the table ordered at one sitting. */
+export interface TableBill { orders: DinerOrder[]; totals: Totals; due: number; can_pay: boolean }
 /** What this phone remembers about an order, so tracking survives a refresh. */
 export interface Saved { id: string; track: string; at: number; order?: DinerOrder }
 
@@ -42,7 +44,7 @@ export function useOrders(token: string) {
     return () => clearInterval(timer);
   }, [token, open, put]);
 
-  /** Starts a phone payment. It only counts once the server has confirmed it. */
+  /** Pays everything the table owes. It only counts once the server has confirmed it. */
   const startPayment = useCallback(async (s: { id: string; track: string }) => {
     const r = await api<{ payment: { id: string; amount: number } }>(`/t/${token}/orders/${s.id}/payments`, {
       method: "POST", headers: { "X-Track-Token": s.track, "Idempotency-Key": newKey() },
@@ -57,7 +59,10 @@ export function useOrders(token: string) {
     return r.order;
   }, [token, put]);
 
-  return { saved, addOrder, startPayment, confirmPayment };
+  const loadBill = useCallback(async (s: { id: string; track: string }) =>
+    (await api<{ bill: TableBill }>(`/t/${token}/orders/${s.id}/bill`, { headers: { "X-Track-Token": s.track } })).bill, [token]);
+
+  return { saved, addOrder, loadBill, startPayment, confirmPayment };
 }
 
 export type Orders = ReturnType<typeof useOrders>;
