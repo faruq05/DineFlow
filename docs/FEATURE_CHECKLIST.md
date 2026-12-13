@@ -1,7 +1,7 @@
 # DineFlow — Development Plan & Feature Checklist
 
 Single tracker for the build. Source of the phase plan: `docs/DEVELOPMENT_PLAN.md` and `docs/ROADMAP.md` (project library).
-Updated 2026-12-13 · working branch **`dev`** · `main` only gets stable milestones.
+Updated 2026-12-13 (after the CI fixes and the GitGuardian false-positive review) · working branch **`dev`** · `main` only gets stable milestones.
 
 The **main frontend design** is the one on PR #8 (decided by Omor). Every new screen must match it until Omor changes it.
 
