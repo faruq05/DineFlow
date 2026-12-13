@@ -5,6 +5,7 @@ namespace App\Modules\Billing\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\BillingService;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Ordering\BillCalculator;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\TableSession;
 use App\Modules\Ordering\OrderPayload;
@@ -38,9 +39,7 @@ class BillController extends Controller
                 'opened_at' => $s->created_at->toIso8601String(),
                 'totals' => [
                     'subtotal' => (int) $list->sum('subtotal_minor'),
-                    'service_charge' => (int) $list->sum('service_charge_minor'),
-                    'duty' => (int) $list->sum('duty_minor'),
-                    'tax' => (int) $list->sum('tax_minor'),
+                    'charges' => BillCalculator::combine($list->pluck('charges')),
                     'total' => (int) $list->sum('total_minor'),
                     'due' => (int) $owing->sum('total_minor'),
                 ],

@@ -30,21 +30,25 @@ class Tenant extends Model
         return TenantFactory::new();
     }
 
-    // Restaurant settings are data (rule 19): no hardcoded tax or service charge.
-    public function serviceChargeBps(): int
+    /**
+     * Taxes and charges this restaurant adds to a bill. They are data (rule 19), never hardcoded.
+     * Restaurants set up before charges were editable have the three fixed rates instead.
+     *
+     * @return list<array{name: string, rate_bps: int, on: string}>
+     */
+    public function charges(): array
     {
-        return (int) ($this->settings['service_charge_bps'] ?? 0);
-    }
+        if (isset($this->settings['charges'])) {
+            return array_values($this->settings['charges']);
+        }
 
-    public function taxBps(): int
-    {
-        return (int) ($this->settings['tax_bps'] ?? 0);
-    }
+        $old = [
+            ['name' => 'Service charge', 'rate_bps' => (int) ($this->settings['service_charge_bps'] ?? 0), 'on' => 'food'],
+            ['name' => 'Supplementary duty', 'rate_bps' => (int) ($this->settings['duty_bps'] ?? 0), 'on' => 'food'],
+            ['name' => 'VAT', 'rate_bps' => (int) ($this->settings['tax_bps'] ?? 0), 'on' => 'running'],
+        ];
 
-    /** Supplementary duty, charged on the food subtotal. Zero unless the owner sets it. */
-    public function dutyBps(): int
-    {
-        return (int) ($this->settings['duty_bps'] ?? 0);
+        return array_values(array_filter($old, fn (array $c) => $c['rate_bps'] > 0));
     }
 
     /** Text the diner sees at the table. @return array<string, ?string> */

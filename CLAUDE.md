@@ -37,7 +37,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - [ ] Password reset (server work needed)
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
 - [ ] Real SMS and online payment providers (both mocked)
-- [ ] Owner to confirm VAT base: we charge VAT on food + service + duty; the design mockup used food only
+- Charges are set up per restaurant (`settings.charges`, `BillCalculator`); never hardcode VAT, duty or service charge.
 - [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
 - [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone

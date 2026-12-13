@@ -32,7 +32,6 @@ export function Cashier() {
     await reload();
   }
 
-  const pct = (part: number, whole: number) => (whole && part ? ` (${Math.round((part / whole) * 1000) / 10}%)` : "");
   return (
     <section>
       <div className="print:hidden"><PageHeader title={tr("Cashier")} subtitle={tr("Open tables waiting to be settled")} /></div>
@@ -87,9 +86,7 @@ export function Cashier() {
             </ul>
             <dl className="grid gap-1.5 rounded-md bg-low p-4 sm:w-full sm:max-w-md sm:justify-self-end">
               <Row k="Subtotal" v={formatMoney(picked.totals.subtotal)} />
-              <Row k={tr("Service charge") + pct(picked.totals.service_charge, picked.totals.subtotal)} v={formatMoney(picked.totals.service_charge)} />
-              {picked.totals.duty > 0 && <Row k="Supplementary duty" v={formatMoney(picked.totals.duty)} />}
-              <Row k="VAT" v={formatMoney(picked.totals.tax)} />
+              {picked.totals.charges.map((c) => <Row key={`${c.name}-${c.rate_bps}`} k={`${tr(c.name)} (${c.rate_bps / 100}%)`} v={formatMoney(c.amount)} />)}
               <Row k="Total" v={formatMoney(picked.totals.total)} strong />
               {picked.totals.due !== picked.totals.total && <Row k="Already paid" v={formatMoney(picked.totals.total - picked.totals.due)} />}
               {picked.totals.due !== picked.totals.total && <Row k="Due now" v={formatMoney(picked.totals.due)} />}

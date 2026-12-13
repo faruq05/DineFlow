@@ -104,7 +104,11 @@ function Signup({ onDone, onBack }: { onDone: () => void; onBack: () => void }) 
     }
     // The workspace exists now; anything that fails below can be finished in Settings.
     const bps = (v: string) => Math.round((Number(v) || 0) * 100);
-    const work: Promise<unknown>[] = [api("/dashboard/settings", { method: "PATCH", body: { branch: f.branch.trim() || null, tax_bps: bps(f.vat), duty_bps: bps(f.duty), service_charge_bps: bps(f.service) } })];
+    const work: Promise<unknown>[] = [api("/dashboard/settings", { method: "PATCH", body: { branch: f.branch.trim() || null, charges: [
+      { name: "Service charge", rate_bps: bps(f.service), on: "food" },
+      { name: "Supplementary duty", rate_bps: bps(f.duty), on: "food" },
+      { name: "VAT", rate_bps: bps(f.vat), on: "running" },
+    ].filter((c) => c.rate_bps > 0) } })];
     const count = Math.min(40, Math.max(0, Math.floor(Number(f.tables) || 0)));
     for (let n = 1; n <= count; n++) work.push(api("/dashboard/tables", { method: "POST", body: { name: `T${n}`, capacity: 4 } }));
     if (f.staffEmail.trim()) work.push(api("/dashboard/staff", { method: "POST", body: { name: f.staffName.trim() || "Staff", email: f.staffEmail.trim(), password: f.staffPassword, role: f.staffRole } }));

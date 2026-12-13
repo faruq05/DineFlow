@@ -1,3 +1,4 @@
+import type { Charge } from "@dineflow/mocks";
 import { tr } from "@dineflow/i18n";
 /** Restaurant profile, charges, the customization studio and staff accounts. */
 import { useState, type FormEvent } from "react";
@@ -8,7 +9,7 @@ import { api } from "../api";
 import { PageHeader, useAction, useLoad } from "../kit";
 
 export interface RestaurantSettings {
-  name: string; currency: string; locale: string; service_charge_bps: number; duty_bps: number; tax_bps: number; theme: object | null;
+  name: string; currency: string; locale: string; charges: Charge[]; theme: object | null;
   branch: string | null; address: string | null; hours: string | null; tagline: string | null;
 }
 
@@ -38,18 +39,18 @@ export function SettingsPage({ settings, onSaved }: { settings: RestaurantSettin
 type Save = (body: object, done: string) => Promise<boolean>;
 
 function Profile({ settings, save, busy }: { settings: RestaurantSettings; save: Save; busy: boolean }) {
-  const pct = (bps: number) => String(bps / 100);
   const [f, setF] = useState({
     name: settings.name, branch: settings.branch ?? "", address: settings.address ?? "", hours: settings.hours ?? "", tagline: settings.tagline ?? "",
-    tax: pct(settings.tax_bps), duty: pct(settings.duty_bps), service: pct(settings.service_charge_bps),
   });
+  // Kept as text while typing, so "7." and an empty box are not rewritten.
+  const [charges, setCharges] = useState(() => settings.charges.map((c) => ({ name: c.name, rate: String(c.rate_bps / 100), on: c.on })));
+  const setCharge = (i: number, patch: Partial<(typeof charges)[number]>) => setCharges((all) => all.map((c, k) => (k === i ? { ...c, ...patch } : c)));
   const bind = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value })) });
   function submit(e: FormEvent) {
     e.preventDefault();
-    const bps = (v: string) => Math.round(Number(v) * 100);
     void save({
       name: f.name.trim(), branch: f.branch.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, tagline: f.tagline.trim() || null,
-      tax_bps: bps(f.tax), duty_bps: bps(f.duty), service_charge_bps: bps(f.service),
+      charges: charges.map((c) => ({ name: c.name.trim(), rate_bps: Math.round(Number(c.rate) * 100), on: c.on })),
     }, "Settings saved");
   }
   return (
@@ -63,12 +64,20 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
         <Field label={tr("Opening hours")} maxLength={80} placeholder={tr("11 AM – 11 PM")} {...bind("hours")} />
         <Field className="sm:col-span-2" label={tr("Tagline")} maxLength={120} {...bind("tagline")} />
       </Card>
-      <Card className="grid gap-3 p-5 sm:grid-cols-3">
-        <h2 className="text-lg sm:col-span-3">{tr("Tax and service charge rules")}</h2>
-        <Field label={tr("VAT (%)")} type="number" min={0} max={50} step="0.01" required {...bind("tax")} />
-        <Field label={tr("Supplementary duty (%)")} type="number" min={0} max={50} step="0.01" required {...bind("duty")} />
-        <Field label={tr("Service charge (%)")} type="number" min={0} max={50} step="0.01" required {...bind("service")} />
-        <p className="text-xs text-muted sm:col-span-3">{tr("Service charge and duty are worked out on the food price. VAT is charged on food, service charge and duty together. Check these rules with your accountant.")}</p>
+      <Card className="grid gap-3 p-5">
+        <h2 className="text-lg">{tr("Taxes and charges")}</h2>
+        <p className="text-xs text-muted">{tr("Add the lines your bill needs, such as VAT or a service charge. They are applied from top to bottom. Check the rules with your accountant.")}</p>
+        {charges.map((c, i) => (
+          <div key={i} className="grid items-end gap-2 rounded-md bg-low p-3 sm:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)_auto]">
+            <Field label={tr("Name on the bill")} required maxLength={40} value={c.name} onChange={(e) => setCharge(i, { name: e.target.value })} />
+            <Field label={tr("Rate (%)")} type="number" min={0} max={50} step="0.01" required value={c.rate} onChange={(e) => setCharge(i, { rate: e.target.value })} />
+            <Select label={tr("Worked out on")} value={c.on} onChange={(on) => setCharge(i, { on: on as Charge["on"] })}
+              options={[{ value: "food", label: tr("Food price") }, { value: "running", label: tr("Food and the charges above") }]} />
+            <Button type="button" variant="outline" onClick={() => setCharges((all) => all.filter((_, k) => k !== i))} aria-label={tr("Remove {0}", c.name)}>{tr("Remove")}</Button>
+          </div>
+        ))}
+        {charges.length === 0 && <p className="text-sm text-muted">{tr("No charges. Guests pay the menu price.")}</p>}
+        {charges.length < 6 && <Button type="button" variant="soft" className="justify-self-start" onClick={() => setCharges((all) => [...all, { name: all.length ? "" : "VAT", rate: "", on: "running" }])}>{tr("+ Add charge")}</Button>}
       </Card>
       <Button type="submit" size="lg" loading={busy} className="justify-self-start">{tr("Save changes")}</Button>
       </div>
@@ -80,7 +89,7 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
           <p className="text-sm opacity-85">{f.tagline}</p>
         </div>
         <dl className="grid gap-3 p-4 text-sm">
-          {([["Branch", f.branch], ["Address", f.address], ["Hours", f.hours], ["VAT", `${f.tax || 0}%`], ["Service charge", `${f.service || 0}%`]] as const).map(([k, v]) => (
+          {([["Branch", f.branch], ["Address", f.address], ["Hours", f.hours], ...charges.map((c) => [c.name, `${c.rate || 0}%`] as const)] as const).map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4"><dt className="text-muted">{tr(k)}</dt><dd className="text-right font-medium">{v || "–"}</dd></div>
           ))}
         </dl>

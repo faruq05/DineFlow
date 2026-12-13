@@ -7,7 +7,8 @@ describe("mocks", () => {
   });
   it("estimates totals from config rates", () => {
     const t = estimateTotals(100000);
-    expect(t.total).toBe(t.subtotal + t.service + t.tax);
+    expect(t.charges.map((c) => c.amount)).toEqual([5000, 5250]); // service on food, VAT on food + service
+    expect(t.total).toBe(110250);
   });
   it("blocks illegal transitions", () => {
     expect(transitions.Served).not.toContain("Preparing");

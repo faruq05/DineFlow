@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { categories, menu, restaurant, type MenuItem } from "@dineflow/mocks";
+import { categories, menu, restaurant, type MenuItem, type Charge } from "@dineflow/mocks";
 import type { ThemePatch } from "@dineflow/theme";
 import { api } from "./api";
 import { getLang, localeFor, setDefaultLang } from "@dineflow/i18n";
@@ -34,7 +34,7 @@ export const tokenFromPath = (path: string) => /^\/t\/([a-f0-9]{64})\/?$/.exec(p
 
 interface ApiTable {
   table: { name: string; area: string | null; capacity: number | null };
-  restaurant: { name: string; currency: string; locale: string; service_charge_bps: number; duty_bps: number; tax_bps: number; theme: ThemePatch | null } & Profile;
+  restaurant: { name: string; currency: string; locale: string; charges: Charge[]; theme: ThemePatch | null } & Profile;
   test_payments: boolean;
 }
 interface ApiMenu {
@@ -53,7 +53,7 @@ export async function loadMenu(token: string): Promise<MenuData> {
   // Money formatting and cart estimates read this object; fill it from the restaurant's own settings.
   Object.assign(restaurant, {
     name: r.name, currency: r.currency, locale: localeFor(), branch: r.branch ?? "",
-    serviceChargeBps: r.service_charge_bps, taxBps: r.tax_bps, dutyBps: r.duty_bps,
+    charges: r.charges,
   });
   return {
     token,

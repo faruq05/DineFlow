@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { estimateTotals, type MenuItem } from "@dineflow/mocks";
+import { estimateTotals, type MenuItem, type Totals } from "@dineflow/mocks";
 import { useToast } from "@dineflow/ui";
 import { api, newKey, store } from "./api";
 import { useMenu } from "./data";
@@ -13,7 +13,6 @@ export interface CartLine {
   available: boolean;
 }
 export interface NewLine { item: MenuItem; qty: number; choices: Record<string, string[]>; note: string }
-export interface Totals { subtotal: number; service: number; duty: number; tax: number; total: number }
 
 interface CartCtx {
   lines: CartLine[];
@@ -54,7 +53,7 @@ function dinerKey(): string {
 interface ApiCart {
   lines: { id: string; item_id: string; name: string; qty: number; unit_price: number; available: boolean; choices: Record<string, string[]>; labels: string[]; note: string | null; by: string | null; mine: boolean }[];
   diners: number;
-  totals: { subtotal: number; service_charge: number; duty: number; tax: number; total: number };
+  totals: Totals;
 }
 
 /**
@@ -130,7 +129,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return {
       lines, subtotal, add, setQty, refresh, clear, favorites, toggleFavorite, dinerName, setDinerName,
       count: lines.reduce((n, l) => n + l.qty, 0),
-      totals: t && t.subtotal === subtotal ? { subtotal, service: t.service_charge, duty: t.duty, tax: t.tax, total: t.total } : estimateTotals(subtotal),
+      totals: t && t.subtotal === subtotal ? t : estimateTotals(subtotal),
       diners: remote?.diners ?? 1,
       shared: !!token,
     };

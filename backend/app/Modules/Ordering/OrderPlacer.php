@@ -45,7 +45,7 @@ class OrderPlacer
 
             $lines = $this->pricer->price($data['lines']);
             $subtotal = array_sum(array_map(fn ($l) => $l['unit'] * $l['qty'], $lines));
-            $totals = BillCalculator::totals($subtotal, $tenant->currency, $tenant->serviceChargeBps(), $tenant->taxBps(), $tenant->dutyBps());
+            $totals = BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges());
             $prep = max(array_map(fn ($l) => (int) $l['item']->prep_minutes, $lines));
 
             $session = TableSession::query()->where('dining_table_id', $table->id)->where('status', 'open')->first()
@@ -62,13 +62,8 @@ class OrderPlacer
                 'payment_status' => 'Unpaid',
                 'currency' => $tenant->currency,
                 'subtotal_minor' => $totals['subtotal'],
-                'service_charge_minor' => $totals['service_charge'],
-                'duty_minor' => $totals['duty'],
-                'tax_minor' => $totals['tax'],
+                'charges' => $totals['charges'],
                 'total_minor' => $totals['total'],
-                'service_charge_bps' => $tenant->serviceChargeBps(),
-                'duty_bps' => $tenant->dutyBps(),
-                'tax_bps' => $tenant->taxBps(),
                 'eta_minutes' => $prep ?: null,
                 'placed_by_user_id' => $staffId,
                 'idempotency_key' => $key,

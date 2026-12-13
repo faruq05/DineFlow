@@ -23,7 +23,7 @@ export function Report() {
             <Stat icon="chart" label={tr("Gross dine-in sales")} value={formatMoney(r.sales)} />
             <Stat icon="orders" tone="accent" label={tr("Orders")} value={String(r.orders)} hint={tr("Average {0}", formatMoney(r.average))} />
             <Stat icon="cash" tone="success" label={tr("Collected")} value={formatMoney(collected)} hint={r.refunded ? tr("{0} refunded", formatMoney(r.refunded)) : tr("No refunds")} />
-            <Stat icon="bill" tone="secondary" label={tr("VAT + duty + service")} value={formatMoney(r.tax + r.duty + r.service_charge)} hint={tr("{0} cancelled orders", r.cancelled)} />
+            <Stat icon="bill" tone="secondary" label={tr("Taxes and charges")} value={formatMoney(r.charges.reduce((n, c) => n + c.amount, 0))} hint={tr("{0} cancelled orders", r.cancelled)} />
           </Stats>
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -34,8 +34,8 @@ export function Report() {
               <ShareBars rows={(["cash", "card", "online"] as const).map((m) => ({ label: m, value: r.paid[m], shown: formatMoney(r.paid[m]) }))} />
               <p className="mt-4 text-xs text-muted">{tr("Online is the test gateway for now.")}</p>
               <dl className="mt-4 grid gap-2 border-t border-line pt-4 text-sm">
-                {([["VAT", r.tax], ["Service charge", r.service_charge], ["Supplementary duty", r.duty], ["Refunded", r.refunded]] as const).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{tr(k)}</dt><dd className="df-price">{formatMoney(v)}</dd></div>
+                {[...r.charges.map((c) => [`${tr(c.name)} (${c.rate_bps / 100}%)`, c.amount] as const), [tr("Refunded"), r.refunded] as const].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="df-price">{formatMoney(v)}</dd></div>
                 ))}
               </dl>
             </Panel>

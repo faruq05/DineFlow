@@ -5,6 +5,7 @@ namespace App\Modules\Operations\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Ordering\BillCalculator;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\OrderItem;
 use App\Modules\Ordering\Models\OrderStatusLog;
@@ -38,9 +39,7 @@ class ReportController extends Controller
             'orders' => $orders->count(),
             'average' => $orders->count() ? intdiv((int) $orders->sum('total_minor'), $orders->count()) : 0,
             'cancelled' => Order::query()->whereBetween('created_at', $range($day))->where('status', OrderStatus::Cancelled->value)->count(),
-            'service_charge' => (int) $orders->sum('service_charge_minor'),
-            'duty' => (int) $orders->sum('duty_minor'),
-            'tax' => (int) $orders->sum('tax_minor'),
+            'charges' => BillCalculator::combine($orders->pluck('charges')),
             'paid' => [
                 'cash' => (int) $payments->where('method', 'cash')->sum('amount_minor'),
                 'card' => (int) $payments->where('method', 'card')->sum('amount_minor'),

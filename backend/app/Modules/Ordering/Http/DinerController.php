@@ -36,9 +36,7 @@ class DinerController extends Controller
                 'name' => $restaurant->name,
                 'currency' => $restaurant->currency,
                 'locale' => $restaurant->locale,
-                'service_charge_bps' => $restaurant->serviceChargeBps(),
-                'duty_bps' => $restaurant->dutyBps(),
-                'tax_bps' => $restaurant->taxBps(),
+                'charges' => $restaurant->charges(),
                 'theme' => $restaurant->theme(),
                 ...$restaurant->profile(),
             ],
@@ -82,7 +80,7 @@ class DinerController extends Controller
         return response()->json([
             'currency' => $tenant->currency,
             'lines' => array_map(fn ($l) => ['item_id' => $l['item']->public_id, 'qty' => $l['qty'], 'unit_price' => $l['unit']], $lines),
-            'totals' => BillCalculator::totals($subtotal, $tenant->currency, $tenant->serviceChargeBps(), $tenant->taxBps(), $tenant->dutyBps()),
+            'totals' => BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges()),
         ]);
     }
 

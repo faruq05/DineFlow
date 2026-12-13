@@ -23,7 +23,7 @@ function blocks(prompt: string, orders: MockOrder[], go: (path: string) => void)
     const t = estimateTotals(mine.reduce((n, o) => n + value(o), 0));
     return [{
       type: "summary", title: `Table ${id}`,
-      rows: [...mine.map((o): [string, string] => [`${o.number} · ${o.status}`, formatMoney(value(o))]), ["Service charge", formatMoney(t.service)], ["Tax", formatMoney(t.tax)]],
+      rows: [...mine.map((o): [string, string] => [`${o.number} · ${o.status}`, formatMoney(value(o))]), ...t.charges.map((c): [string, string] => [tr(c.name), formatMoney(c.amount)])],
       total: ["Estimated total", formatMoney(t.total)],
       actions: [{ label: tr("Open bills"), primary: true, onSelect: () => go("/bills") }],
     }];

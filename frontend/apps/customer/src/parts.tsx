@@ -1,7 +1,7 @@
+import type { Totals } from "@dineflow/mocks";
 import { tr } from "@dineflow/i18n";
 /** Layout pieces shared by the diner screens. */
 import type { ReactNode } from "react";
-import { restaurant } from "@dineflow/mocks";
 import { Icon, Photo, cx, scene } from "@dineflow/ui";
 import { useMenu } from "./data";
 
@@ -47,14 +47,11 @@ export function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }
 }
 
 /** Bill lines shared by the cart, checkout and receipt. */
-export function BillRows({ totals, format }: { totals: { subtotal: number; service: number; duty: number; tax: number; total: number }; format: (n: number) => string }) {
-  const pct = (bps: number) => (bps ? ` (${bps / 100}%)` : "");
+export function BillRows({ totals, format }: { totals: Totals; format: (n: number) => string }) {
   return (
     <dl className="grid gap-1.5">
       <Row k="Items subtotal" v={format(totals.subtotal)} />
-      <Row k={`${tr("Service charge")}${pct(restaurant.serviceChargeBps)}`} v={format(totals.service)} />
-      {totals.duty > 0 && <Row k={`${tr("Supplementary duty")}${pct(restaurant.dutyBps)}`} v={format(totals.duty)} />}
-      <Row k={`${tr("VAT")}${pct(restaurant.taxBps)}`} v={format(totals.tax)} />
+      {totals.charges.map((c) => <Row key={c.name} k={`${tr(c.name)} (${c.rate_bps / 100}%)`} v={format(c.amount)} />)}
       <Row k="Total payable" v={format(totals.total)} strong />
     </dl>
   );

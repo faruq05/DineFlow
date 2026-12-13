@@ -95,7 +95,7 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
   const applySettings = useCallback((s: RestaurantSettings) => {
     setDefaultLang(s.locale);
     // Money formatting reads this object; fill it from the restaurant's own settings.
-    Object.assign(restaurant, { name: s.name, currency: s.currency, locale: localeFor(), serviceChargeBps: s.service_charge_bps, taxBps: s.tax_bps, dutyBps: s.duty_bps });
+    Object.assign(restaurant, { name: s.name, currency: s.currency, locale: localeFor(), charges: s.charges });
     setSettings(s);
   }, []);
 

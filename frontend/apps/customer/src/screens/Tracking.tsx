@@ -58,7 +58,6 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
   const [headline, detail] = HEADLINE[order.status].map((s) => tr(s)) as [string, string];
   const paid = order.payment_status === "Paid";
   const cancelled = order.status === "Cancelled";
-  const totals = { ...order.totals, service: order.totals.service_charge };
 
   return (
     <div className="pb-28">
@@ -132,7 +131,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
                 </li>
               ))}
             </ul>
-            <BillRows totals={totals} format={formatMoney} />
+            <BillRows totals={order.totals} format={formatMoney} />
             {!paid && !cancelled && order.payment_status !== "Refunded" && (
               <Button className="print:hidden" onClick={() => void orders.startPayment(current).then(setPaying, (e: Error) => toast(e.message))}>
                 <Icon name="card" size={18} />{tr("Pay")}{" "}{formatMoney(order.totals.total)}{" "}{tr("online")}{testPayments && tr(" (test)")}

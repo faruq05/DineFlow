@@ -124,12 +124,18 @@ class UrbanPlateSeeder extends Seeder
             'locale' => 'en',
         ]);
 
-        // Demo rates; `+` keeps whatever the owner has already set.
+        // `+` keeps whatever the owner has already set.
         $tenant->settings = ($tenant->settings ?? []) + [
-            'service_charge_bps' => 500, 'tax_bps' => 500,
             'branch' => 'Gulshan', 'address' => 'Road 11, Gulshan 2, Dhaka', 'hours' => '11:00 AM – 11:00 PM',
             'tagline' => 'Cooked to order, served at your table.',
         ];
+        // Demo rates, only for a restaurant that has none yet.
+        if ($tenant->charges() === []) {
+            $tenant->settings = $tenant->settings + ['charges' => [
+                ['name' => 'Service charge', 'rate_bps' => 500, 'on' => 'food'],
+                ['name' => 'VAT', 'rate_bps' => 500, 'on' => 'running'],
+            ]];
+        }
         $tenant->save();
 
         app(TenantContext::class)->runAs($tenant, function () use ($tenant) {

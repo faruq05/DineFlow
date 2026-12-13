@@ -94,7 +94,7 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ✅ **Cash payment** — payment state kept separate from order state.
 - ✅ **Close table** — ends the session.
 - ✅ **Receipt and kitchen ticket**.
-- ✅ **Tax and service-charge settings** — `BillCalculator`, set per restaurant on the Branding page.
+- ✅ **Taxes and charges** — each restaurant adds its own lines (name, rate, on the food price or on food plus the lines above), up to 6, in Settings.
 - ✅ **EN/BN translations** — in both apps.
 - ✅ **M1 gate** — Playwright test passes: scan → order → kitchen → cash → table closed.
 

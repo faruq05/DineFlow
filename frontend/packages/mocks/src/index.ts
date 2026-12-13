@@ -14,10 +14,12 @@ export const restaurant = {
   timezone: "Asia/Dhaka",
   branch: "Gulshan",
   /** Settings come from config, never hardcoded in logic. Basis points. */
-  taxBps: 500,
-  serviceChargeBps: 500,
+  /** Taxes and charges, set up by each restaurant. See `addCharges`. */
+  charges: [
+    { name: "Service charge", rate_bps: 500, on: "food" },
+    { name: "VAT", rate_bps: 500, on: "running" },
+  ] as Charge[],
   /** Supplementary duty on food. 0 unless the restaurant sets it. */
-  dutyBps: 0,
 };
 
 export interface MenuItem {
@@ -98,10 +100,18 @@ export function formatMoney(minor: number, currency = restaurant.currency, local
   return new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: major % 1 ? 2 : 0 }).format(major);
 }
 
-/** Estimate only. Same basis-point rounding the backend will use is NOT implied. */
-export function estimateTotals(subtotal: number) {
-  const service = Math.round((subtotal * restaurant.serviceChargeBps) / 10_000);
-  const duty = Math.round((subtotal * restaurant.dutyBps) / 10_000);
-  const tax = Math.round(((subtotal + service + duty) * restaurant.taxBps) / 10_000);
-  return { subtotal, service, duty, tax, total: subtotal + service + duty + tax };
+/** One tax or charge: a share of the food price, or of the price plus the charges above it. */
+export interface Charge { name: string; rate_bps: number; on: "food" | "running" }
+export interface ChargeLine { name: string; rate_bps: number; amount: number }
+export interface Totals { subtotal: number; charges: ChargeLine[]; total: number }
+
+/** Estimate only; the server works out the real bill. */
+export function estimateTotals(subtotal: number): Totals {
+  let total = subtotal;
+  const charges = restaurant.charges.map((c) => {
+    const amount = Math.round(((c.on === "running" ? total : subtotal) * c.rate_bps) / 10_000);
+    total += amount;
+    return { name: c.name, rate_bps: c.rate_bps, amount };
+  });
+  return { subtotal, charges, total };
 }

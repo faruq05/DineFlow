@@ -117,15 +117,13 @@ class DemoActivitySeeder extends Seeder
             $lines[] = ['item' => $item, 'qty' => mt_rand(1, 10) > 8 ? 2 : 1];
         }
         $subtotal = array_sum(array_map(fn ($l) => $l['item']->price_minor * $l['qty'], $lines));
-        $totals = BillCalculator::totals($subtotal, $tenant->currency, $tenant->serviceChargeBps(), $tenant->taxBps(), $tenant->dutyBps());
+        $totals = BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges());
 
         $order = Order::create([
             'table_session_id' => $session->id, 'dining_table_id' => $table->id, 'table_name' => $table->name, 'number' => $number,
             'customer_name' => self::GUESTS[mt_rand(0, count(self::GUESTS) - 1)], 'customer_phone' => '01700000000',
             'status' => $status, 'payment_status' => 'Unpaid', 'currency' => $tenant->currency,
-            'subtotal_minor' => $totals['subtotal'], 'service_charge_minor' => $totals['service_charge'], 'duty_minor' => $totals['duty'],
-            'tax_minor' => $totals['tax'], 'total_minor' => $totals['total'],
-            'service_charge_bps' => $tenant->serviceChargeBps(), 'duty_bps' => $tenant->dutyBps(), 'tax_bps' => $tenant->taxBps(),
+            'subtotal_minor' => $totals['subtotal'], 'charges' => $totals['charges'], 'total_minor' => $totals['total'],
             'eta_minutes' => max(array_map(fn ($l) => (int) $l['item']->prep_minutes, $lines)) ?: null,
             'cancel_reason' => $status === 'Cancelled' ? 'Guest changed their mind' : null,
             'placed_by_user_id' => $waiter, 'idempotency_key' => $key, 'request_hash' => hash('sha256', $key),

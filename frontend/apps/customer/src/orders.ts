@@ -1,3 +1,4 @@
+import type { Totals } from "@dineflow/mocks";
 import { useCallback, useEffect, useState } from "react";
 import type { OrderStatus, PaymentStatus } from "@dineflow/mocks";
 import { api, newKey, store } from "./api";
@@ -6,7 +7,7 @@ export interface DinerOrder {
   id: string; number: string; table: string; status: OrderStatus; payment_status: PaymentStatus; placed_at: string;
   eta_minutes: number | null;
   timeline: { status: OrderStatus; at: string }[];
-  totals: { subtotal: number; service_charge: number; duty: number; tax: number; total: number };
+  totals: Totals;
   items: { name: string; qty: number; unit_price: number; choices: { label: string }[]; note: string | null }[];
 }
 /** What this phone remembers about an order, so tracking survives a refresh. */
