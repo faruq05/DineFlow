@@ -10,6 +10,7 @@ use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\TableSession;
 use App\Modules\Ordering\OrderPayload;
 use App\Modules\Ordering\OrderStatus;
+use App\Support\Idempotency\Idempotency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -51,8 +52,7 @@ class BillController extends Controller
     public function settle(Request $request, BillingService $billing, string $session): JsonResponse
     {
         $data = $request->validate(['method' => ['nullable', 'in:cash,card']]);
-        $key = (string) $request->header('Idempotency-Key');
-        abort_unless(preg_match('/^[A-Za-z0-9_-]{8,100}$/', $key) === 1, 422, 'Idempotency-Key header is required.');
+        $key = Idempotency::key($request);
 
         $payment = $billing->settle($session, $data['method'] ?? null, $key, $request->user()->id);
 

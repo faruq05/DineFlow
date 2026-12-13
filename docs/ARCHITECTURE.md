@@ -19,7 +19,7 @@ staff screen ─ apps/dashboard ┘                     └── Redis (cache, 
 - **Money.** Integer minor units plus currency. Totals are computed on the server (`BillCalculator`); order lines keep their own copy of names and prices.
 - **Providers.** SMS, payments and file storage sit behind interfaces. Only mocks exist for SMS and payments, and the app refuses to start in production with them (`ProviderGuard`).
 - **Production settings.** `EnvironmentGuard` refuses to start with debug on, no key, no database password or a local QR address.
-- **Repeat requests.** Order and payment requests need an `Idempotency-Key`.
+- **Repeat requests.** Order and payment requests need an `Idempotency-Key`; `App\Support\Idempotency` replays the first result or refuses a reused key.
 - **State.** Order state and payment state are separate. Status changes are logged.
 
 ## Frontend (`frontend/`)

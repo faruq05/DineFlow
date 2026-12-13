@@ -37,7 +37,7 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ✅ **CI pipeline** — `.github/workflows/ci.yml`: style, analysis, tests and builds. Making it required before merge is a GitHub setting. 🧑
 - ✅ **Pint, Larastan (level 5), ESLint strict** — 30 older Larastan findings are baselined in `backend/phpstan-baseline.neon`.
 - ✅ **Architecture tests** — tenant trait on tenant models, no `env()` outside config, no HTTP calls in modules.
-- 🔄 **Idempotency** — order submit honours `Idempotency-Key`; no shared support class yet.
+- ✅ **Idempotency** — `App\Support\Idempotency` reads `Idempotency-Key` and replays or refuses; used by order submit and payments. Webhooks will use it when a real gateway is added.
 - ✅ **Activity log** — orders, payments, refunds and cancellations with who did them.
 - ✅ **ARCHITECTURE, DATABASE, API docs** and `docs/openapi.json` (endpoints and roles; no response schemas yet).
 - ✅ **Playwright E2E setup** — `frontend/e2e`, with its own database (`api-e2e` in compose); runs in CI.

@@ -9,6 +9,7 @@ use App\Modules\Ordering\Models\OrderStatusLog;
 use App\Modules\Ordering\Models\TableSession;
 use App\Modules\QRManagement\Models\DiningTable;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Idempotency\Idempotency;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,9 +33,8 @@ class OrderPlacer
         return DB::transaction(function () use ($tenant, $table, $key, $data, $hash, $staffId) {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->first();
 
-            if ($existing = Order::query()->where('idempotency_key', $key)->first()) {
-                abort_if($existing->request_hash !== $hash, 409, 'This order key was already used for a different order.');
-
+            $existing = Idempotency::replay(Order::query(), $key, fn (Order $o) => $o->request_hash === $hash, 'This order key was already used for a different order.');
+            if ($existing) {
                 return ['order' => $existing, 'replayed' => true];
             }
 

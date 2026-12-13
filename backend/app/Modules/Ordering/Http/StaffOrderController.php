@@ -11,6 +11,7 @@ use App\Modules\Ordering\OrderPayload;
 use App\Modules\Ordering\OrderPlacer;
 use App\Modules\Ordering\OrderStatus;
 use App\Modules\QRManagement\Models\DiningTable;
+use App\Support\Idempotency\Idempotency;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,8 +32,7 @@ class StaffOrderController extends Controller
     public function store(Request $request, OrderPlacer $placer, TenantContext $context): JsonResponse
     {
         $data = $request->validate(CartPricer::rules() + ['table_id' => ['required', 'integer']]);
-        $key = (string) $request->header('Idempotency-Key');
-        abort_unless(preg_match('/^[A-Za-z0-9_-]{8,100}$/', $key) === 1, 422, 'Idempotency-Key header is required.');
+        $key = Idempotency::key($request);
         $table = DiningTable::query()->where('is_active', true)->findOrFail($data['table_id']);
 
         $result = $placer->place($context->get(), $table, $key, [
