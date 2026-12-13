@@ -38,7 +38,7 @@ jobs:
           php-version: "8.3"
           extensions: intl, zip, pdo_pgsql, pcntl, bcmath, gd
           coverage: none
-      - run: composer install --no-interaction --prefer-dist
+      - run: APP_ENV=local composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       - run: php vendor/bin/pint --test
       - run: php vendor/bin/phpstan analyse --no-progress --memory-limit=1G
@@ -106,7 +106,7 @@ jobs:
       - name: Start the API
         working-directory: backend
         run: |
-          composer install --no-interaction --prefer-dist
+          APP_ENV=local composer install --no-interaction --prefer-dist
           cp .env.example .env && php artisan key:generate && php artisan migrate --force
           cd public && nohup php -S 127.0.0.1:8010 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > ../storage/logs/e2e.log 2>&1 &
       - name: Scan, order, cook, pay
