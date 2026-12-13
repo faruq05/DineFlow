@@ -15,7 +15,7 @@ type Method = "online" | "cash";
 /** Screen 5: details, bill and how to pay. */
 export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: () => void; onDone: () => void }) {
   const cart = useCart();
-  const { token, testPayments } = useMenu();
+  const { token, testPayments, onlinePayments } = useMenu();
   const table = useTableLabel();
   const toast = useToast();
   const [name, setName] = useState(cart.dinerName);
@@ -121,8 +121,10 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
           <fieldset className="df-card p-5">
             <legend className="float-left mb-3 w-full font-display text-lg font-bold">{tr("How would you like to pay?")}</legend>
             <div className="clear-both grid gap-2 sm:grid-cols-2">
-              <PayChoice value="online" picked={method} onPick={setMethod} icon="card" title={tr("Pay online")}
-                detail={testPayments ? tr("Test payment for now: no money moves") : tr("Card, mobile wallet or bank")} />
+              {onlinePayments && (
+                <PayChoice value="online" picked={method} onPick={setMethod} icon="card" title={tr("Pay online")}
+                  detail={testPayments ? tr("Test payment for now: no money moves") : tr("Card, mobile wallet or bank")} />
+              )}
               <PayChoice value="cash" picked={method} onPick={setMethod} icon="cash" title={tr("Pay with cash")} detail={tr("Pay your server at the table")} />
             </div>
           </fieldset>

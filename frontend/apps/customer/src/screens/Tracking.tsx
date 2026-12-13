@@ -29,7 +29,7 @@ const time = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString(localeFor
 
 /** Screen 6: live order tracking. Dine-in only. */
 export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: () => void; onMore: () => void }) {
-  const { token, testPayments, menu } = useMenu();
+  const { token, testPayments, onlinePayments, menu } = useMenu();
   const table = useTableLabel();
   const toast = useToast();
   const [pick, setPick] = useState<string | null>(null);
@@ -132,7 +132,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
               ))}
             </ul>
             <BillRows totals={order.totals} format={formatMoney} />
-            {!paid && !cancelled && order.payment_status !== "Refunded" && (
+            {onlinePayments && !paid && !cancelled && order.payment_status !== "Refunded" && (
               <Button className="print:hidden" onClick={() => void orders.startPayment(current).then(setPaying, (e: Error) => toast(e.message))}>
                 <Icon name="card" size={18} />{tr("Pay")}{" "}{formatMoney(order.totals.total)}{" "}{tr("online")}{testPayments && tr(" (test)")}
               </Button>

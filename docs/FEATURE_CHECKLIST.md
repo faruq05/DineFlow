@@ -15,7 +15,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ to do · 🧑 needs you (credentials
 | S1 (wk 1–2) | Scaffold, Docker, auth, menu + images, tables + QR, seed | ✅ done |
 | S2 (wk 3–4) | Public menu via QR, cart, order, mock OTP, live kitchen | ✅ done |
 | S3 (wk 5–6) | Running bill, cash, close table, receipt, EN/BN, tax settings | ✅ built · ⬜ end-to-end (M1) test |
-| S4 (wk 7–8) | Pilot 3 restaurants, real SMS, backups, VPS | ⬜ 🧑 |
+| S4 (wk 7–8) | Pilot 3 restaurants, real SMS, backups, VPS | 🟨 🧑 |
 | After | SSLCommerz → subscriptions → AI | ⬜ deferred |
 
 Tests: 45 backend tests passing on PostgreSQL · frontend 33 tests passing · both builds pass.
@@ -100,8 +100,8 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 
 ## 6. Pilot & production (Phase 10 / S4)
 - ⬜ **Real SMS provider** — 🧑 NEEDS CREDENTIALS.
-- ⬜ **Backups and restore drill**.
-- ⬜ **VPS, HTTPS, DNS, production config** — 🧑 hosting choice.
+- ✅ **Backups and restore drill** — `docker/backup.sh`, `docker/restore-drill.sh`; nightly schedule and off-server copy to set up on the server.
+- 🟨 **VPS, HTTPS, DNS, production config** — images and HTTPS config in `docker/prod/`, rehearsed locally (`docs/DEPLOY.md`). 🧑 server and domains.
 - ⬜ **Rate limits and audit-log review**.
 - ⬜ **Load and security tests**.
 - ⬜ **Legal docs, data export and deletion**.

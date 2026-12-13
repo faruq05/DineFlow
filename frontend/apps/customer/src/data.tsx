@@ -15,13 +15,15 @@ export interface MenuData {
   profile: Profile;
   /** True while only the test payment gateway exists. */
   testPayments: boolean;
+  /** False where the restaurant only takes money at the table. */
+  onlinePayments: boolean;
   menu: MenuItem[];
   categories: string[];
   theme: ThemePatch | null;
 }
 
 export const demoData: MenuData = {
-  token: null, tableName: "Demo", area: "Preview", capacity: 4, testPayments: true,
+  token: null, tableName: "Demo", area: "Preview", capacity: 4, testPayments: true, onlinePayments: true,
   profile: { branch: restaurant.branch, address: "Sample address", hours: "11:00 AM – 11:00 PM", tagline: "Cooked to order, served at your table." },
   menu, categories: [...categories], theme: null,
 };
@@ -36,6 +38,7 @@ interface ApiTable {
   table: { name: string; area: string | null; capacity: number | null };
   restaurant: { name: string; currency: string; locale: string; charges: Charge[]; theme: ThemePatch | null } & Profile;
   test_payments: boolean;
+  online_payments: boolean;
 }
 interface ApiMenu {
   categories: { name: string; name_bn: string | null; items: {
@@ -62,6 +65,7 @@ export async function loadMenu(token: string): Promise<MenuData> {
     capacity: info.table.capacity,
     profile: { branch: r.branch, address: r.address, hours: r.hours, tagline: r.tagline },
     testPayments: info.test_payments,
+    onlinePayments: info.online_payments,
     theme: r.theme,
     categories: data.categories.filter((c) => c.items.length).map((c) => local(c.name, c.name_bn)),
     menu: data.categories.flatMap((c) => c.items.map((i): MenuItem => ({

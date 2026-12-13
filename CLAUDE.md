@@ -33,7 +33,10 @@ Read this file at session start; open other docs only for the current task. Upda
 
 - **Stage 1 gaps closed (2026-12-13):** platform admin list (`dineflow:make-admin`), `packages/api-client`, `packages/i18n` (EN/BN in both apps). Tests: **45 backend**, **33 frontend**.
 
+- **Pilot setup (2026-12-13):** production images in `docker/prod/` (rehearsed locally), `docker/backup.sh` + `restore-drill.sh` (drill passed), `PAYMENT_DRIVER=none` for pay-at-restaurant only. Steps: `docs/DEPLOY.md`.
+
 ## 3. Left
+- [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [ ] Password reset (server work needed)
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
 - [ ] Real SMS and online payment providers (both mocked)

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Billing\DisabledPaymentGateway;
 use App\Modules\Billing\MockPaymentGateway;
 use App\Modules\Billing\PaymentGateway;
 use App\Support\Config\EnvironmentGuard;
@@ -22,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
         // Only the mock exists; a real SMS adapter is NEEDS CREDENTIALS (Stage 4).
         $this->app->bind(SmsProvider::class, MockSmsProvider::class);
         // Only the mock exists; a real gateway (SSLCommerz) is NEEDS CREDENTIALS.
-        $this->app->bind(PaymentGateway::class, MockPaymentGateway::class);
+        $this->app->bind(PaymentGateway::class, fn () => config('dineflow.drivers.payment') === 'none' ? new DisabledPaymentGateway : new MockPaymentGateway);
     }
 
     public function boot(): void

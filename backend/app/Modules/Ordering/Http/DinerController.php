@@ -40,6 +40,7 @@ class DinerController extends Controller
                 'theme' => $restaurant->theme(),
                 ...$restaurant->profile(),
             ],
+            'online_payments' => config('dineflow.drivers.payment') !== 'none',
             'test_payments' => $gateway->isTest(),
         ]);
     }
