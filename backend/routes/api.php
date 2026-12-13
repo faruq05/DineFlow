@@ -36,6 +36,7 @@ Route::prefix('v1')->group(function () {
         Route::post('requests', [DinerController::class, 'requestService'])->middleware('throttle:20,1,service');
         Route::post('orders', [DinerController::class, 'placeOrder']);
         Route::get('orders/{order}', [DinerController::class, 'track']);
+        Route::get('orders/{order}/bill', [DinerController::class, 'bill']);
         Route::post('orders/{order}/payments', [DinerController::class, 'pay']);
         Route::post('orders/{order}/payments/{payment}/confirm', [DinerController::class, 'confirmPayment']);
     });

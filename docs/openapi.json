@@ -1025,6 +1025,35 @@
                 }
             }
         },
+        "/api/v1/t/{token}/orders/{order}/bill": {
+            "get": {
+                "operationId": "get_t_token_orders_order_bill",
+                "summary": "DinerController@bill",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/t/{token}/orders/{order}/payments": {
             "post": {
                 "operationId": "post_t_token_orders_order_payments",

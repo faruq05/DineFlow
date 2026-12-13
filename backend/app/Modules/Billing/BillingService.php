@@ -4,10 +4,12 @@ namespace App\Modules\Billing;
 
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Operations\Models\ServiceRequest;
+use App\Modules\Ordering\BillCalculator;
 use App\Modules\Ordering\Models\CartLine;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\OrderStatusLog;
 use App\Modules\Ordering\Models\TableSession;
+use App\Modules\Ordering\OrderPayload;
 use App\Modules\Ordering\OrderStatus;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Idempotency\Idempotency;
@@ -74,30 +76,52 @@ class BillingService
         });
     }
 
+    /** @return array<string, mixed> everything ordered at one sitting, with what is still to pay */
+    public function bill(int $sessionId): array
+    {
+        $orders = Order::query()->with(['items', 'statusLogs'])->where('table_session_id', $sessionId)->orderBy('id')->get();
+        $live = $orders->where('status', '!=', OrderStatus::Cancelled);
+        $due = (int) $live->whereIn('payment_status', self::OWING)->sum('total_minor');
+
+        return [
+            'orders' => $orders->map(fn (Order $o) => OrderPayload::of($o))->values(),
+            'totals' => [
+                'subtotal' => (int) $live->sum('subtotal_minor'),
+                'charges' => BillCalculator::combine($live->pluck('charges')),
+                'total' => (int) $live->sum('total_minor'),
+            ],
+            'due' => $due,
+            // Payment opens once nothing is waiting or cooking.
+            'can_pay' => $due > 0 && $this->allServed($sessionId),
+        ];
+    }
+
+    /** One payment for the whole sitting: every order not yet paid. */
     public function startOnline(Order $order, string $key): Payment
     {
         return $this->locked(function () use ($order, $key) {
             $order->refresh();
-            $same = fn (Payment $p) => $p->table_session_id === $order->table_session_id && $p->amount_minor === (int) $order->total_minor;
+            $owing = Order::query()->where('table_session_id', $order->table_session_id)
+                ->where('status', '!=', OrderStatus::Cancelled->value)->whereIn('payment_status', self::OWING)->get();
+            $amount = (int) $owing->sum('total_minor');
+            $same = fn (Payment $p) => $p->table_session_id === $order->table_session_id && $p->amount_minor === $amount;
             if ($existing = Idempotency::replay(Payment::query(), $key, $same)) {
                 return $existing;
             }
-            abort_if($order->status === OrderStatus::Cancelled, 409, 'This order was cancelled.');
-            abort_unless(in_array($order->payment_status, self::OWING, true), 409, 'This order is already paid.');
+            abort_if($amount === 0, 409, 'This bill is already paid.');
+            abort_unless($this->allServed($order->table_session_id), 409, 'You can pay once everything has been served.');
 
-            if ($order->payment_id) {
-                Payment::query()->whereKey($order->payment_id)->where('status', 'Pending')->update(['status' => 'Failed']);
-            }
+            Payment::query()->where('table_session_id', $order->table_session_id)->where('status', 'Pending')->update(['status' => 'Failed']);
             $payment = Payment::create([
                 'table_session_id' => $order->table_session_id,
                 'method' => 'online',
                 'status' => 'Pending',
-                'amount_minor' => (int) $order->total_minor,
+                'amount_minor' => $amount,
                 'currency' => $order->currency,
                 'idempotency_key' => $key,
             ]);
             $payment->update(['provider_ref' => $this->gateway->start($payment)]);
-            $order->update(['payment_status' => 'Pending', 'payment_id' => $payment->id]);
+            Order::query()->whereKey($owing->modelKeys())->update(['payment_status' => 'Pending', 'payment_id' => $payment->id]);
 
             return $payment;
         });
@@ -109,7 +133,7 @@ class BillingService
         return $this->locked(function () use ($order, $paymentId, $callback) {
             $order->refresh();
             $payment = Payment::query()->where('public_id', $paymentId)->first();
-            abort_unless($payment && $order->payment_id === $payment->id, 404);
+            abort_unless($payment && $payment->table_session_id === $order->table_session_id, 404);
             if ($payment->status === 'Paid') {
                 return $payment;
             }
@@ -117,10 +141,16 @@ class BillingService
 
             $paid = $this->gateway->verify($payment, $callback);
             $payment->update(['status' => $paid ? 'Paid' : 'Failed', 'paid_at' => $paid ? now() : null]);
-            $order->update(['payment_status' => $paid ? 'Paid' : 'Failed']);
+            Order::query()->where('payment_id', $payment->id)->update(['payment_status' => $paid ? 'Paid' : 'Failed']);
 
             return $payment;
         });
+    }
+
+    private function allServed(int $sessionId): bool
+    {
+        return ! Order::query()->where('table_session_id', $sessionId)
+            ->whereNotIn('status', [OrderStatus::Served->value, OrderStatus::Completed->value, OrderStatus::Cancelled->value])->exists();
     }
 
     public function refund(string $paymentId, string $reason): Payment
