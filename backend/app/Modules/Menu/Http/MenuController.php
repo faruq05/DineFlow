@@ -3,6 +3,7 @@
 namespace App\Modules\Menu\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Menu\DishOptions;
 use App\Modules\Menu\Models\MenuCategory;
 use App\Modules\Menu\Models\MenuItem;
 use App\Modules\Menu\Requests\StoreCategoryRequest;
@@ -49,8 +50,7 @@ class MenuController extends Controller
 
     public function storeItem(StoreItemRequest $request, FileStorageProvider $storage): JsonResponse
     {
-        $data = $request->safe()->except('image');
-        $item = new MenuItem($data);
+        $item = new MenuItem($this->itemData($request));
         $item->image_path = $this->maybeStoreImage($request, $storage);
         $item->save();
 
@@ -60,7 +60,7 @@ class MenuController extends Controller
     public function updateItem(UpdateItemRequest $request, int $item, FileStorageProvider $storage): JsonResponse
     {
         $item = MenuItem::query()->findOrFail($item);
-        $item->fill($request->safe()->except('image'));
+        $item->fill($this->itemData($request));
         if ($path = $this->maybeStoreImage($request, $storage)) {
             if ($item->image_path) {
                 $storage->delete($item->image_path);
@@ -81,6 +81,17 @@ class MenuController extends Controller
         $item->delete();
 
         return response()->json(null, 204);
+    }
+
+    /** @return array<string, mixed> */
+    private function itemData(StoreItemRequest $request): array
+    {
+        $data = $request->safe()->except('image');
+        if (array_key_exists('options', $data)) {
+            $data['options'] = DishOptions::normalise($data['options']);
+        }
+
+        return $data;
     }
 
     private function maybeStoreImage(Request $request, FileStorageProvider $storage): ?string
@@ -122,7 +133,9 @@ class MenuController extends Controller
             'price_minor' => $i->price_minor,
             'emoji' => $i->emoji,
             'tags' => $i->tags ?? [],
-            'options' => $i->options ?? [],
+            'options' => DishOptions::normalise($i->options),
+            'allergens' => $i->allergens ?? [],
+            'allergen_names' => app(TenantContext::class)->get()->allergenNames($i->allergens),
             'is_available' => $i->is_available,
             'sort_order' => $i->sort_order,
             'image_url' => $i->image_path ? app(FileStorageProvider::class)->url($i->image_path) : null,

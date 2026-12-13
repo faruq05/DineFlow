@@ -8,7 +8,7 @@ import type { Tag } from "../assistant/engine";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import { FoodVisual } from "../FoodVisual";
-import { BillRows, RoundButton, useTableLabel } from "../parts";
+import { BillRows, RoundButton, useTableLabel, priceLabel } from "../parts";
 
 const TAGS: Tag[] = ["vegetarian", "halal", "spicy", "gluten-free"];
 
@@ -161,7 +161,7 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
                       <div className="pointer-events-none grid gap-1 p-4">
                         <h3 className="line-clamp-2 text-lg leading-snug">{m.name}</h3>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="df-price text-base">{formatMoney(m.price)}</span>
+                          <span className="df-price text-base">{priceLabel(m)}</span>
                           <span className="pointer-events-auto relative"><AddButton item={m} onAdd={onAdd} /></span>
                         </div>
                       </div>
@@ -271,7 +271,7 @@ function DishCard({ item, compact, onOpen, onAdd }: { item: MenuItem; compact: b
         <h3 className="text-base leading-snug">{item.name}</h3>
         <p className="line-clamp-2 text-xs leading-relaxed text-muted">{item.description}</p>
         <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
-          <span className="df-price text-base text-primary">{formatMoney(item.price)}</span>
+          <span className="df-price text-base text-primary">{priceLabel(item)}</span>
           {!item.available && <Badge tone="danger">{tr("Sold out")}</Badge>}
           {item.tags.includes("spicy") && <Badge tone="warning">{tr("Spicy")}</Badge>}
           {item.tags.includes("vegetarian") && <Badge tone="success">{tr("Veg")}</Badge>}

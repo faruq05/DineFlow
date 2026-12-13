@@ -14,6 +14,7 @@ Base path `/api/v1`, JSON. The full endpoint list with roles is [openapi.json](o
 - Prices are integers in minor units. Clients send ids and quantities, never prices or totals.
 - `Idempotency-Key` (8–100 letters, digits, `-`, `_`) is required to place an order, take or start a payment.
 - Totals are `{subtotal, charges: [{name, rate_bps, amount}], total}`. The owner sets the charges with `PATCH /dashboard/settings`.
+- Dish options: a `base` group is a size (exactly one pick, its price replaces the dish price); `add` groups add to it within `min`/`max`. Guests only receive what is switched on.
 - Errors: `401` not signed in, `403` wrong role, `404` unknown or another restaurant's record, `409` conflicting state, `422` invalid input (with `errors`), `429` too many requests.
 
 ## Main diner flow

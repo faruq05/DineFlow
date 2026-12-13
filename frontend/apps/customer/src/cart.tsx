@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { estimateTotals, type MenuItem, type Totals } from "@dineflow/mocks";
+import { dishPrice, estimateTotals, type MenuItem, type Totals } from "@dineflow/mocks";
 import { useToast } from "@dineflow/ui";
 import { api, newKey, store } from "./api";
 import { useMenu } from "./data";
@@ -35,11 +35,7 @@ interface CartCtx {
 const Ctx = createContext<CartCtx | null>(null);
 const POLL_MS = 4000;
 
-export function unitPrice(item: MenuItem, choices: Record<string, string[]>) {
-  let p = item.price;
-  for (const o of item.options ?? []) for (const c of o.choices) if (choices[o.id]?.includes(c.id)) p += c.price;
-  return p;
-}
+export const unitPrice = (item: MenuItem, choices: Record<string, string[]>) => dishPrice(item.price, item.options ?? [], choices);
 
 const labelsFor = (item: MenuItem, choices: Record<string, string[]>) =>
   (item.options ?? []).flatMap((o) => o.choices.filter((c) => choices[o.id]?.includes(c.id)).map((c) => c.label));

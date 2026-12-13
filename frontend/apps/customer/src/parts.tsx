@@ -1,3 +1,4 @@
+import { formatMoney, startingPrice, type MenuItem } from "@dineflow/mocks";
 import type { Totals } from "@dineflow/mocks";
 import { tr } from "@dineflow/i18n";
 /** Layout pieces shared by the diner screens. */
@@ -80,3 +81,10 @@ export function useTableLabel() {
   const { tableName, profile } = useMenu();
   return [tr("Table {0}", tableName.replace(/^T(?=\d)/, "")), profile.branch].filter(Boolean).join(" · ");
 }
+
+/** "From ৳180" where sizes change the price. */
+export function priceLabel(item: MenuItem) {
+  const { price, from } = startingPrice(item);
+  return from ? tr("From {0}", formatMoney(price)) : formatMoney(price);
+}
+

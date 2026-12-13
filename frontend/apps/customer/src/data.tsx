@@ -44,7 +44,8 @@ interface ApiMenu {
   categories: { name: string; name_bn: string | null; items: {
     id: string; name: string; name_bn: string | null; description: string; price: number; available: boolean; emoji: string | null;
     tags: string[]; image_url: string | null; calories: number | null; prep_minutes: number | null;
-    options: { id: string; label: string; required: boolean; choices: { id: string; label: string; price_minor: number }[] }[];
+    allergens: string[];
+    options: { id: string; label: string; min: number; max: number | null; price_mode: "add" | "base"; choices: { id: string; label: string; price_minor: number }[] }[];
   }[] }[];
 }
 
@@ -74,7 +75,8 @@ export async function loadMenu(token: string): Promise<MenuData> {
       // Uploaded photos are served by the API host; go through the same-origin proxy so phones can load them.
       image: i.image_url ? i.image_url.replace(/^https?:\/\/[^/]+(?=\/storage\/)/, "") : undefined,
       calories: i.calories ?? undefined, prepMinutes: i.prep_minutes ?? undefined,
-      options: i.options.map((o) => ({ ...o, choices: o.choices.map((ch) => ({ id: ch.id, label: ch.label, price: ch.price_minor })) })),
+      allergens: i.allergens,
+      options: i.options.map((o) => ({ id: o.id, label: o.label, min: o.min, max: o.max, priceMode: o.price_mode, choices: o.choices.map((ch) => ({ id: ch.id, label: ch.label, price: ch.price_minor })) })),
     }))),
   };
 }

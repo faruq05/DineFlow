@@ -2,6 +2,7 @@
 
 namespace App\Modules\Ordering;
 
+use App\Modules\Menu\DishOptions;
 use App\Modules\Menu\Models\MenuItem;
 use Illuminate\Validation\ValidationException;
 
@@ -31,19 +32,20 @@ class CartPricer
             $picked = $line['choices'] ?? [];
             $unit = $item->price_minor;
             $snapshot = [];
-            foreach ($item->options ?? [] as $option) {
+            foreach (DishOptions::available($item->options) as $option) {
                 $ids = array_values(array_unique($picked[$option['id']] ?? []));
                 unset($picked[$option['id']]);
-                if ($option['required'] && count($ids) !== 1) {
-                    $this->fail("lines.$i.choices", "Please choose one: {$option['label']}.");
+                if (count($ids) < $option['min'] || ($option['max'] !== null && count($ids) > $option['max'])) {
+                    $this->fail("lines.$i.choices", $this->howMany($option));
                 }
                 $byId = array_column($option['choices'], null, 'id');
                 foreach ($ids as $id) {
                     $choice = $byId[$id] ?? null;
                     if ($choice === null) {
-                        $this->fail("lines.$i.choices", 'Unknown choice.');
+                        $this->fail("lines.$i.choices", 'That choice is not available.');
                     }
-                    $unit += $choice['price_minor'];
+                    // A size replaces the dish price; everything else is added on top.
+                    $unit = $option['price_mode'] === 'base' ? $unit - $item->price_minor + $choice['price_minor'] : $unit + $choice['price_minor'];
                     $snapshot[] = ['option' => $option['label'], 'label' => $choice['label'], 'price_minor' => $choice['price_minor']];
                 }
             }
@@ -67,6 +69,19 @@ class CartPricer
             'lines.*.choices.*.*' => ['string', 'max:40'],
             'lines.*.note' => ['nullable', 'string', 'max:200'],
         ];
+    }
+
+    /** @param array{label: string, min: int, max: int|null} $option */
+    private function howMany(array $option): string
+    {
+        ['label' => $label, 'min' => $min, 'max' => $max] = $option;
+
+        return match (true) {
+            $min === 1 && $max === 1 => "Please choose one: $label.",
+            $max === null => "Please choose at least $min: $label.",
+            $min === 0 => "Please choose at most $max: $label.",
+            default => "Please choose $min to $max: $label.",
+        };
     }
 
     private function fail(string $key, string $message): never

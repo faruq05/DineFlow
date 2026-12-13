@@ -14,6 +14,7 @@ class MenuCategory extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    /** @return HasMany<MenuItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(MenuItem::class);

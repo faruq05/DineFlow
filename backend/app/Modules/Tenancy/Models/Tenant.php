@@ -51,6 +51,35 @@ class Tenant extends Model
         return array_values(array_filter($old, fn (array $c) => $c['rate_bps'] > 0));
     }
 
+    private const COMMON_ALLERGENS = ['gluten' => 'Gluten', 'milk' => 'Milk', 'eggs' => 'Eggs', 'peanuts' => 'Peanuts', 'tree-nuts' => 'Tree nuts', 'fish' => 'Fish', 'shellfish' => 'Shellfish', 'soy' => 'Soy', 'sesame' => 'Sesame', 'mustard' => 'Mustard'];
+
+    /**
+     * The allergens this restaurant labels its dishes with. A common list until it saves its own.
+     *
+     * @return list<array{id: string, name: string, enabled: bool}>
+     */
+    public function allergens(): array
+    {
+        if (isset($this->settings['allergens'])) {
+            return array_values($this->settings['allergens']);
+        }
+
+        return array_map(fn (string $id, string $name) => ['id' => $id, 'name' => $name, 'enabled' => true], array_keys(self::COMMON_ALLERGENS), self::COMMON_ALLERGENS);
+    }
+
+    /**
+     * Names to show for a dish, leaving out allergens the restaurant switched off or removed.
+     *
+     * @param  list<string>|null  $ids
+     * @return list<string>
+     */
+    public function allergenNames(?array $ids): array
+    {
+        $shown = array_filter($this->allergens(), fn (array $a) => $a['enabled'] && in_array($a['id'], $ids ?? [], true));
+
+        return array_column($shown, 'name');
+    }
+
     /** Text the diner sees at the table. @return array<string, ?string> */
     public function profile(): array
     {

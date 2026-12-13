@@ -6,6 +6,7 @@ Read this file at session start; open other docs only for the current task. Upda
 
 ## 1. Current plan (simplified MVP, ~8 wks)
 - Scope: one branch per restaurant, roles `owner|waiter|kitchen`, polling (no Reverb), minimal admin.
+- In MVP (Omor, 2026-12-13): dish sizes, add-ons and allergens, set up and switched on or off by each restaurant (`Menu\DishOptions`, `settings.allergens`).
 - Deferred: AI, embeds, loyalty, CRM, WhatsApp, plans/metering, WP plugin, Postgres RLS, custom roles, multi-branch.
 - **S1 (wk 1–2)** scaffold ✅, Docker ✅, auth + signup ✅, menu + images ✅, tables + QR ✅, seed ✅, mock guard ✅, frontend shell ✅ (Omor, PR #2), wired to API ✅.
 - **S2 (wk 3–4)** ✅ QR menu, cart, mock OTP, pay-at-restaurant order, live board + tracking (polling), restaurant settings + theme.

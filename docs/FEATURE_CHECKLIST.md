@@ -65,6 +65,7 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ⬜ **Password reset** — via Mailpit locally.
 
 ## 3. Menu & tables (Phase 2)
+- ✅ **Sizes, add-ons and allergens** — per dish: a size sets the price, add-ons add to it, with least/most picks and an on/off switch per group and choice. Each restaurant keeps its own allergen list; guests and staff see a dish's allergens.
 - ✅ **Categories and items CRUD** — price in minor units, tenant-isolated.
 - ✅ **Image upload** — jpg/png/webp up to 2 MB, stored on local disk.
 - ✅ **Table management API** — create tables; `dining_tables`.
@@ -75,7 +76,6 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 - ✅ **Printable QR codes** — per table.
 - ✅ **Public menu endpoint** — items by QR token; customer app shows the real menu and the restaurant's saved theme.
 - ✅ **Sold-out toggle**.
-- ⬜ **Variants, modifiers, allergens** — deferred unless you confirm they're needed for MVP. 🧑
 
 ## 4. Cart, order & OTP (Phase 3 / S2)
 - ✅ **Server-side cart and pricing** — totals computed only on the backend (`quote` and order submit).
