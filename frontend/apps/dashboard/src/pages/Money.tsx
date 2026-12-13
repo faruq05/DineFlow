@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { formatMoney, restaurant } from "@dineflow/mocks";
 import { Badge, Button, Card, Icon, Select, cx } from "@dineflow/ui";
 import { api, newKey, type ApiOrder, type Bill } from "../api";
-import { Empty, PageHeader, clock, tableNo, useAction, useLoad } from "../kit";
+import { DishThumb, Empty, PageHeader, Stat, Stats, clock, tableNo, useAction, useDishes, useLoad } from "../kit";
 
 const Row = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
   <div className={cx("flex justify-between gap-3", strong ? "border-t border-line pt-3 text-lg font-semibold" : "text-sm text-muted")}>
@@ -18,6 +18,7 @@ export function Cashier() {
   const { run, busy } = useAction();
   const attempt = useRef<{ sig: string; key: string }>(undefined);
   const picked = bills?.find((b) => b.id === params.get("session")) ?? bills?.[0];
+  const dishes = useDishes();
 
   async function settle(method: "cash" | "card" | null) {
     if (!picked) return;
@@ -34,10 +35,20 @@ export function Cashier() {
   return (
     <section>
       <div className="print:hidden"><PageHeader title="Cashier" subtitle="Open tables waiting to be settled" /></div>
+      {bills && (
+        <div className="print:hidden">
+          <Stats>
+            <Stat icon="table" label="Open tables" value={String(bills.length)} />
+            <Stat icon="bill" tone="accent" label="Still to collect" value={formatMoney(bills.reduce((n, b) => n + b.totals.due, 0))} />
+            <Stat icon="check" tone="success" label="Paid, ready to close" value={String(bills.filter((b) => b.totals.due === 0).length)} />
+            <Stat icon="orders" tone="secondary" label="Orders on open tables" value={String(bills.reduce((n, b) => n + b.orders.length, 0))} />
+          </Stats>
+        </div>
+      )}
       {bills && bills.length === 0 && <Empty icon="cash">No open tables. Everything is settled.</Empty>}
       {bills && bills.length > 0 && picked && (
-        <div className="grid gap-4 lg:grid-cols-[18rem_1fr] lg:items-start">
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 print:hidden" aria-label="Open checks">
+        <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start 2xl:grid-cols-[34rem_minmax(0,1fr)]">
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 print:hidden" aria-label="Open checks">
             {bills.map((b) => (
               <li key={b.id}>
                 <button type="button" aria-pressed={picked.id === b.id} onClick={() => setParams({ session: b.id }, { replace: true })}
@@ -55,7 +66,7 @@ export function Cashier() {
             ))}
           </ul>
 
-          <Card className="grid gap-4 p-5">
+          <Card className="grid content-start gap-4 p-5 md:max-lg:order-first">
             <div className="hidden text-center print:block">
               <p className="text-xl font-bold">{restaurant.name}</p>
               <p className="text-sm">{new Date().toLocaleString()}</p>
@@ -66,13 +77,14 @@ export function Cashier() {
             </div>
             <ul className="grid gap-1.5 border-y border-line py-3">
               {picked.orders.flatMap((o) => o.items.map((i, k) => (
-                <li key={`${o.id}-${k}`} className="flex justify-between gap-3 text-sm">
-                  <span>{i.qty}× {i.name}{i.choices.length > 0 && <span className="text-muted"> ({i.choices.map((c) => c.label).join(", ")})</span>}</span>
+                <li key={`${o.id}-${k}`} className="flex items-center gap-3 py-1 text-sm">
+                  <DishThumb dish={dishes.get(i.name)} className="size-10 print:hidden" />
+                  <span className="min-w-0 flex-1">{i.qty}× {i.name}{i.choices.length > 0 && <span className="text-muted"> ({i.choices.map((c) => c.label).join(", ")})</span>}</span>
                   <span className="df-price">{formatMoney(i.qty * i.unit_price)}</span>
                 </li>
               )))}
             </ul>
-            <dl className="grid gap-1.5 rounded-md bg-low p-4">
+            <dl className="grid gap-1.5 rounded-md bg-low p-4 sm:w-full sm:max-w-md sm:justify-self-end">
               <Row k="Subtotal" v={formatMoney(picked.totals.subtotal)} />
               <Row k={`Service charge${pct(picked.totals.service_charge, picked.totals.subtotal)}`} v={formatMoney(picked.totals.service_charge)} />
               {picked.totals.duty > 0 && <Row k="Supplementary duty" v={formatMoney(picked.totals.duty)} />}
@@ -118,8 +130,14 @@ export function Cancellations({ orders, refresh, owner }: { orders: ApiOrder[]; 
   return (
     <section>
       <PageHeader title="Cancellations and refunds" subtitle="Every change is recorded in the activity log" />
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <Card className="grid gap-4 p-5">
+      <Stats>
+        <Stat icon="undo" label="Can be cancelled" value={String(open.length)} hint="Not yet ready or served" />
+        <Stat icon="check" tone="success" label="Ready or served" value={String(orders.filter((o) => ["Ready", "Served"].includes(o.status)).length)} hint="These stay on the bill" />
+        <Stat icon="close" tone="danger" label="Cancelled" value={String(orders.filter((o) => o.status === "Cancelled").length)} hint="In the current list" />
+        <Stat icon="bill" tone="accent" label="Value still cancellable" value={formatMoney(open.reduce((n, o) => n + o.totals.total, 0))} />
+      </Stats>
+      <div className="grid gap-4 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start">
+        <Card className="grid gap-4 p-5 lg:sticky lg:top-20">
           <h2 className="text-lg">Cancel an order</h2>
           {!chosen ? <p className="text-sm text-muted">No order can be cancelled right now. Orders that are ready or served stay on the bill.</p> : (
             <>
@@ -149,7 +167,7 @@ function Refunds({ reason }: { reason: string }) {
     <Card className="grid content-start gap-3 p-5">
       <h2 className="text-lg">Recent payments</h2>
       {rows?.length === 0 && <p className="text-sm text-muted">No payments yet.</p>}
-      <ul className="grid gap-2">
+      <ul className="grid max-h-[70dvh] content-start gap-2 overflow-y-auto 2xl:grid-cols-2">
         {rows?.map((p) => (
           <li key={p.id} className="flex items-center gap-3 rounded-md border border-line p-3">
             <div className="min-w-0 flex-1">

@@ -3,7 +3,7 @@ import qrcode from "qrcode-generator";
 import { restaurant } from "@dineflow/mocks";
 import { Badge, Button, Card, Field, Icon, Sheet, Switch } from "@dineflow/ui";
 import { api, type Table } from "../api";
-import { Empty, PageHeader, tableNo, useAction, useLoad } from "../kit";
+import { Empty, PageHeader, Stat, Stats, tableNo, useAction, useLoad } from "../kit";
 
 function QrImage({ url }: { url: string }) {
   const qr = qrcode(0, "M");
@@ -67,6 +67,12 @@ export function QrTables({ owner }: { owner: boolean }) {
               <Button disabled={missing.length === 0} loading={busy} onClick={() => void batch()}>+ Make missing codes ({missing.length})</Button>
             </>
           )} />
+        <Stats>
+          <Stat icon="table" label="Tables" value={String(sorted.length)} hint={`${sorted.reduce((n, t) => n + (t.capacity ?? 0), 0)} seats`} />
+          <Stat icon="qr" tone="success" label="QR active" value={String(sorted.length - missing.length)} />
+          <Stat icon="close" tone="danger" label="Without a code" value={String(missing.length)} />
+          <Stat icon="pin" tone="secondary" label="Areas" value={String(new Set(sorted.map((t) => t.area).filter(Boolean)).size)} />
+        </Stats>
         {localOnly && <p role="status" className="mb-4 rounded-md bg-warning/15 p-3 text-sm text-warning">These codes point to “localhost”, which only this computer can open. Set CUSTOMER_APP_URL to this computer’s network address before printing for phones.</p>}
         {owner && (
           <Card className="mb-4 p-4">
@@ -80,9 +86,9 @@ export function QrTables({ owner }: { owner: boolean }) {
         )}
       </div>
       {tables && tables.length === 0 && <Empty icon="qr">Add your first table above.</Empty>}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 print:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 print:grid-cols-2">
         {sorted.map((t) => (
-          <Card key={t.id} className={`grid content-start justify-items-center gap-3 p-5 text-center print:break-inside-avoid ${!links[t.id] || (printing !== null && printing !== t.id) ? "print:hidden" : ""}`}>
+          <Card key={t.id} className={`grid content-start justify-items-center gap-3 p-3 text-center sm:p-5 print:break-inside-avoid ${!links[t.id] || (printing !== null && printing !== t.id) ? "print:hidden" : ""}`}>
             <p className="hidden font-display text-lg font-bold print:block">{restaurant.name}</p>
             {links[t.id] ? <QrImage url={links[t.id]!} /> : <span className="grid size-24 place-items-center rounded-md bg-low text-muted"><Icon name="qr" size={44} /></span>}
             <div>
@@ -94,10 +100,10 @@ export function QrTables({ owner }: { owner: boolean }) {
               <Badge tone={!t.is_active ? "warning" : t.has_active_qr ? "success" : "neutral"} className="justify-self-center">{!t.is_active ? "Table closed" : t.has_active_qr ? "QR active" : "No QR yet"}</Badge>
               {links[t.id] && <a href={links[t.id]} target="_blank" rel="noreferrer" className="break-all font-mono text-xs text-primary underline">{links[t.id]}</a>}
               {owner && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2 sm:grid-cols-2">
                   <Button size="sm" variant="outline" disabled={!links[t.id]} onClick={() => print(t.id)}>Print card</Button>
                   <Button size="sm" variant="soft" disabled={busy} onClick={() => void rotate(t)}>{t.has_active_qr ? "New code" : "Make code"}</Button>
-                  <Button size="sm" variant="ghost" className="col-span-2" onClick={() => setEditing(t)}><Icon name="edit" size={14} />Edit table</Button>
+                  <Button size="sm" variant="ghost" className="sm:col-span-2" onClick={() => setEditing(t)}><Icon name="edit" size={14} />Edit table</Button>
                 </div>
               )}
             </div>

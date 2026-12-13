@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatMoney } from "@dineflow/mocks";
 import { Button, Card, Chip, Icon, Quantity, Sheet, cx } from "@dineflow/ui";
-import { api, newKey, photo, type Category, type Dish, type Table } from "../api";
-import { Empty, PageHeader, Pills, tableNo, useAction, useLoad } from "../kit";
+import { api, newKey, type Category, type Dish, type Table } from "../api";
+import { DishThumb, Empty, PageHeader, Pills, tableNo, useAction, useLoad } from "../kit";
 
 interface Line { key: string; dish: Dish; qty: number; choices: Record<string, string[]>; note: string; unit: number }
 
@@ -47,7 +47,7 @@ export function TakeOrder() {
       <PageHeader title="Take an order" subtitle="For guests who would rather order with you" />
       <div className="grid gap-4 xl:grid-cols-[1fr_22rem] xl:items-start">
         <div className="grid min-w-0 content-start gap-3">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Table">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="Table">
             {open.map((t) => (
               <button key={t.id} type="button" aria-pressed={tableId === t.id} onClick={() => setTableId(t.id)}
                 className={cx("h-12 min-w-16 shrink-0 cursor-pointer rounded-md border px-3 font-display font-bold", tableId === t.id ? "border-primary bg-primary text-primary-fg" : "border-line bg-surface hover:border-primary")}>
@@ -58,32 +58,33 @@ export function TakeOrder() {
           <Pills label="Categories" value={cat} onChange={setCat}
             items={[{ value: 0, label: "All" }, ...(menu ?? []).filter((c) => c.is_active).map((c) => ({ value: c.id, label: c.name_en }))]} />
           {menu && dishes.length === 0 && <Empty icon="book">No dishes here yet.</Empty>}
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {dishes.map((d) => (
               <li key={d.id}>
                 <button type="button" disabled={!d.is_available} onClick={() => (d.options.length ? setPicking(d) : add(d))}
-                  className="df-card flex w-full cursor-pointer items-center gap-3 p-2.5 text-left transition hover:border-primary disabled:cursor-default disabled:opacity-50">
-                  <span aria-hidden className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-low text-2xl">
-                    {d.image_url ? <img src={photo(d.image_url)!} alt="" className="size-full object-cover" /> : d.emoji ?? "🍽️"}
+                  className="df-card df-lift grid h-full w-full cursor-pointer content-start overflow-hidden text-left disabled:cursor-default disabled:opacity-50">
+                  <span className="relative block">
+                    <DishThumb dish={d} className="aspect-[4/3] w-full rounded-none text-4xl" />
+                    <span className="absolute bottom-2 right-2 grid size-9 place-items-center rounded-full bg-primary text-primary-fg shadow-pop"><Icon name="plus" size={16} /></span>
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{d.name_en}</span>
+                  <span className="grid gap-0.5 p-2.5">
+                    <span className="truncate text-sm font-medium">{d.name_en}</span>
                     <span className="df-price text-sm text-primary">{d.is_available ? formatMoney(d.price_minor) : "Sold out"}</span>
                   </span>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-fg"><Icon name="plus" size={16} /></span>
                 </button>
               </li>
             ))}
           </ul>
         </div>
 
-        <Card className="grid gap-3 p-4 xl:sticky xl:top-6">
+        <Card id="ticket" className="grid scroll-mt-20 gap-3 p-4 xl:sticky xl:top-20">
           <h2 className="text-lg">{table ? `Table ${tableNo(table.name)} ticket` : "Ticket"}</h2>
           {lines.length === 0 && <p className="text-sm text-muted">Tap dishes to add them.</p>}
           <ul className="grid gap-3">
             {lines.map((l) => (
               <li key={l.key} className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
+                <DishThumb dish={l.dish} className="size-12" />
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{l.dish.name_en}</p>
                   <p className="truncate text-xs text-muted">
                     {l.dish.options.flatMap((o) => o.choices.filter((c) => l.choices[o.id]?.includes(c.id)).map((c) => c.label)).concat(l.note ? [l.note] : []).join(", ")}
@@ -100,6 +101,11 @@ export function TakeOrder() {
           </Button>
         </Card>
       </div>
+      {lines.length > 0 && (
+        <a href="#ticket" className="fixed inset-x-3 bottom-20 z-10 flex items-center justify-between rounded-button bg-fg px-5 py-3 text-sm font-semibold text-bg shadow-pop xl:hidden">
+          <span>View ticket · {lines.reduce((n, l) => n + l.qty, 0)} dishes</span><span className="df-price">{formatMoney(total)}</span>
+        </a>
+      )}
       <OptionSheet key={picking?.id ?? 0} dish={picking} onClose={() => setPicking(null)} onAdd={(c, n) => { add(picking!, c, n); setPicking(null); }} />
     </section>
   );

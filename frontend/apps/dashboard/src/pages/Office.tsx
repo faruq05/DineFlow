@@ -2,73 +2,62 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { formatMoney } from "@dineflow/mocks";
-import { Button, Card, Icon, cx, type IconName } from "@dineflow/ui";
+import { Badge, Button, Card, Icon, cx, type IconName } from "@dineflow/ui";
 import { api, type ApiOrder, type ServiceRequest } from "../api";
-import { Empty, PageHeader, Stat, clock, minutesSince, tableNo, useAction, useLoad } from "../kit";
-
-const today = () => new Date().toLocaleDateString("en-CA");
-
-interface Daily {
-  date: string; sales: number; orders: number; average: number; cancelled: number; service_charge: number; duty: number; tax: number; refunded: number;
-  paid: { cash: number; card: number; online: number };
-  top: { name: string; qty: number; revenue: number }[];
-  week: { date: string; sales: number }[];
-}
+import { DayBars, DishThumb, Empty, PageHeader, Panel, Pills, ShareBars, Stat, Stats, clock, minutesSince, tableNo, today, useAction, useDishes, useLoad, type Daily } from "../kit";
 
 export function Report() {
   const [date, setDate] = useState(today);
   const [r] = useLoad<Daily>(`/dashboard/reports/daily?date=${date}`, 30000);
-  const peak = Math.max(1, ...(r?.week.map((d) => d.sales) ?? []));
+  const dishes = useDishes();
+  const best = Math.max(1, ...(r?.top.map((t) => t.revenue) ?? []));
   const collected = r ? r.paid.cash + r.paid.card + r.paid.online : 0;
   return (
     <section>
       <PageHeader title="Daily report" subtitle="Sales are orders placed that day, without cancelled ones"
         action={<input type="date" value={date} max={today()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Report day" className="h-10 rounded-full border border-line bg-surface px-4 text-sm" />} />
       {r && (
-        <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <>
+          <Stats>
             <Stat icon="chart" label="Gross dine-in sales" value={formatMoney(r.sales)} />
-            <Stat icon="orders" label="Orders" value={String(r.orders)} hint={`Average ${formatMoney(r.average)}`} />
-            <Stat icon="cash" label="Collected" value={formatMoney(collected)} hint={r.refunded ? `${formatMoney(r.refunded)} refunded` : "No refunds"} />
-            <Stat icon="bill" label="VAT + duty + service" value={formatMoney(r.tax + r.duty + r.service_charge)} hint={`${r.cancelled} cancelled orders`} />
-          </div>
+            <Stat icon="orders" tone="accent" label="Orders" value={String(r.orders)} hint={`Average ${formatMoney(r.average)}`} />
+            <Stat icon="cash" tone="success" label="Collected" value={formatMoney(collected)} hint={r.refunded ? `${formatMoney(r.refunded)} refunded` : "No refunds"} />
+            <Stat icon="bill" tone="secondary" label="VAT + duty + service" value={formatMoney(r.tax + r.duty + r.service_charge)} hint={`${r.cancelled} cancelled orders`} />
+          </Stats>
 
-          <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-            <Card className="p-5">
-              <h2 className="mb-4 text-lg">Last 7 days</h2>
-              <ol className="flex h-48 items-end gap-2" aria-label="Sales by day">
-                {r.week.map((d) => (
-                  <li key={d.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5" title={`${d.date}: ${formatMoney(d.sales)}`}>
-                    <span className="df-price hidden truncate text-[0.65rem] text-muted sm:block">{d.sales ? formatMoney(d.sales) : "–"}</span>
-                    <span className={cx("w-full max-w-10 rounded-t-sm", d.date === r.date ? "bg-primary" : "bg-primary/35")} style={{ height: `${Math.max(2, (d.sales / peak) * 100)}%` }} />
-                    <span className="text-xs text-muted">{new Date(`${d.date}T12:00:00`).toLocaleDateString([], { weekday: "short" })}</span>
-                    <span className="sr-only">{formatMoney(d.sales)}</span>
-                  </li>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <Panel title="Last 7 days" action={<span className="text-xs text-muted">Week total <b className="df-price text-fg">{formatMoney(r.week.reduce((n, d) => n + d.sales, 0))}</b></span>}>
+              <DayBars days={r.week} selected={r.date} className="h-72" allLabels />
+            </Panel>
+            <Panel title="How guests paid">
+              <ShareBars rows={(["cash", "card", "online"] as const).map((m) => ({ label: m, value: r.paid[m], shown: formatMoney(r.paid[m]) }))} />
+              <p className="mt-4 text-xs text-muted">Online is the test gateway for now.</p>
+              <dl className="mt-4 grid gap-2 border-t border-line pt-4 text-sm">
+                {([["VAT", r.tax], ["Service charge", r.service_charge], ["Supplementary duty", r.duty], ["Refunded", r.refunded]] as const).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="df-price">{formatMoney(v)}</dd></div>
                 ))}
-              </ol>
-            </Card>
-            <Card className="grid content-start gap-3 p-5">
-              <h2 className="text-lg">How guests paid</h2>
-              {(["cash", "card", "online"] as const).map((m) => (
-                <div key={m} className="grid gap-1">
-                  <div className="flex justify-between text-sm"><span className="capitalize">{m}</span><span className="df-price">{formatMoney(r.paid[m])}</span></div>
-                  <span className="h-2 overflow-hidden rounded-full bg-high"><span className="block h-full rounded-full bg-secondary" style={{ width: `${collected ? (r.paid[m] / collected) * 100 : 0}%` }} /></span>
-                </div>
-              ))}
-              <p className="text-xs text-muted">Online is the test gateway for now.</p>
-            </Card>
+              </dl>
+            </Panel>
           </div>
 
-          <Card className="overflow-x-auto p-5">
-            <h2 className="mb-3 text-lg">Top selling dishes</h2>
-            {r.top.length === 0 ? <p className="text-sm text-muted">No sales on this day.</p> : (
-              <table className="w-full min-w-72 text-sm">
-                <thead><tr className="border-b border-line text-left text-xs text-muted"><th className="py-2 font-medium">Dish</th><th className="py-2 text-right font-medium">Qty</th><th className="py-2 text-right font-medium">Revenue</th></tr></thead>
-                <tbody>{r.top.map((t) => <tr key={t.name} className="border-b border-line last:border-0"><td className="py-2.5">{t.name}</td><td className="df-price py-2.5 text-right">{t.qty}</td><td className="df-price py-2.5 text-right">{formatMoney(t.revenue)}</td></tr>)}</tbody>
+          <Panel title="Top selling dishes" className="mt-4" flush>
+            {r.top.length === 0 ? <p className="p-4 text-sm text-muted">No sales on this day.</p> : (
+              <table className="w-full text-sm">
+                <thead><tr className="border-b border-line bg-low text-left text-xs text-muted"><th className="px-4 py-2 font-medium">Dish</th><th className="hidden w-1/3 px-4 py-2 font-medium md:table-cell">Share of the best seller</th><th className="px-4 py-2 text-right font-medium">Qty</th><th className="px-4 py-2 text-right font-medium">Revenue</th></tr></thead>
+                <tbody>
+                  {r.top.map((t) => (
+                    <tr key={t.name} className="border-b border-line last:border-0">
+                      <td className="px-4 py-2"><span className="flex items-center gap-3"><DishThumb dish={dishes.get(t.name)} className="size-11" />{t.name}</span></td>
+                      <td className="hidden px-4 py-2 md:table-cell"><span className="block h-2 rounded-full bg-high"><span className="block h-full rounded-r-[4px] bg-primary" style={{ width: `${(t.revenue / best) * 100}%` }} /></span></td>
+                      <td className="df-price px-4 py-2 text-right">{t.qty}</td>
+                      <td className="df-price px-4 py-2 text-right">{formatMoney(t.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
               </table>
             )}
-          </Card>
-        </div>
+          </Panel>
+        </>
       )}
     </section>
   );
@@ -90,42 +79,64 @@ export function Alerts({ orders, requests, refresh }: { orders: ApiOrder[]; requ
   );
 
   return (
-    <section className="max-w-3xl">
+    <section>
       <PageHeader title="Notifications" subtitle={`${total} open ${total === 1 ? "alert" : "alerts"}`} />
-      {total === 0 && <Empty icon="bell">All quiet.</Empty>}
-      <div className="grid gap-2">
-        {requests.map((r) => (
-          <Alert key={r.id} urgent icon={r.type === "bill" ? "bill" : "bell"} title={`Table ${tableNo(r.table)} ${r.type === "bill" ? "asked for the bill" : "called a server"}`} detail={`${minutesSince(r.at)} min ago`}
-            action={<Button size="sm" disabled={busy} onClick={() => void done(r.id)}>Acknowledge</Button>} />
-        ))}
-        {fresh.map((o) => (
-          <Alert key={o.id} icon="orders" title={`New order ${o.number} · Table ${tableNo(o.table)}`} detail={`${clock(o.placed_at)} · ${formatMoney(o.totals.total)}`}
-            action={<Button size="sm" variant="soft" onClick={() => go("/orders")}>View</Button>} />
-        ))}
-      </div>
+      {total === 0 ? <Empty icon="bell">All quiet.</Empty> : (
+        <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
+          <Panel title={`Guests asking for help (${requests.length})`}>
+            <div className="grid gap-2">
+              {requests.length === 0 && <p className="text-sm text-muted">No calls right now.</p>}
+              {requests.map((r) => (
+                <Alert key={r.id} urgent icon={r.type === "bill" ? "bill" : "bell"} title={`Table ${tableNo(r.table)} ${r.type === "bill" ? "asked for the bill" : "called a server"}`} detail={`${minutesSince(r.at)} min ago`}
+                  action={<Button size="sm" disabled={busy} onClick={() => void done(r.id)}>Acknowledge</Button>} />
+              ))}
+            </div>
+          </Panel>
+          <Panel title={`New orders (${fresh.length})`}>
+            <div className="grid gap-2">
+              {fresh.length === 0 && <p className="text-sm text-muted">Every order has been accepted.</p>}
+              {fresh.map((o) => (
+                <Alert key={o.id} icon="orders" title={`New order ${o.number} · Table ${tableNo(o.table)}`} detail={`${clock(o.placed_at)} · ${formatMoney(o.totals.total)}`}
+                  action={<Button size="sm" variant="soft" onClick={() => go("/orders")}>View</Button>} />
+              ))}
+            </div>
+          </Panel>
+        </div>
+      )}
     </section>
   );
 }
 
 interface Event { kind: "order" | "payment" | "refund" | "cancel"; who: string; what: string; where: string; amount: number | null; at: string }
 
+const KINDS = { order: ["Order", "primary"], payment: ["Payment", "success"], refund: ["Refund", "danger"], cancel: ["Cancelled", "danger"] } as const;
+
 export function Activity() {
   const [events] = useLoad<Event[]>("/dashboard/activity", 15000);
+  const [kind, setKind] = useState("");
+  const shown = (events ?? []).filter((e) => !kind || e.kind === kind);
   return (
-    <section className="max-w-3xl">
+    <section>
       <PageHeader title="Activity log" subtitle="Orders, payments, cancellations and refunds, newest first" />
-      {events && events.length === 0 && <Empty icon="log">Nothing has happened yet.</Empty>}
-      {events && events.length > 0 && (
-        <Card className="p-2">
+      <div className="mb-4">
+        <Pills label="Kind" value={kind} onChange={setKind}
+          items={[{ value: "", label: "Everything", count: events?.length }, ...Object.entries(KINDS).map(([value, [label]]) => ({ value, label, count: events?.filter((e) => e.kind === value).length }))]} />
+      </div>
+      {events && shown.length === 0 && <Empty icon="log">Nothing to show.</Empty>}
+      {shown.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="hidden grid-cols-[9rem_7rem_12rem_minmax(0,1fr)_minmax(0,1fr)_7rem] gap-3 border-b border-line bg-low px-4 py-2 text-xs font-medium text-muted lg:grid">
+            <span>Time</span><span>Type</span><span>Who</span><span>What happened</span><span>Where</span><span className="text-right">Amount</span>
+          </div>
           <ol className="divide-y divide-line">
-            {events.map((e, i) => (
-              <li key={i} className="flex items-center gap-3 p-3">
-                <span className={cx("size-2.5 shrink-0 rounded-full", e.kind === "payment" ? "bg-success" : e.kind === "order" ? "bg-primary" : "bg-danger")} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm"><b>{e.who}</b> {e.what}{e.amount !== null && <span className="df-price"> · {formatMoney(e.amount)}</span>}</p>
-                  {e.where && <p className="truncate text-xs text-muted">{e.where}</p>}
-                </div>
-                <time className="shrink-0 font-mono text-xs text-muted" dateTime={e.at}>{new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
+            {shown.map((e, i) => (
+              <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-2.5 text-sm lg:grid-cols-[9rem_7rem_12rem_minmax(0,1fr)_minmax(0,1fr)_7rem] lg:items-center">
+                <time className="font-mono text-xs text-muted max-lg:order-4 max-lg:text-right" dateTime={e.at}>{new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
+                <span className="max-lg:order-2 max-lg:justify-self-end"><Badge tone={KINDS[e.kind][1]}>{KINDS[e.kind][0]}</Badge></span>
+                <span className="truncate font-semibold max-lg:order-1">{e.who}</span>
+                <span className="max-lg:order-3">{e.what}</span>
+                <span className="truncate text-muted max-lg:order-5">{e.where}</span>
+                <span className="df-price text-right max-lg:order-6">{e.amount !== null ? formatMoney(e.amount) : ""}</span>
               </li>
             ))}
           </ol>

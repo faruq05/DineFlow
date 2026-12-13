@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { formatMoney } from "@dineflow/mocks";
 import { Badge, Button, Card, Field, Icon, Select, Sheet, Switch, cx } from "@dineflow/ui";
-import { api, photo, type Category, type Dish, type Option } from "../api";
-import { Empty, PageHeader, Pills, useAction, useLoad } from "../kit";
+import { api, type Category, type Dish, type Option } from "../api";
+import { DishThumb, Empty, PageHeader, Pills, Stat, Stats, useAction, useLoad } from "../kit";
 
 export function MenuEditor({ owner }: { owner: boolean }) {
   const [menu, reload] = useLoad<Category[]>("/dashboard/menu");
@@ -48,7 +48,13 @@ export function MenuEditor({ owner }: { owner: boolean }) {
             <Button disabled={categories.length === 0} onClick={() => setEditing("new")}>+ Add dish</Button>
           </>
         )} />
-      <div className="mb-4 grid gap-3 md:grid-cols-[1fr_16rem]">
+      <Stats>
+        <Stat icon="book" label="Dishes" value={String(all.length)} hint={`${categories.length} categories`} />
+        <Stat icon="check" tone="success" label="On sale" value={String(all.filter((d) => d.is_available).length)} />
+        <Stat icon="close" tone="danger" label="Sold out" value={String(all.filter((d) => !d.is_available).length)} />
+        <Stat icon="coin" tone="accent" label="Average price" value={formatMoney(all.length ? Math.round(all.reduce((n, d) => n + d.price_minor, 0) / all.length / 100) * 100 : 0)} />
+      </Stats>
+      <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_16rem]">
         <Pills label="Categories" value={cat} onChange={setCat}
           items={[{ value: 0, label: "All", count: all.length }, ...categories.map((c) => ({ value: c.id, label: c.name_en, count: c.items.length }))]} />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter dishes" aria-label="Filter dishes"
@@ -65,22 +71,20 @@ export function MenuEditor({ owner }: { owner: boolean }) {
         </div>
       )}
       {menu && shown.length === 0 && <Empty icon="book">{categories.length === 0 ? "Start by adding a category, then dishes." : "No dishes match."}</Empty>}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {shown.map((d) => (
-          <Card key={d.id} className="grid gap-3 p-4">
-            <div className="flex items-start gap-3">
-              <span aria-hidden className={cx("grid size-16 shrink-0 place-items-center overflow-hidden rounded-md bg-low text-3xl", !d.is_available && "grayscale")}>
-                {d.image_url ? <img src={photo(d.image_url)!} alt="" className="size-full object-cover" /> : d.emoji ?? "🍽️"}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate text-base">{d.name_en}</h2>
-                <p className="df-price text-sm text-primary">{formatMoney(d.price_minor)}</p>
-                <p className="truncate text-xs text-muted">{categories.find((c) => c.id === d.menu_category_id)?.name_en}{d.options.length > 0 && ` · ${d.options.length} option groups`}</p>
-              </div>
-              <Badge tone={d.is_available ? "success" : "danger"}>{d.is_available ? "In stock" : "Sold out"}</Badge>
+          <Card key={d.id} className="flex flex-col overflow-hidden">
+            <div className="relative">
+              <DishThumb dish={d} className={cx("aspect-[4/3] w-full rounded-none text-5xl", !d.is_available && "grayscale")} />
+              <Badge tone={d.is_available ? "success" : "danger"} className="absolute left-2 top-2 bg-surface">{d.is_available ? "On sale" : "Sold out"}</Badge>
+            </div>
+            <div className="flex-1 p-3">
+              <h2 className="truncate text-sm sm:text-base">{d.name_en}</h2>
+              <p className="truncate text-xs text-muted">{categories.find((c) => c.id === d.menu_category_id)?.name_en}{d.options.length > 0 && ` · ${d.options.length} options`}</p>
+              <p className="df-price mt-1 text-base text-primary">{formatMoney(d.price_minor)}</p>
             </div>
             {owner && (
-              <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
                 <Switch label="On sale" checked={d.is_available} onChange={() => void toggle(d)} />
                 <Button size="sm" variant="soft" onClick={() => setEditing(d)}><Icon name="edit" size={14} />Edit</Button>
               </div>

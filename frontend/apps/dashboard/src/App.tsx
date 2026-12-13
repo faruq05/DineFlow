@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { restaurant } from "@dineflow/mocks";
 import { defaultTheme, mergeTheme, useTheme, type ThemePatch } from "@dineflow/theme";
-import { Assistant, Icon, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
+import { Assistant, Button, Icon, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
 import { api, ApiError, session, toOrder, type ApiOrder, type ServiceRequest } from "./api";
 import { staffReply } from "./brain";
 import { Login } from "./Login";
 import { Kitchen, Pipeline } from "./pages/Board";
 import { Floor } from "./pages/Floor";
 import { MenuEditor } from "./pages/MenuEditor";
+import { Overview } from "./pages/Overview";
 import { Cancellations, Cashier } from "./pages/Money";
 import { Activity, Alerts, Report } from "./pages/Office";
 import { QrTables } from "./pages/QrTables";
@@ -20,23 +21,25 @@ const ALL: Role[] = ["owner", "waiter", "kitchen"];
 const FLOOR: Role[] = ["owner", "waiter"];
 const OWNER: Role[] = ["owner"];
 
-const NAV: { to: string; label: string; icon: IconName; roles: Role[] }[] = [
-  { to: "/tables", label: "Table floor", icon: "table", roles: FLOOR },
-  { to: "/take-order", label: "Take order", icon: "plus", roles: FLOOR },
-  { to: "/kitchen", label: "Kitchen display", icon: "flame", roles: ALL },
-  { to: "/orders", label: "Order tracking", icon: "orders", roles: ALL },
-  { to: "/bills", label: "Cashier", icon: "cash", roles: FLOOR },
-  { to: "/cancellations", label: "Cancel and refund", icon: "undo", roles: FLOOR },
-  { to: "/menu", label: "Menu editor", icon: "book", roles: ALL },
-  { to: "/qr", label: "QR management", icon: "qr", roles: OWNER },
-  { to: "/report", label: "Daily report", icon: "chart", roles: OWNER },
-  { to: "/alerts", label: "Notifications", icon: "bell", roles: ALL },
-  { to: "/activity", label: "Activity log", icon: "log", roles: OWNER },
-  { to: "/settings", label: "Settings", icon: "settings", roles: OWNER },
+type Group = "Service" | "Manage" | "Insights";
+const NAV: { to: string; label: string; short?: string; icon: IconName; roles: Role[]; group: Group }[] = [
+  { to: "/overview", label: "Overview", icon: "home", roles: FLOOR, group: "Service" },
+  { to: "/tables", label: "Table floor", short: "Tables", icon: "table", roles: FLOOR, group: "Service" },
+  { to: "/take-order", label: "Take order", icon: "plus", roles: FLOOR, group: "Service" },
+  { to: "/kitchen", label: "Kitchen display", short: "Kitchen", icon: "flame", roles: ALL, group: "Service" },
+  { to: "/orders", label: "Order tracking", short: "Orders", icon: "orders", roles: ALL, group: "Service" },
+  { to: "/bills", label: "Cashier", icon: "cash", roles: FLOOR, group: "Service" },
+  { to: "/cancellations", label: "Cancel and refund", icon: "undo", roles: FLOOR, group: "Manage" },
+  { to: "/menu", label: "Menu editor", short: "Menu", icon: "book", roles: ALL, group: "Manage" },
+  { to: "/qr", label: "QR management", icon: "qr", roles: OWNER, group: "Manage" },
+  { to: "/settings", label: "Settings", icon: "settings", roles: OWNER, group: "Manage" },
+  { to: "/report", label: "Daily report", icon: "chart", roles: OWNER, group: "Insights" },
+  { to: "/alerts", label: "Notifications", short: "Alerts", icon: "bell", roles: ALL, group: "Insights" },
+  { to: "/activity", label: "Activity log", icon: "log", roles: OWNER, group: "Insights" },
 ];
-const HOME: Record<Role, string> = { owner: "/tables", waiter: "/tables", kitchen: "/kitchen" };
+const HOME: Record<Role, string> = { owner: "/overview", waiter: "/overview", kitchen: "/kitchen" };
 /** The four destinations kept within thumb reach on phones. */
-const DOCK: Record<Role, string[]> = { owner: ["/tables", "/orders", "/bills", "/alerts"], waiter: ["/tables", "/orders", "/bills", "/alerts"], kitchen: ["/kitchen", "/orders", "/menu", "/alerts"] };
+const DOCK: Record<Role, string[]> = { owner: ["/overview", "/tables", "/orders", "/bills"], waiter: ["/overview", "/tables", "/orders", "/bills"], kitchen: ["/kitchen", "/orders", "/menu", "/alerts"] };
 
 export function App() {
   const [signedIn, setSignedIn] = useState(() => !!session.get());
@@ -97,52 +100,79 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const allow = (to: string, element: React.ReactNode) => (nav.some((n) => n.to === to) ? element : <Navigate to={HOME[role]} replace />);
   const leave = () => { void api("/auth/logout", { method: "POST" }).catch(() => {}); onSignOut(); };
 
-  const links = (
-    <ul className="grid gap-1">
-      {nav.map((n) => (
-        <li key={n.to}>
-          <NavLink to={n.to} className={({ isActive }) => cx("flex items-center gap-3 rounded-button px-3 py-2.5 text-sm transition",
-            isActive ? "bg-primary font-medium text-primary-fg" : "text-muted hover:bg-fg/8 hover:text-fg")}>
-            <Icon name={n.icon} size={18} /><span className="flex-1">{n.label}</span>
-            {badge(n.to) && <span className="rounded-full bg-accent px-2 text-xs font-semibold text-accent-fg">{badge(n.to)}</span>}
-          </NavLink>
-        </li>
-      ))}
-    </ul>
-  );
-  const account = (
-    <div className="flex items-center gap-3 border-t border-line pt-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/12 font-display font-bold text-primary">{me.name.charAt(0)}</span>
-      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{me.name}</span><span className="block text-xs capitalize text-muted">{role}</span></span>
-      <button type="button" onClick={leave} aria-label="Sign out" className="grid size-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg"><Icon name="logout" size={18} /></button>
+  const links = (dark: boolean) => (
+    <div className="grid gap-4">
+      {(["Service", "Manage", "Insights"] as const).map((group) => {
+        const items = nav.filter((n) => n.group === group);
+        return items.length === 0 ? null : (
+          <div key={group}>
+            <p className={cx("df-eyebrow mb-1.5 px-3", dark ? "opacity-55" : "text-muted")}>{group}</p>
+            <ul className="grid gap-0.5">
+              {items.map((n) => (
+                <li key={n.to}>
+                  <NavLink to={n.to} className={({ isActive }) => cx("flex items-center gap-3 rounded-md px-3 py-2 text-sm transition",
+                    isActive ? "bg-primary font-semibold text-primary-fg shadow-card" : dark ? "opacity-80 hover:bg-white/10 hover:opacity-100" : "text-muted hover:bg-fg/8 hover:text-fg")}>
+                    <Icon name={n.icon} size={18} /><span className="flex-1">{n.label}</span>
+                    {badge(n.to) && <span className="rounded-full bg-accent px-2 text-xs font-semibold text-accent-fg">{badge(n.to)}</span>}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </div>
   );
-  const brand = (
-    <div>
-      <p className="truncate font-display text-lg font-bold">{settings.name}</p>
-      <p className="truncate text-xs text-muted">{settings.branch ?? "DineFlow"}</p>
-      {offline && <p role="alert" className="text-xs text-danger">Connection lost. Retrying…</p>}
+  const account = (dark: boolean) => (
+    <div className={cx("flex items-center gap-3 border-t pt-3", dark ? "border-white/15" : "border-line")}>
+      <span className={cx("grid size-10 shrink-0 place-items-center rounded-full font-display font-bold", dark ? "bg-white/15" : "bg-primary/12 text-primary")}>{me.name.charAt(0)}</span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{me.name}</span><span className={cx("block text-xs capitalize", dark ? "opacity-60" : "text-muted")}>{role}</span></span>
+      <button type="button" onClick={leave} aria-label="Sign out" className={cx("grid size-9 cursor-pointer place-items-center rounded-full", dark ? "hover:bg-white/10" : "text-muted hover:bg-fg/8 hover:text-fg")}><Icon name="logout" size={18} /></button>
     </div>
+  );
+  const mark = <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary font-display text-lg font-bold text-primary-fg shadow-card">{settings.name.replace(/^The\s+/i, "").charAt(0)}</span>;
+  const current = nav.find((n) => n.to === pathname);
+  const bell = (
+    <NavLink to="/alerts" aria-label={`Notifications${alerts ? `, ${alerts} open` : ""}`} className="relative grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface hover:border-primary">
+      <Icon name="bell" size={18} />
+      {alerts > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 font-mono text-[0.65rem] text-primary-fg">{alerts}</span>}
+    </NavLink>
   );
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-      <nav aria-label="Main" className="hidden border-r border-line bg-low p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-4 print:hidden">
-        {brand}
-        <div className="no-scrollbar -mx-1 flex-1 overflow-y-auto px-1">{links}</div>
-        {account}
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <nav aria-label="Main" className="df-ink hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5 print:hidden">
+        <div className="flex items-center gap-3">
+          {mark}
+          <div className="min-w-0">
+            <p className="truncate font-display text-base font-bold">{settings.name}</p>
+            <p className="truncate text-xs opacity-60">{settings.branch ?? "DineFlow"}</p>
+          </div>
+        </div>
+        <div className="no-scrollbar -mx-1 flex-1 overflow-y-auto px-1">{links(true)}</div>
+        {account(true)}
       </nav>
 
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur lg:hidden print:hidden">
-        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open menu" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface"><Icon name="menu" /></button>
-        <div className="min-w-0 flex-1">{brand}</div>
-      </header>
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" side="right">
-        <div className="grid gap-4">{links}{account}</div>
-      </Sheet>
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line/70 bg-bg/92 px-4 py-2.5 backdrop-blur lg:px-8 print:hidden">
+          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open menu" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface lg:hidden"><Icon name="menu" /></button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-base font-bold lg:hidden">{settings.name}</p>
+            <p className="hidden text-sm font-semibold lg:block">{current?.label ?? "DineFlow"}</p>
+            <p className={cx("truncate text-xs", offline ? "font-semibold text-danger" : "text-muted")} role={offline ? "alert" : undefined}>
+              {offline ? "Connection lost. Retrying…" : <><span className="mr-1.5 inline-block size-1.5 rounded-full bg-success align-middle" />Live · {settings.branch ?? "updates by itself"}</>}
+            </p>
+          </div>
+          {role !== "kitchen" && <div className="hidden sm:block"><Button onClick={() => go("/take-order")}><Icon name="plus" size={16} />New order</Button></div>}
+          {bell}
+        </header>
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" side="right">
+          <div className="grid gap-4">{links(false)}{account(false)}</div>
+        </Sheet>
 
-      <main className="min-w-0 p-4 pb-28 sm:p-6 lg:p-8 print:p-0">
+        <main className="mx-auto w-full max-w-[100rem] min-w-0 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8 lg:pb-10 print:p-0">
         <Routes>
+          <Route path="/overview" element={allow("/overview", <Overview name={me.name} restaurant={settings.name} owner={role === "owner"} orders={orders} requests={requests} />)} />
           <Route path="/tables" element={allow("/tables", <Floor />)} />
           <Route path="/take-order" element={allow("/take-order", <TakeOrder />)} />
           <Route path="/kitchen" element={<Kitchen orders={orders} refresh={refresh} />} />
@@ -157,19 +187,20 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           <Route path="/settings" element={allow("/settings", <SettingsPage settings={settings} onSaved={applySettings} />)} />
           <Route path="*" element={<Navigate to={HOME[role]} replace />} />
         </Routes>
-      </main>
+        </main>
+      </div>
 
-      <nav aria-label="Shortcuts" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden">
+      <nav aria-label="Shortcuts" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line/70 bg-surface/95 shadow-pop pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden">
         {DOCK[role].map((to) => nav.find((n) => n.to === to)!).map((n) => (
           <NavLink key={n.to} to={n.to} className={({ isActive }) => cx("relative flex flex-col items-center gap-1 py-2.5 text-[0.7rem]", isActive ? "font-semibold text-primary" : "text-muted")}>
-            <Icon name={n.icon} />{n.label}
+            <Icon name={n.icon} />{n.short ?? n.label}
             {badge(n.to) && <span className="absolute left-1/2 top-1 ml-2 rounded-full bg-accent px-1.5 text-[0.65rem] font-semibold text-accent-fg">{badge(n.to)}</span>}
           </NavLink>
         ))}
       </nav>
 
       {/* Kept off the till, order and form screens so it never covers their buttons. */}
-      {["/tables", "/orders", "/alerts"].includes(pathname) && (
+      {["/overview", "/tables", "/orders", "/alerts"].includes(pathname) && (
         <Assistant title="Service assistant" note="Demo assistant · reads the live orders, changes nothing" storageKey="dineflow.dashboard.assistant"
           greeting={<>Ask about <span className="text-primary">orders or a table.</span></>} placeholder="Try “Table 4”"
           quickStarts={[

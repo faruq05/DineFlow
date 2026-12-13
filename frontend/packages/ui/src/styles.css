@@ -130,6 +130,11 @@
 @utility df-scrim-side {
   background-image: linear-gradient(to right, rgb(20 8 4 / .86), rgb(20 8 4 / .55) 55%, rgb(20 8 4 / .15));
 }
+/* Deep, warm ink for the staff sidebar; stays dark in every theme. */
+@utility df-ink {
+  background: linear-gradient(175deg, color-mix(in srgb, var(--df-primary) 26%, #1b100c), color-mix(in srgb, var(--df-primary) 8%, #140c09));
+  color: #fdf1ec;
+}
 /* Small label above a heading. */
 @utility df-eyebrow {
   font-family: var(--font-mono); font-size: .7rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;

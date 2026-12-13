@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Button, Card, Field, Icon, cx } from "@dineflow/ui";
+import { Button, Card, Field, Icon, Photo, cx, scene } from "@dineflow/ui";
 import { api, session } from "./api";
 
 export function Login({ onDone }: { onDone: () => void }) {
@@ -9,13 +9,29 @@ export function Login({ onDone }: { onDone: () => void }) {
 
 function Frame({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <main className="min-h-dvh">
-      <div className="bg-fg px-4 pb-24 pt-10 text-center text-bg">
-        <span className="mx-auto grid size-12 place-items-center rounded-full bg-primary text-primary-fg"><Icon name="table" /></span>
-        <h1 className="mt-3 text-3xl">{title}</h1>
-        <p className="mt-1 text-sm opacity-75">{subtitle}</p>
+    <main className="min-h-dvh lg:grid lg:grid-cols-[1.15fr_1fr]">
+      <div className="relative isolate flex min-h-60 flex-col justify-between overflow-hidden bg-fg p-6 pb-16 text-white sm:min-h-72 lg:min-h-dvh lg:p-12">
+        <Photo src={scene("chef")} eager className="absolute inset-0 -z-20 size-full" />
+        <div aria-hidden className="df-scrim absolute inset-0 -z-10" />
+        <span className="flex items-center gap-3 font-display text-lg font-bold">
+          <span className="grid size-10 place-items-center rounded-md bg-primary text-primary-fg"><Icon name="table" /></span>DineFlow
+        </span>
+        <div>
+          <p className="max-w-lg font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-5xl">Run the whole floor from one screen.</p>
+          <ul className="mt-6 hidden max-w-xl gap-3 lg:grid">
+            {([["qr", "Guests order from a QR code on their table"], ["flame", "Orders reach the kitchen at once"], ["bill", "Bills, cash and card settle in one place"]] as const).map(([icon, text]) => (
+              <li key={text} className="flex items-center gap-3 text-sm"><span className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur"><Icon name={icon} size={16} /></span>{text}</li>
+            ))}
+          </ul>
+        </div>
       </div>
-      <div className="mx-auto -mt-16 w-full max-w-md px-4 pb-10">{children}</div>
+      <div className="relative -mt-8 grid content-center rounded-t-[1.75rem] bg-bg px-4 py-8 lg:mt-0 lg:rounded-none lg:p-12">
+        <div className="mx-auto w-full max-w-md">
+          <h1 className="text-3xl">{title}</h1>
+          <p className="mb-5 mt-1 text-sm text-muted">{subtitle}</p>
+          {children}
+        </div>
+      </div>
     </main>
   );
 }

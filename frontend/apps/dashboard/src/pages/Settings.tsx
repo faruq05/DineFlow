@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { formatMoney } from "@dineflow/mocks";
 import { font, FONT_OPTIONS, fontIdOf, presets, useTheme, type Theme } from "@dineflow/theme";
-import { Badge, Button, Card, Field, Icon, Segmented, Select, Tabs, ThemePanel, cx, useToast } from "@dineflow/ui";
+import { Badge, Button, Card, Field, Icon, Photo, Segmented, Select, Tabs, ThemePanel, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import { PageHeader, useAction, useLoad } from "../kit";
 
@@ -52,7 +52,8 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
     }, "Settings saved");
   }
   return (
-    <form onSubmit={submit} className="grid max-w-4xl gap-4">
+    <form onSubmit={submit} className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+      <div className="grid gap-4">
       <Card className="grid gap-3 p-5 sm:grid-cols-2">
         <h2 className="text-lg sm:col-span-2">Branch profile <span className="font-sans text-sm font-normal text-muted">shown on the QR welcome screen</span></h2>
         <Field label="Restaurant name" required maxLength={120} {...bind("name")} />
@@ -69,6 +70,21 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
         <p className="text-xs text-muted sm:col-span-3">Service charge and duty are worked out on the food price. VAT is charged on food, service charge and duty together. Check these rules with your accountant.</p>
       </Card>
       <Button type="submit" size="lg" loading={busy} className="justify-self-start">Save changes</Button>
+      </div>
+      <aside className="df-card overflow-hidden xl:sticky xl:top-20" aria-label="Welcome screen preview">
+        <div className="relative isolate flex h-48 flex-col justify-end p-4 text-white">
+          <Photo src={scene("dining-room")} className="absolute inset-0 -z-20 size-full" />
+          <div aria-hidden className="df-scrim absolute inset-0 -z-10" />
+          <p className="font-display text-2xl font-bold leading-tight">{f.name || "Your restaurant"}</p>
+          <p className="text-sm opacity-85">{f.tagline}</p>
+        </div>
+        <dl className="grid gap-3 p-4 text-sm">
+          {([["Branch", f.branch], ["Address", f.address], ["Hours", f.hours], ["VAT", `${f.tax || 0}%`], ["Service charge", `${f.service || 0}%`]] as const).map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4"><dt className="text-muted">{k}</dt><dd className="text-right font-medium">{v || "–"}</dd></div>
+          ))}
+        </dl>
+        <p className="border-t border-line px-4 py-3 text-xs text-muted">What guests see on the welcome screen, updated as you type.</p>
+      </aside>
     </form>
   );
 }
@@ -156,7 +172,7 @@ function Staff() {
     if (ok) { setF({ name: "", email: "", password: "", role: "waiter" }); await reload(); }
   }
   return (
-    <div className="grid max-w-4xl gap-4 lg:grid-cols-2 lg:items-start">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
       <Card className="p-2">
         <ul className="divide-y divide-line">
           {people?.map((p) => (
