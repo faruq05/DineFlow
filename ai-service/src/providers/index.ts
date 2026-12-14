@@ -4,6 +4,7 @@ import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { ChatGroq } from '@langchain/groq';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import { assertModelAllowed, type AiConfig } from '../config/env.js';
+import { describeError } from '../log.js';
 
 export interface AiProvider {
   name: 'gemini' | 'groq';
@@ -39,6 +40,8 @@ export function createProvider(config: AiConfig): AiProvider {
 /** Maps a provider error to a typed failure so Laravel can show an honest message. */
 export function classifyError(err: unknown): ProviderUnavailable {
   const text = err instanceof Error ? err.message : String(err);
+  // The guest sees a plain message; the real cause goes to the container log (keys redacted).
+  console.error(`provider error: ${describeError(err)}`);
   if (/429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return new ProviderUnavailable('free quota used up', 'quota');
   return new ProviderUnavailable('the AI provider did not answer', 'upstream');
 }

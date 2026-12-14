@@ -41,7 +41,7 @@ describe('envelope', () => {
   });
 });
 
-import { describeError } from '../src/server.js';
+import { describeError } from '../src/log.js';
 describe('error logging', () => {
   it('redacts keys from provider errors', () => {
     const out = describeError(new Error('request to https://x/models?key=AIzaSyABCDEFGH12345678 failed'));

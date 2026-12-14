@@ -7,6 +7,7 @@ import { createProvider, ProviderUnavailable } from './providers/index.js';
 import { createLaravelClient } from './tools/laravel.js';
 import { buildTools } from './tools/definitions.js';
 import { runTurn } from './agent.js';
+import { describeError } from './log.js';
 
 const TurnBody = z.object({
   envelope: z.unknown(),
@@ -30,12 +31,6 @@ function readBody(req: IncomingMessage): Promise<string> {
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
-}
-
-/** Short, key-free description of a failure for the container log. */
-export function describeError(err: unknown): string {
-  const text = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-  return text.replace(/(key=|api[_-]?key"?\s*[:=]\s*"?|Bearer\s+)[A-Za-z0-9_\-]{8,}/gi, '$1[redacted]').slice(0, 400);
 }
 
 function send(res: ServerResponse, status: number, body: unknown) {
