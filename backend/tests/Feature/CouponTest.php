@@ -22,7 +22,8 @@ it('applies a coupon once, on the server, and gives it back when the order is ca
     // Two guests, each with two teas in their own cart (the quote above is for two teas) and their own verified phone.
     $teas = function (string $phone) use ($s) {
         $guest = guestAt($s['token']);
-        $ids = [test()->postJson("/api/v1/t/{$s['token']}/cart", ['item_id' => $s['tea'], 'qty' => 2], $guest)->assertCreated()->json('lines.0.id')];
+        $lines = test()->postJson("/api/v1/t/{$s['token']}/cart", ['item_id' => $s['tea'], 'qty' => 2], $guest)->assertCreated()->json('lines');
+        $ids = array_column(array_filter($lines, fn ($l) => $l['mine']), 'id');
 
         return ['guest' => $guest, 'ids' => $ids, 'phone' => $phone, 'verification' => verifyPhone($s['token'], $guest, $phone)];
     };

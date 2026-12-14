@@ -57,9 +57,10 @@ function guestWithCart(array $s): array
 {
     $guest = guestAt($s['token']);
     test()->postJson("/api/v1/t/{$s['token']}/cart", ['item_id' => $s['burger'], 'qty' => 2, 'choices' => ['patty' => ['double']], 'note' => 'no onion'], $guest)->assertCreated();
+    // The cart is shared by the whole table, so keep only this guest's own lines.
     $lines = test()->postJson("/api/v1/t/{$s['token']}/cart", ['item_id' => $s['tea'], 'qty' => 1], $guest)->assertCreated()->json('lines');
 
-    return ['guest' => $guest, 'ids' => array_column($lines, 'id')];
+    return ['guest' => $guest, 'ids' => array_column(array_filter($lines, fn ($l) => $l['mine']), 'id')];
 }
 
 function orderBody(array $cart, string $verification): array
