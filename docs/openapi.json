@@ -93,6 +93,25 @@
                 }
             }
         },
+        "/api/v1/dashboard/assistant/usage": {
+            "get": {
+                "operationId": "get_dashboard_assistant_usage",
+                "summary": "UsageController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/bills": {
             "get": {
                 "operationId": "get_dashboard_bills",
@@ -1012,6 +1031,46 @@
             "get": {
                 "operationId": "get_t_token_",
                 "summary": "DinerController@show",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/t/{token}/assistant/messages": {
+            "get": {
+                "operationId": "get_t_token_assistant_messages",
+                "summary": "AssistantController@index",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_t_token_assistant_messages",
+                "summary": "AssistantController@store",
                 "parameters": [
                     {
                         "name": "token",

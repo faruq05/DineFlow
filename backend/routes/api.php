@@ -3,6 +3,8 @@
 use App\Http\Middleware\ResolveTableFromToken;
 use App\Http\Middleware\ResolveTableGuest;
 use App\Http\Middleware\SetTenantFromUser;
+use App\Modules\Assistant\Http\AssistantController;
+use App\Modules\Assistant\Http\UsageController;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasswordResetController;
 use App\Modules\Billing\Http\BillController;
@@ -42,6 +44,8 @@ Route::prefix('v1')->group(function () {
             Route::get('cart', [TableCartController::class, 'index']);
             Route::post('cart', [TableCartController::class, 'store']);
             Route::patch('cart/{line}', [TableCartController::class, 'update']);
+            Route::get('assistant/messages', [AssistantController::class, 'index']);
+            Route::post('assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:20,1,assistant');
         });
         Route::post('requests', [DinerController::class, 'requestService'])->middleware('throttle:20,1,service');
         Route::post('orders', [DinerController::class, 'placeOrder'])->middleware(ResolveTableGuest::class);
@@ -96,6 +100,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('payments/{payment}/refund', [BillController::class, 'refund']);
                 Route::get('reports/daily', [ReportController::class, 'daily']);
                 Route::get('activity', [ReportController::class, 'activity']);
+                Route::get('assistant/usage', [UsageController::class, 'index']);
                 Route::get('reviews', [ReviewController::class, 'index']);
                 Route::get('marketing', [MarketingController::class, 'index']);
                 Route::post('coupons', [MarketingController::class, 'store']);

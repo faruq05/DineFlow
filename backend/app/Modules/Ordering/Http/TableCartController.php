@@ -8,6 +8,7 @@ use App\Modules\Ordering\BillCalculator;
 use App\Modules\Ordering\CartPricer;
 use App\Modules\Ordering\Guests\TableGuest;
 use App\Modules\Ordering\Models\CartLine;
+use App\Modules\Ordering\TableCartService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class TableCartController extends Controller
 {
     private const STALE_HOURS = 3;
 
-    public function __construct(private TenantContext $context, private CartPricer $pricer) {}
+    public function __construct(private TenantContext $context, private CartPricer $pricer, private TableCartService $carts) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -39,32 +40,7 @@ class TableCartController extends Controller
             'note' => ['nullable', 'string', 'max:200'],
             'name' => ['nullable', 'string', 'max:80'],
         ]);
-        $this->pricer->price([$data]); // rejects unknown dishes and choices
-
-        $table = $this->table($request);
-        $guest = $this->guest($request);
-        $choices = $data['choices'] ?? [];
-        ksort($choices);
-        $note = $data['note'] ?? null;
-
-        $same = CartLine::query()->where('dining_table_id', $table)->where('guest_id', $guest->id)
-            ->where('item_public_id', $data['item_id'])->get()
-            ->first(fn (CartLine $l) => $l->note === $note && ($l->choices ?? []) == $choices);
-
-        if ($same) {
-            $same->update(['qty' => min(20, $same->qty + $data['qty'])]);
-        } else {
-            abort_if(CartLine::query()->where('dining_table_id', $table)->count() >= 30, 422, 'The table cart is full.');
-            CartLine::create([
-                'dining_table_id' => $table,
-                'guest_id' => $guest->id,
-                'diner_name' => $data['name'] ?? null,
-                'item_public_id' => $data['item_id'],
-                'qty' => $data['qty'],
-                'choices' => $choices,
-                'note' => $note,
-            ]);
-        }
+        $this->carts->add($this->table($request), $this->guest($request), $data);
 
         return $this->payload($request, 201);
     }
