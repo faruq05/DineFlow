@@ -38,5 +38,5 @@ npm test
 ```
 Docker (off by default, set `AI_INTERNAL_SECRET` and a key in `docker/.env`):
 ```bat
-docker compose -f docker\compose.yml --profile ai up -d --build ai
+docker compose -f docker/compose.yml --profile ai up -d --build ai
 ```
