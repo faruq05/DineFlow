@@ -1,185 +1,202 @@
-# AI Waiter: Architecture Plan (revised 2026-12-14, nothing built yet)
+# AI Waiter: Architecture Plan (revised 2026-12-14 with owner decisions, nothing built yet)
 
-Status: **for owner approval**. Branch `dev`. Spec: owner's "DineFlow AI" brief (16 sections).
-Rule it must not break: `CLAUDE.md` §6 (backend-only prices, tenant from QR token, mock guard, external services behind interfaces).
-Revised after re-checking `dev` at `df94df9`. Changes since the first draft are marked **(new)** where they affect the design.
+Status: plan only. Branch `dev` (checked at `52bce96`). Spec: owner's "DineFlow AI" brief, plus the owner's **AI Waiter Architecture & Implementation Decisions** (8 decisions, 2026-12-14).
+Rules this must keep: `CLAUDE.md` §6 (backend-only prices and totals, tenant from QR token, external services behind interfaces, no secrets in frontend).
 
-## 1. What exists today
+**Superseded by the owner's decisions:** the earlier draft's mock provider, keyword fallback and "AI deferred" framing. There is **no Mock AI at any stage**. `CLAUDE.md` §1 and §3 must be updated to match at session end.
+
+## 0. Owner decisions and where they land
+
+| # | Decision | Plan section |
+|---|---|---|
+| 1 | AI goes ahead of SMS and real payments; keep integration points | §9 |
+| 2 | Gemini primary (free tier in dev), Groq free as alternative; paid Gemini Flash-class for pilot after evaluation | §7 |
+| 3 | Discounts apply **before** charges; each restaurant's charge rules are configurable; billing snapshot is immutable once finalised | §8 |
+| 4 | Customers edit only their own cart lines; everyone sees the shared cart and bill; staff manage all. Enforced in the backend | §4 |
+| 5 | Combos and today's specials are separate concepts | §3 |
+| 6 | Unavailable customisation → offer a free-text kitchen note, saved only after customer confirms; never promise it | §5 |
+| 7 | Strict allergen policy: recorded data only, empty means not recorded | §5 |
+| 8 | English, Bangla and Banglish in v1; reply in the customer's language; dish names kept as written | §6 |
+
+## 1. What exists today (checked on `dev`)
 
 | Area | Today | Impact |
 |---|---|---|
-| Chat UI | `packages/ui/src/Assistant.tsx` (glass panel). Contract: `respond(prompt) => AssistantReply` with typed blocks (`text`, `items`, `summary`, `steps`, `options`, `form`, `custom`). | Good seam. A real brain plugs in behind the same shape. |
-| Brain | `apps/customer/src/assistant/engine.ts` (keyword matcher, **runs in the browser**). Still the only assistant: no backend route, no AI, no memory, cannot touch the cart. | Replace with a server call. Keep as offline fallback. |
-| Cards | `assistant/cards.tsx`: `ItemsCard`, `CartCard`, `FiltersCard`, `ActionsCard`. Price and availability come from the loaded menu. | Reuse and extend. |
-| Cart | Server-side, one **shared cart per table** (`table_cart_lines`, keyed by table + `X-Diner-Key`). `GET/POST /t/{token}/cart`, `PATCH cart/{line}`. **PATCH takes only `qty`** (no choice or note edits yet). Client polls every 4 s. | AI tools must reuse the same code path. Choice/note edits need a small API extension (§4). |
-| Options | **(new)** `Menu\DishOptions`: each dish has option groups with `min`/`max` picks, `price_mode` (`add` for add-ons, `base` for sizes that replace the price), and `enabled` switches on the group and on each choice. Guests only see what is enabled (`DishOptions::available`). `CartPricer` validates against it. | The AI must use only enabled choices. "Less sweet" works only if the restaurant configured that option. |
-| Allergens | **(new)** `menu_items.allergens` plus a per-restaurant list in `settings.allergens` (common list until saved). `PublicMenu` already returns the names. | Usable by `get_item` now. An empty list means "not recorded", never "none". |
-| Pricing and bill | `CartPricer` (DB prices, options, availability, tenant-scoped). **(new)** Charges are a per-restaurant list in `settings.charges` (`BillCalculator`, `Tenant::charges()`), each with `on: food|running`. VAT has its own % field. | Reused as-is. No discount logic exists yet. |
-| Table bill | **(new)** `BillingService`: one bill per table session. Guests pay once for the whole table after everything is served. Cash confirmed by staff, or test online payment. Reviews after the order (`order_reviews`). | The AI's "show my bill" must read `BillingService::bill()`, not recompute. |
-| Menu data gaps | Still missing: ingredients, spice level, portion, combos, offers, specials, best-seller and chef-pick flags. | Needed for "what's inside" and recommendations. |
-| Tenancy | `TenantContext` set by `ResolveTableFromToken`; `BelongsToTenant` fails closed. The public `/` menu page is gone: guests enter only via the table QR. | Every AI table and query uses the same trait. |
-| Providers | `SmsProvider` + mock, `EmailProvider`, `PaymentGateway` (test/disabled), `FileStorageProvider`, `ProviderGuard` (mock refused in production). | Same pattern for `AiProvider`. |
-| Settings | `tenants.settings` JSON (theme, charges, VAT, allergens, profile). | Holds AI personality config. No new table needed for v1. |
+| Chat UI | `packages/ui/src/Assistant.tsx`, typed blocks (`text`, `items`, `summary`, `steps`, `options`, `form`, `custom`). | Good seam. |
+| Assistant | `apps/customer/src/assistant/engine.ts`: keyword matcher in the browser. No backend route, no LLM, no memory, cannot touch the cart. | Replaced by the server path. The keyword engine and its mock brain are removed, not kept as fallback (no simulated AI). |
+| Cart | One **shared cart per table** (`table_cart_lines`, with `diner_key` and `diner_name`). `GET/POST /t/{token}/cart`, `PATCH cart/{line}`. | **Gap found:** `TableCartController::update()` checks only the table and line id, not the owner. Any phone that holds the table token can change or delete any line. Decision 4 needs this fixed first (§4). |
+| Options | `Menu\DishOptions`: option groups with `min`/`max`, `price_mode` (`add` or `base`), and `enabled` on group and choice. Guests see only enabled ones. `CartPricer` validates against them. | The AI uses only enabled choices. |
+| Allergens | `menu_items.allergens` plus `settings.allergens` (common list until the restaurant saves its own). | Read-only facts for the AI; no completeness indicator yet. |
+| Charges | Per-restaurant ordered list in `settings.charges`, each with `on: food` or `on: running`. `BillCalculator` applies them in order. VAT can be chosen to cover certain charges. | Matches decision 3's order once a discount step is added before it. |
+| Order snapshot | `orders.charges` is stored at placement. | Partly meets "immutable snapshot". A finalised table snapshot at close is still needed (§8). |
+| Table bill | `BillingService`: one bill per table session; pay once after everything is served; cash confirmed by staff, or test online. | The AI's bill view must read `BillingService::bill()`. |
+| Menu gaps | No ingredients, spice level, portion note, combos, offers, specials, best-seller or chef-pick flags. | Needed for §3 and §5. |
+| Tenancy | `TenantContext` from `ResolveTableFromToken`; `BelongsToTenant` fails closed. | Every AI query uses the same trait. |
+| Providers | `SmsProvider`, `EmailProvider`, `PaymentGateway`, `FileStorageProvider`, `ProviderGuard`. | Same pattern for `AiProvider`. |
 
-There is no AI integration, no combos, no offers, no discounts and no conversation storage today.
+## 2. Stack and where LangChain runs
 
-## 2. Core design
+Approved stack: LangChain (orchestration, prompts, tool calling), Gemini API (primary), Groq API (alternative), PostgreSQL, backend tools. LangGraph is future work, not MVP.
 
-```
-Phone ──POST /t/{token}/assistant/messages──▶ AssistantController (tenant from QR token, throttled)
-                                              │
-                                  ConversationService  (last N turns + cart snapshot + state)
-                                              │
-                                  AgentRunner  loop (max 5 tool rounds)
-                       ┌──────────────┼───────────────┐
-                  AiProvider        ToolRegistry     PromptBuilder
-              (Gemini/Claude/        search_menu,     personality + rules
-               OpenAI-compat/        get_item,        + small menu digest
-               Mock)                 cart_*, offers
-                                              │
-                 existing CartPricer / DishOptions / BillCalculator / BillingService / table cart
-                                              │
-              ◀── { text, blocks[], cart } ── blocks validated against DB
-```
+**Open point, needs the owner's choice:** LangChain's maintained libraries are Python and JavaScript. Our backend is PHP/Laravel, and every tool reads or writes Laravel's database under tenant context. Options:
 
-Key rules:
-1. **The LLM only returns ids and words.** Cards come from `show_items(ids[])`; the server re-reads every id for that tenant, drops unknown or unavailable ones, and fills in name, photo, price, enabled options, allergens. Any `৳` amount in the model's text that is not in a tool result is stripped or the reply is regenerated.
-2. **Cart changes are tools, executed server-side**, with the same validation as the cart API. The reply's "added" wording comes only from a successful tool result. The UI shows the cart from the tool result.
-3. **Tenant is never a tool argument.**
-4. **Recommend vs order:** `add_to_cart` is allowed when the user's latest message is a direct order, or a yes to a pending suggestion. The conversation stores `pending_suggestion` (set when the AI proposes, cleared on yes or no). Adding a suggestion with no confirmation is rejected with "ask first". Direct orders ("two burgers and a coffee") pass.
-5. **Honest options:** if a requested change has no matching enabled option ("less sweet" with no sweetness option), the AI says so and offers the free-text note instead. It never invents an option.
+- **A. LangChain.js sidecar (recommended).** A small Node service (TypeScript, same language as the frontend) runs the LangChain agent. Each tool is an HTTP call from the sidecar back to Laravel's internal tool API, authenticated with a shared internal secret and the table token. Laravel stays the only place that touches data, prices and tenants. Cost: one more container and one more hop.
+- **B. Laravel calls Gemini/Groq directly.** A PHP `AiProvider` interface with `GeminiDriver` and `GroqDriver`; the tool loop is ours. No extra service. LangChain is adopted later, when LangGraph-style flows are needed. Cost: we write the tool-calling loop ourselves.
+
+Either way: providers sit behind one interface, so no Gemini-specific logic reaches ordering code, and switching provider is configuration.
 
 ## 3. Database (all `tenant_id` NOT NULL + FK + index)
 
-Menu knowledge (new columns on `menu_items`; `allergens` already exists):
-- `ingredients` text, `spice_level` tinyint 0–3, `portion_note` string, `prep_note` text, `is_bestseller` bool, `is_chef_pick` bool, `pairs_with` json (owner-curated item public ids).
+Menu knowledge (new columns on `menu_items`):
+- `ingredients` text, `spice_level` tinyint 0–3, `portion_note` string, `prep_note` text, `is_bestseller` bool, `is_chef_pick` bool.
 
-Offers (new):
-- `combos`: `public_id`, `name`, `description`, `price_minor`, `image_path`, `is_active`, `featured_on` (date, for "today's special"), `valid_from/to`.
-- `combo_items`: `combo_id`, `menu_item_id`, `qty`. A combo is a cart line with `combo_public_id`; the server prices it and rejects it if any member is unavailable.
-- `offers`: `public_id`, `title`, `kind` (`percent|fixed`), `value`, `applies_to` (item/category/all), `starts_at`, `ends_at`, `is_active`. Applied inside `CartPricer`, so the AI and the normal cart show identical totals. **Needs a ruling on where the discount sits in the charge chain** (see §10, decision 3). Regression tests on today's totals come first.
+Combos (decision 5, independent of specials):
+- `combos`: `public_id`, `name`, `description`, `price_minor`, `image_path`, `is_active`. Priced by the restaurant, not the sum of parts.
+- `combo_items`: `combo_id`, `menu_item_id`, `qty`. Availability is checked for every member.
+- Combo options follow the same `DishOptions` rules as dishes.
+
+Today's specials (decision 5, date-based flag):
+- `specials`: `public_id`, `target` (`item` or `combo`), `target_id`, `starts_on`, `ends_on` (dates in restaurant timezone), `is_active`. Applies only while the date is in range and the target is available.
+
+Discounts (decision 3):
+- `offers`: `public_id`, `title`, `kind` (`percent|fixed`), `value`, `applies_to` (`item|category|all`), `starts_at`, `ends_at`, `is_active`.
+- `orders`: add `discount_minor` and `discount_lines` json, set once at placement, so the bill is reproducible.
+
+Cart (decision 4):
+- `table_cart_lines` keeps `diner_key` as the owner. No schema change. The rule moves into the controller and tests.
+
+Billing snapshot (decision 3):
+- `table_sessions`: add `bill_snapshot` json and `closed_at`, written once when the table is settled. Later edits to rates or menu prices do not change a closed bill.
 
 AI (new):
-- `assistant_conversations`: `public_id`, `tenant_id`, `dining_table_id`, `diner_key`, `locale`, `state` json (preferences, rejected item ids, pending suggestion, shown card ids), `last_active_at`. Expires after 3 h, like the cart.
-- `assistant_messages`: `conversation_id`, `tenant_id`, `role` (`user|assistant|tool`), `content`, `blocks` json, `tool_calls` json, `tokens_in/out`, `created_at`. Kept 30 days. No phone numbers stored.
-- `assistant_usage_daily`: `tenant_id`, `date`, `messages`, `tokens_in`, `tokens_out`, `cost_micro`. Supports per-restaurant caps and later plan metering.
+- `assistant_conversations`: `public_id`, `tenant_id`, `dining_table_id`, `diner_key`, `locale`, `state` json (preferences, rejected item ids, pending suggestion, pending note, shown card ids), `last_active_at`. Expires after 3 h.
+- `assistant_messages`: `conversation_id`, `tenant_id`, `role`, `content`, `blocks` json, `tool_calls` json, `created_at`. Kept 30 days. No phone numbers.
+- `assistant_usage`: one row per model call: `tenant_id`, `provider`, `model`, `tokens_in`, `tokens_out`, `est_cost_micro`, `status` (`ok|quota|error`), `created_at`. Feeds caps and later plan allowances (owner's commercial-readiness section).
 
-Restaurant AI config in `tenants.settings.assistant` (no table): `enabled`, `name`, `greeting`, `persona` (`casual|premium|professional|energetic`), `languages`, `promo_level` (`off|light|normal`), `upsell`, `custom_instructions` (≤1000 chars), `daily_message_cap`.
+Restaurant AI config lives in `tenants.settings.assistant`: `enabled`, `name`, `greeting`, `persona`, `languages`, `promo_level`, `upsell`, `custom_instructions` (≤1000 chars), `daily_message_cap`.
 
-## 4. API
+## 4. Cart ownership and permissions (do first)
 
-Diner (under `t/{token}`, throttled, `X-Diner-Key`, `Idempotency-Key` on writes):
-- `POST /assistant/messages` `{conversation_id?, text}` → `{conversation_id, messages:[{text|blocks}], cart?}`. v1 returns the full reply at once; v2 adds an SSE stream.
-- `GET /assistant/conversations/{id}` → restore after refresh.
-- `GET /assistant/config` → name, greeting, quick starts (no secrets).
+Rule (decision 4): each line has an owner (`diner_key`). Customers change or remove only their own lines. All customers see the shared cart and bill. Staff change any line.
 
-Cart (existing, small extension required): `PATCH cart/{line}` currently accepts only `qty`. **Extend it to accept `choices` and `note`**, validated by `CartPricer`/`DishOptions`, so the normal cart and the AI share one path. Add `POST cart/undo` for the last AI change.
+Work:
+1. `PATCH cart/{line}` and qty 0 removal check `diner_key` matches the request's `X-Diner-Key`. Otherwise `403` with a clear message. Staff endpoints are unaffected.
+2. Extend `PATCH cart/{line}` to accept `choices` and `note`, validated by `CartPricer`/`DishOptions`, under the same ownership check.
+3. Tests per endpoint: another diner's line → 403 and unchanged; the owner's own line → 200 and changed; staff → can change any line. Each cross-diner test has a positive owner test beside it (`CLAUDE.md` §6).
 
-Staff: `GET/PATCH dashboard/assistant/settings`, `GET dashboard/assistant/usage`, CRUD for `combos` and `offers`, and the new menu knowledge fields.
+This is a security fix for the existing app, so it ships before any AI code.
 
-## 5. Tools (server functions the model may call)
+## 5. Tools and rules
 
-| Tool | Does | Notes |
+The model can call only these server tools. Each runs inside the request's tenant and diner, and returns data or an error. The model never writes SQL and never computes totals.
+
+| Tool | Does | Rule |
 |---|---|---|
-| `search_menu(query, filters{diet,spice,max_price,category,tags})` | Postgres full-text (+ trigram) over this tenant's enabled, available items; ≤8 results with id, name, short facts | The retrieval step for v1 |
-| `get_item(id)` | Ingredients, allergens, enabled options and prices, availability, portion | Missing fields come back as `null`, so the model must say "not listed" |
-| `get_offers()` | Active combos, today's specials, offers, best-sellers, chef picks | Only configured data |
-| `get_restaurant_info()` | Hours and policies from settings | |
-| `show_items(ids[], reason?)` | Emits server-built card blocks | The only way a card appears |
-| `get_cart()` | Lines and totals from the backend | |
-| `add_to_cart(item_id, qty, choices?, note?)` | Same path as `POST cart` | Rejected for unconfirmed suggestions |
-| `update_cart_line(line_id, qty?, choices?, note?)`, `remove_cart_line(line_id)` | Same path as `PATCH cart/{line}` | Lines are referred to by position in the snapshot ("line 2"), mapped server-side |
-| `undo_last_change()` | Reverts the last AI cart action | |
-| `show_bill()` | Emits the bill block from `BillingService::bill()` | Shows charges by name, rate and amount |
-| `call_waiter()` / `request_bill()` | Reuses `service_requests` | |
+| `search_menu(query, filters)` | Searches this tenant's enabled, available dishes | ≤8 results |
+| `get_dish_details(item_id)` | Ingredients, prep, spice, portion, enabled options, prices, availability | Missing fields return `null`; the model must say "not recorded" |
+| `get_available_options(item_id)` | Enabled size and add-on groups and choices, with prices | Only these may be chosen |
+| `get_restaurant_allergens(item_id?)` | Recorded allergens for a dish, or the restaurant list | Empty = not recorded, never "none" (decision 7) |
+| `get_restaurant_charges()` | Charge names, rates and bases in order | For explanation only |
+| `get_available_combos()` | Active, available combos with prices | Priced by backend |
+| `get_todays_specials()` | Specials active today, in restaurant time | Date-checked server-side |
+| `add_to_cart(item_id, qty, choices?)` | Adds a line for this diner | Allowed for a direct order or a confirmed suggestion only |
+| `update_cart_line(line_id, qty?, choices?)` | Changes own line | Ownership check (§4) |
+| `remove_cart_line(line_id)` | Removes own line | Ownership check (§4) |
+| `propose_kitchen_note(line_id, text)` | Stores a pending note in conversation state | Not saved yet |
+| `save_kitchen_note(...)` | Writes the note to the line | Only after the customer's confirmation (decision 6) |
+| `get_table_cart()` | Shared cart with owner labels, from backend | Read-only for others' lines |
+| `get_table_bill()` | `BillingService::bill()` output | Read-only; never estimated |
 
-Ambiguity ("add another one"): the cart snapshot and last-shown cards go into the prompt. If two candidates match, the model calls no cart tool and asks.
+Display only (not model-authored):
+- `show_items(ids[])` renders cards built by the server from the DB. The model supplies ids, never prices, photos or availability.
 
-Retrieval upgrade path (v2): pgvector embeddings only if keyword search proves weak. Menus are small (30–150 items), so a compact digest fits in the prompt cache and `search_menu` does the rest.
+Recommend versus order: `add_to_cart` requires either a direct order in the latest message, or a yes to `pending_suggestion`. Otherwise it is rejected with "ask first".
 
-Memory: last ~12 turns verbatim plus `state` json. Older turns are dropped, not summarised, in v1.
+Customisation not on the menu (decision 6): the AI checks `get_available_options`, says the option is not offered, offers a free-text note, waits for "yes", then calls `save_kitchen_note`. It never says the kitchen guarantees the request.
 
-## 6. Frontend
+Allergen answers (decision 7): only recorded data. If empty or partial, the AI says so and points the guest to staff. No safety guarantee, and no cross-contamination promise unless the restaurant has recorded that explicitly. The dashboard shows how many dishes have no allergen data, and AI allergy answers carry the limitation.
 
-Reuse the `Assistant` shell and block contract. Changes in `apps/customer/src/assistant/`:
-- `useAssistant()` hook: sends messages, keeps `conversation_id` in `sessionStorage`, applies the returned `cart` at once (no wait for the 4 s poll).
-- Server block types: `text`, `cards`, `cart_summary`, `bill`, `options`, `actions`, mapped through the existing `adapt()` layer.
-- `FoodCard` extends `ItemsCard`: photo, description, price, spice, diet and allergen chips, availability, quantity stepper, **Customize** (existing option sheet, enabled options only), **Add to cart** (real cart API).
-- Typing indicator, error and retry. Falls back to the keyword engine when AI is off, over budget or the provider is down. The menu never depends on AI.
-- Text through `tr()`, Bangla added. AI replies follow the diner's language.
-- Dashboard: AI settings page, combo and offer editors, usage panel, knowledge fields in the menu editor. Matches the PR 8 design.
+## 6. Language (decision 8)
 
-## 7. Provider layer
+- Detect the guest's language from each message: English, Bangla, or Banglish (Latin-script Bangla).
+- Reply in the same language. Keep dish names as the restaurant wrote them. Keep prices and totals in the tool's format, not the model's.
+- Bangla strings for the app's own UI go through `tr()`. Model output is not translated by us.
+- Structure: a `locale` per conversation and per-language prompt blocks, so more languages can be added later.
+- Verifying Banglish needs real model runs (§10). Mock tests cannot prove it, and no mock is used.
+
+## 7. AI Gateway and providers
 
 ```php
 interface AiProvider {
-    // messages + tool schemas in, text and/or tool calls out. No tenant data inside.
-    public function chat(AiRequest $r): AiResponse;
+    public function chat(AiRequest $r): AiResponse; // messages + tool schemas in; text and/or tool calls out
 }
 ```
-Drivers: `MockAiProvider` (tests, CI, dev), `GeminiProvider`, `AnthropicProvider`, `OpenAiCompatibleProvider` (OpenAI, Groq, OpenRouter, Together, DeepSeek, local Ollama/vLLM). Chosen by `AI_DRIVER` in config, never `env()` elsewhere. `ProviderGuard` refuses `mock` in production. Tool schemas are defined once and translated per driver. Prompt caching where supported (system prompt, tool schemas and menu digest are the stable prefix).
 
-### Rough cost (estimate, **verify current price lists before committing**)
-Assumed one ordering chat ≈ 8 user turns, 1–2 tool rounds each: ~25–30k input tokens (mostly cached prefix) and ~3k output.
+- Drivers: `GeminiDriver` (primary), `GroqDriver` (alternative), `OpenAiDriver` (later, commercial). Under option A (§2), these live in the sidecar; under option B, in Laravel.
+- Config: `AI_DRIVER`, model names and keys in `config/ai.php` only (never `env()` elsewhere). Keys stay on the backend.
+- **Free-only in development.** `AI_ALLOW_PAID=false` is enforced in code. Paid model names are refused unless that flag is true.
+- **No silent fallback between providers.** If the free quota is used up, the gateway returns a clear "temporarily unavailable" response, and logs status `quota`. It does not switch to a paid model or another provider on its own.
+- Commercial switch: change `AI_DRIVER`, model and `AI_ALLOW_PAID` by configuration. No business-logic change.
+- Usage: every call logs provider, model, tokens, estimated cost and status (§3). Daily caps per restaurant and per table.
 
-| Option | Approx. per 1,000 chats | Notes |
-|---|---|---|
-| Free tiers (Gemini Flash-class, Groq/OpenRouter free models) | $0 | Rate-limited, may train on data, no SLA. Fine for dev and 1–3 pilot restaurants. Tool-calling quality varies. |
-| Cheap paid small models (Flash-lite/Flash, Haiku class, GPT mini class, open weights via Groq/Together) | ~$3–15 | Best balance. Reliable tool calling. Recommended for launch. |
-| Mid-tier (Sonnet / GPT-4.1 class) | ~$40–120 | Better personality and ambiguity handling. Optional premium setting. |
-| Self-hosted open model (GPU VPS) | ~$300–800 / month fixed | Only worth it at high volume. Not for MVP. |
+Free-tier caveat to check before real guest data goes through it: Gemini's and Groq's free-tier data-use terms (training use and retention). Until the owner accepts those terms, dev and pilot use only test menus and test guests.
 
-Example: 100 restaurants × 40 chats/day = 4,000 chats/day ≈ $12–60/day (about $360–1,800/month) on a cheap paid model. Caps: per-restaurant daily message cap, max 400 output tokens, max 5 tool rounds, 12-turn window, per-IP and per-table throttles.
+## 8. Billing and discounts (decision 3)
 
-Recommendation: build against the interface, develop with Mock, pilot on a free tier, then move to a cheap paid model.
+Order of calculation, per table bill:
 
-## 8. Risks and mitigations
+1. Food subtotal (from `CartPricer`, server prices).
+2. Discounts (offers and specials) reduce the food subtotal. Discount lines are stored on the order.
+3. Each configured charge in order, using its base (`food` = discounted food subtotal; `running` = subtotal plus earlier charges). Service charge and duty are typically on food; VAT on running. Each restaurant sets its own, so none of this is hardcoded.
+4. Total = discounted subtotal plus all charges.
 
-**Pricing and honesty**
-- Hallucinated price, discount or item: cards and totals are server-built; model text is checked against tool output; unknown ids dropped.
-- "Added!" without success: the reply is assembled after tools run; a failed tool is passed back and the model must say so. Test with a failing cart.
-- Wrong total: no tool returns a formula; only `BillCalculator` and `BillingService` output.
-- Discounts: new pricing work in `CartPricer`, `BillCalculator` and `OrderPlacer`, with regression tests first.
-- Sold-out or changed items: `add_to_cart` re-validates; the cart already marks lines unavailable.
-- Options switched off by the restaurant: the AI sees only enabled choices, and `CartPricer` rejects anything else.
+Work:
+- Add the discount step before `BillCalculator::totals()`. Regression tests on today's totals (no offers) must stay unchanged.
+- Discount tests: percent and fixed, item and category, dates, unavailable items, rounding with `Money`.
+- On table close, write `bill_snapshot` once. After that, the bill reads the snapshot.
 
-**Multi-tenant**
-- Tenant only from the QR token. Every query via `BelongsToTenant`. Conversations and messages tied to table and `diner_key`.
-- Prompt holds one tenant's data only. Caches keyed by tenant and menu version.
-- Tests: tenant A's chat cannot find or add tenant B's item even if the model asks; another tenant's conversation id returns 404; usage rows stay separate.
+## 9. Frontend and phases
 
-**Security and abuse**
-- Prompt injection from diners and from restaurant-written text (descriptions, custom instructions): treated as untrusted data. Tools can do no more than a diner can already do, and price is never model-controlled. Owner instructions are length-capped and cannot override the rules block.
-- Never reveal the system prompt: instruction plus output filter.
-- Cost abuse: throttles, caps, 500-character message limit, reject when over budget, fall back to keyword engine.
-- Shared table cart: "remove the fries" touches only the diner's own lines by default. Others' lines need confirmation (decision 4).
-- Privacy: no phone or name in prompts; logs kept 30 days; API keys server-side only; provider data terms checked before real guest data goes to a free tier.
-- Allergens: the AI repeats only recorded data and says "not listed, please ask the staff" otherwise, with a disclaimer.
+Frontend work in `apps/customer/src/assistant/`:
+- Chat hook calls `POST /t/{token}/assistant/messages`. The reply's cart and bill come from the backend, applied at once, no wait for the 4-second poll.
+- Blocks from the server: `text`, `cards`, `cart_summary`, `bill`, `options`, `actions`. Cards: photo, description, price, enabled options, allergen chips, availability, quantity, Customize, Add to cart.
+- The keyword engine and `brain.tsx` are removed when the real path lands.
+- When the AI is unavailable (quota, provider down, switched off), the chat says so clearly. The menu and cart still work without it.
+- Text through `tr()`; Bangla added.
+- Dashboard: AI settings, combos, specials, offers, allergen completeness, usage panel. Matches PR 8 design.
 
-**Quality**
-- Latency 2–6 s per reply on cheap models. Mitigate with a typing indicator, small prompts and streaming in v2.
-- Tool-call reliability varies by model. A fixed regression suite (the three reference conversations, plus ambiguous, decline, "don't repeat" and Bangla cases) runs on Mock in CI and on the live model on demand.
-
-## 9. Roadmap
-
-Git: work on `dev`, release to `main` by PR when a milestone is stable, as in `CLAUDE.md`.
+Phases (no mock stage; each phase runs on real Gemini free tier):
 
 | Phase | Scope | Exit check |
 |---|---|---|
-| **A. Foundations (≈1 wk)** | `AiProvider` + Mock + guard; menu knowledge fields; conversation and message tables; `search_menu` and `get_item` (using existing allergens and options); `POST assistant/messages` on Mock; frontend hook with server cards; keyword engine kept as fallback | Reference conversation 3 passes on Mock; tenant isolation tests |
-| **B. Real model + cart control (≈1–1.5 wk)** | One real driver (Gemini or Groq); `PATCH cart/{line}` extended with choices and note; all cart tools; undo; pending-suggestion guard; live cart refresh; bill block from `BillingService`; usage logs and caps | Conversations 1 and 3 work live; failing-cart honesty test; cost per chat measured |
-| **C. Offers and personality (≈1–1.5 wk)** | Combos, offers and discounts (after decision 3); today's specials; upsell rules and "don't repeat declined"; AI settings and combo/offer editors; persona templates; Bangla | Conversation 2 works; owner can change persona and see it |
-| **D. Hardening and pilot (≈1 wk)** | Streaming, prompt-leak and injection tests, rate limits, retention job, load test, second driver, phone testing | Pilot restaurants live, daily cost report |
-| **Later** | Embeddings if needed, voice, per-plan metering, order-history recommendations | |
+| **0. Fix first (≈2 days)** | Cart ownership (§4) with tests; allergen completeness indicator | Cross-diner tests pass; existing suites green |
+| **A. Gateway and read-only assistant (≈1.5 wk)** | Gateway + Gemini driver (+ sidecar if option A); read tools (§5); `POST assistant/messages`; chat UI on server; keyword engine removed; usage logs and quota handling | Live test: menu questions, allergen limits, Banglish and English replies; tenant isolation tests |
+| **B. Cart control (≈1.5 wk)** | Cart tools with ownership; confirm guard for suggestions; kitchen-note flow; shared cart view; undo of own last change | Live test: conversations 1 and 3 from the brief; failing-cart honesty test |
+| **C. Offers, combos, specials, billing (≈1.5 wk)** | Combos, specials, offers; discount step before charges; `bill_snapshot` at close; bill tools | Conversation 2 works; billing regression tests; snapshot tests |
+| **D. Groq, caps, pilot prep (≈1 wk)** | Groq driver as alternative; caps; dashboard AI settings; allergen warnings; hardening (injection, prompt leak, rate limits) | Driver switch by config only; caps enforced; pilot dry run |
 
-Total about 4–5 weeks. This is **deferred work in `CLAUDE.md` §1**, so approving this plan also moves AI ahead of "SSLCommerz → subscriptions".
+Total about 5–6 weeks. Live LLM tests need the Gemini key, so they run locally or in a manual CI job, not on every push (§10).
 
-## 10. Decisions needed from the owner
-1. Approve moving AI ahead of real SMS and payments (`CLAUDE.md` lists it after).
-2. Provider: free tier for dev, and which paid model for the pilot? (Suggest a cheap Gemini Flash or Haiku-class model.)
-3. Discounts: do offers reduce the food subtotal before the service charge, supplementary duty and VAT? Restaurants already choose a charge base (`on: food|running`), so this must match that setup. Same open question as the VAT base in `CLAUDE.md` §3.
-4. Shared table cart: may the AI edit lines added by other phones? (Suggest: own lines only.)
-5. Combos: a priced bundle of existing items (suggested), and is "today's special" a date-based featured flag?
-6. Options and notes: when a restaurant has no "less sweet" option, may the AI save the request as a free-text note for staff? (Suggest: yes, and say so to the guest.)
-7. Allergens: is the allergen list required before the AI answers allergy questions? Wording of the disclaimer.
-8. Languages: English and Bangla only for v1?
+## 10. Testing without mock AI
+
+- Deterministic tests cover everything the model cannot change: tools, ownership, validation, pricing, discounts, billing snapshot, tenancy, rate and quota handling. These need no LLM.
+- Conversation tests call the real free-tier model in a `live` test group, skipped unless `AI_LIVE_TESTS=1` and a key is set. They check tool choice, language, honesty and refusal behaviour, with tolerance for wording. They are run before each phase exit.
+- CI on every push runs only the deterministic tests. A manual or nightly job runs `live` tests, and needs the key stored as a GitHub secret. That is an owner account decision (§11).
+
+## 11. Decisions still needed from the owner
+
+1. **Where LangChain runs** (§2): option A, a Node sidecar (recommended), or option B, direct calls from Laravel with LangChain later. A decision card is posted.
+2. **Live-test key in CI:** may a Gemini key be stored as a GitHub secret for a manual or nightly live-test job? (Needs your account.)
+3. **Free-tier data terms:** accept Gemini and Groq free-tier data-use terms for test data only, until real guests use the pilot? Or pay for a tier with stronger terms earlier?
+4. **Charge base confirmation:** do the pilot restaurants' charge rules (service on food, duty on food, VAT on running) stay as configured, with discounts reducing the food base?
+5. **Allergen gate:** should AI allergy answers be switched off for a restaurant until its allergen data is complete, or only warn? (Plan assumes warn, as decision 7 says "encouraged".)
+
+## 12. Risks
+
+- **Prices or totals in model text:** totals come only from the tool; text is checked for amounts that are not in tool output.
+- **Cart honesty:** "added" is said only after a successful tool result. A failed tool is reported as failed.
+- **Cross-diner edits:** closed by §4 before any AI code.
+- **Quota exhaustion mid-service:** the chat says it is unavailable; ordering by hand and the menu keep working.
+- **Prompt injection** from guests or restaurant text: tools can do no more than a diner can do by hand, and prices never come from the model.
+- **Privacy:** no phone numbers or names in prompts; message logs kept 30 days; free-tier data terms checked first (§7).
+- **Latency:** 2–6 s per reply on free and cheap models; typing indicator; streaming later.
