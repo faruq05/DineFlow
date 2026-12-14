@@ -1,7 +1,7 @@
 import type { OptionGroup } from "@dineflow/mocks";
 /** Thin client for the staff API. The token is a Sanctum bearer token kept in this browser. */
 import { createApi } from "@dineflow/api-client";
-import type { MockOrder, OrderStatus, PaymentStatus } from "@dineflow/mocks";
+import type { OrderStatus, PaymentStatus } from "@dineflow/mocks";
 
 const KEY = "dineflow.staff.token";
 export const session = {
@@ -23,15 +23,6 @@ export interface ApiOrder {
   review: { rating: number; comment: string | null } | null;
   items: { name: string; qty: number; unit_price: number; choices: { option?: string; label: string }[]; note: string | null }[];
 }
-
-/** The assistant reads this shape. */
-export const toOrder = (o: ApiOrder): MockOrder => ({
-  id: o.id, number: o.number, table: o.table, status: o.status, payment: o.payment_status, placedAt: Date.parse(o.placed_at),
-  items: o.items.map((i) => ({
-    name: i.choices.length ? `${i.name} (${i.choices.map((c) => c.label).join(", ")})` : i.name,
-    qty: i.qty, price: i.unit_price, note: i.note ?? undefined,
-  })),
-});
 
 export interface Table { id: number; name: string; capacity: number | null; area: string | null; is_active: boolean; has_active_qr: boolean; qr_issued_at: string | null }
 export interface ServiceRequest { id: number; table_id: number; table: string; type: "call_server" | "bill"; at: string }

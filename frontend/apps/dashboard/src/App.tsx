@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { restaurant } from "@dineflow/mocks";
 import { defaultTheme, mergeTheme, useTheme, type ThemePatch } from "@dineflow/theme";
-import { Assistant, Button, Icon, LangSwitch, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
-import { api, ApiError, session, toOrder, type ApiOrder, type ServiceRequest } from "./api";
-import { staffReply } from "./brain";
+import { Button, Icon, LangSwitch, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
+import { api, ApiError, session, type ApiOrder, type ServiceRequest } from "./api";
 import { Login } from "./Login";
 import { Platform } from "./pages/Platform";
+import { AiWaiter } from "./pages/AiWaiter";
 import { Kitchen, Pipeline } from "./pages/Board";
 import { Coupons } from "./pages/Coupons";
 import { Floor } from "./pages/Floor";
@@ -39,6 +39,7 @@ const NAV: { to: string; label: string; short?: string; icon: IconName; roles: R
   { to: "/cancellations", label: tr("Cancel and refund"), icon: "undo", roles: FLOOR, group: "Manage" },
   { to: "/menu", label: tr("Menu editor"), short: tr("Menu"), icon: "book", roles: ALL, group: "Manage" },
   { to: "/coupons", label: tr("Coupons"), icon: "coin", roles: OWNER, group: "Manage" },
+  { to: "/ai-waiter", label: tr("AI Waiter"), icon: "spark", roles: OWNER, group: "Manage" },
   { to: "/qr", label: tr("QR management"), icon: "qr", roles: OWNER, group: "Manage" },
   { to: "/settings", label: tr("Settings"), icon: "settings", roles: OWNER, group: "Manage" },
   { to: "/report", label: tr("Daily report"), icon: "chart", roles: OWNER, group: "Insights" },
@@ -215,6 +216,7 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
           <Route path="/cancellations" element={allow("/cancellations", <Cancellations orders={orders} refresh={refresh} owner={role === "owner"} />)} />
           <Route path="/menu" element={<MenuEditor owner={role === "owner"} />} />
           <Route path="/coupons" element={allow("/coupons", <Coupons />)} />
+          <Route path="/ai-waiter" element={allow("/ai-waiter", <AiWaiter />)} />
           <Route path="/qr" element={allow("/qr", <QrTables owner />)} />
           <Route path="/report" element={allow("/report", <Report />)} />
           <Route path="/alerts" element={<Alerts orders={orders} requests={requests} refresh={refresh} />} />
@@ -234,19 +236,6 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
           </NavLink>
         ))}
       </nav>
-
-      {/* Kept off the till, order and form screens so it never covers their buttons. */}
-      {["/overview", "/tables", "/orders", "/alerts"].includes(pathname) && (
-        <Assistant title={tr("Service assistant")} note={tr("Demo assistant · reads the live orders, changes nothing")} storageKey="dineflow.dashboard.assistant"
-          greeting={<>{tr("Ask about")}{" "}<span className="text-primary">{tr("orders or a table.")}</span></>} placeholder={tr("Try “Table 4”")}
-          quickStarts={[
-            { icon: "clock", label: tr("Who is waiting longest?"), prompt: "Who is waiting longest?" },
-            { icon: "bill", label: tr("Unpaid bills"), prompt: "Summary of unpaid bills" },
-            { icon: "table", label: tr("Table 4"), prompt: "Table 4" },
-            { icon: "orders", label: tr("Open orders"), prompt: "What orders are open?" },
-          ]}
-          respond={(p) => staffReply(p, orders.map(toOrder), go)} />
-      )}
     </div>
   );
 }
