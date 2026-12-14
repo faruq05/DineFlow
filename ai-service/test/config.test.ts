@@ -40,3 +40,12 @@ describe('envelope', () => {
     expect(() => parseEnvelope('has spaces and ><script> chars 123456')).toThrow();
   });
 });
+
+import { describeError } from '../src/server.js';
+describe('error logging', () => {
+  it('redacts keys from provider errors', () => {
+    const out = describeError(new Error('request to https://x/models?key=AIzaSyABCDEFGH12345678 failed'));
+    expect(out).not.toContain('AIzaSyABCDEFGH12345678');
+    expect(out).toContain('[redacted]');
+  });
+});

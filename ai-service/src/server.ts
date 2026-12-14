@@ -32,6 +32,12 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
+/** Short, key-free description of a failure for the container log. */
+export function describeError(err: unknown): string {
+  const text = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  return text.replace(/(key=|api[_-]?key"?\s*[:=]\s*"?|Bearer\s+)[A-Za-z0-9_\-]{8,}/gi, '$1[redacted]').slice(0, 400);
+}
+
 function send(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'content-type': 'application/json' });
   res.end(JSON.stringify(body));
@@ -51,7 +57,10 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
     try { raw = await readBody(req); } catch { return send(res, 413, { error: 'invalid' }); }
 
     const verdict = verifyRequest(req.headers, 'POST', path, raw, config.internalSecret, replay);
-    if (!verdict.ok) return send(res, 401, { error: 'unauthorized' });
+    if (!verdict.ok) {
+      console.error(`turn refused: ${verdict.reason} (check AI_INTERNAL_SECRET matches in backend/.env and docker/.env)`);
+      return send(res, 401, { error: 'unauthorized' });
+    }
 
     try {
       const body = TurnBody.parse(JSON.parse(raw));
@@ -63,6 +72,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
       ]);
       return send(res, 200, out);
     } catch (err) {
+      console.error(`turn failed: ${describeError(err)}`);
       if (err instanceof ProviderUnavailable) return send(res, 503, { error: 'unavailable', kind: err.kind });
       if (err instanceof z.ZodError || err instanceof SyntaxError) return send(res, 422, { error: 'invalid' });
       return send(res, 500, { error: 'internal' });
