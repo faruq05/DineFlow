@@ -97,3 +97,19 @@ Order of work, each stage on `dev` with its own tests:
 - Per-sentence validation delays the first visible text compared with raw token streaming.
 - A fallback provider doubles data exposure (both providers see the prompt); only test data until the free-tier terms are checked.
 - Offers that change charged prices touch billing (see the open decision).
+
+## 8. Floating Chef and welcome (added 2026-12-14, Omor)
+
+Audit of `packages/ui/src/Assistant.tsx` and `apps/customer/src/App.tsx`: a draggable orb that opens a draggable floating panel already exists, its position is remembered, and the chat is reloaded from the server on open. So this is mostly small changes, not a new component.
+
+| Wanted | Today | Change |
+|---|---|---|
+| Icon always visible | Hidden on every screen except the menu, and when the owner's theme says "inline card" | Show on all guest screens (menu, dish, cart, tracking). The owner's "inline" choice keeps the inline card as an extra entry point; the floating icon stays |
+| Small dialog, not a page | Already a floating panel | Keep. Mobile: bottom sheet at most 70% of the screen height with the menu still visible above it; desktop: floating panel at the bottom corner |
+| Minimise and reopen | Close puts the icon back | Rename to minimise; the conversation and typed text are kept |
+| Welcome on QR scan | None | Opens once when the guest first reaches the menu in a dining session. Greeting is the owner's greeting text from AI settings, followed by one fixed server-side line saying it can help explore the menu, recommend and take orders, in the guest's language (restaurant language setting). No model call is needed for it, so it is instant and free |
+| No repeat | n/a | A flag per table and guest in `sessionStorage` (`dineflow.welcome.{table}`), set when the welcome opens |
+| Chat kept for the session | Server keeps a conversation for 3 hours idle | Tab close ends the welcome flag (sessionStorage); the server conversation continues for the 3-hour idle limit as already approved. A fresh tab shows the welcome again and starts a new conversation. After the table's bill is paid, the guest token is dropped, the welcome flag and chat are cleared, and the next scan starts clean |
+| Uses owner's AI settings and menu | Yes | Unchanged |
+
+Files: `Assistant.tsx` (open on mount prop, minimise label, mobile sheet), `App.tsx` (remove the screen and style hiding rules, welcome flag), `Tracking.tsx` or the payment-complete handler (clear flag), `bn.ts`. Tests: welcome opens once, not on second visit in the same tab, icon on every screen, minimise keeps messages, cleared after payment. Schedule: about half a day on top of the rest; it goes first because streaming touches the same chat files.
