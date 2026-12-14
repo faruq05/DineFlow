@@ -167,3 +167,47 @@ test("the owner sets VAT and picks which charges it covers", async ({ page, requ
   await expect(page.getByRole("switch", { name: "VAT applies to Duty" })).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("region", { name: "Example bill" })).toContainText("1,410");
 });
+
+test("a coupon made in the admin lowers the guest's bill, once", async ({ browser, request }) => {
+  const shop = await newRestaurant(request);
+  const staff = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  const diner = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await staff.goto(STAFF);
+  await staff.getByLabel("Email").fill(shop.email);
+  await staff.getByLabel("Password").fill(shop.password);
+  await staff.getByRole("button", { name: "Clock in" }).click();
+  await staff.getByRole("link", { name: "Coupons" }).first().click();
+  await staff.getByLabel("Code (leave empty to make one)").fill("WELCOME10");
+  await staff.getByRole("button", { name: "Create coupon" }).click();
+  await expect(staff.getByRole("listitem", { name: "WELCOME10" })).toContainText("active");
+  await staff.getByRole("switch", { name: "Send follow-up emails" }).click();
+  await staff.getByRole("button", { name: "Save follow-up" }).click();
+  await expect(staff.getByText("Follow-up saved")).toBeVisible();
+
+  await diner.goto(shop.qrUrl);
+  await diner.getByRole("button", { name: /Start ordering/ }).click();
+  await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
+  await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
+  await diner.getByRole("button", { name: "Continue to billing" }).click();
+  await diner.getByLabel("Full name").fill("Coupon Guest");
+  await diner.getByLabel("Mobile number").fill(`018${String(Date.now()).slice(-8)}`);
+  await diner.getByLabel("Email (optional)").fill("guest@example.test");
+  await diner.getByRole("checkbox", { name: /Email me offers/ }).check();
+  await diner.getByLabel("Coupon code").fill("NOPE1234");
+  await diner.getByRole("button", { name: "Apply" }).click();
+  await expect(diner.getByText(/not valid or has already been used/)).toBeVisible();
+  await diner.getByLabel("Coupon code").fill("welcome10");
+  await diner.getByRole("button", { name: "Apply" }).click();
+  await expect(diner.getByText("Coupon WELCOME10 applied")).toBeVisible();
+  await expect(diner.getByText("−৳25")).toBeVisible();
+  await diner.getByRole("button", { name: "Send verification code" }).click();
+  const code = /Your code is (\d{6})/.exec((await diner.getByText(/Your code is \d{6}/).textContent()) ?? "")?.[1] ?? "";
+  await diner.getByLabel("6-digit code").fill(code);
+  await diner.getByRole("button", { name: "Verify and confirm order" }).click();
+  await expect(diner.getByText("Waiting for the restaurant to accept it.")).toBeVisible();
+  await expect(diner.getByText("−৳25").first()).toBeVisible();
+
+  await staff.reload();
+  await expect(staff.getByRole("listitem", { name: "WELCOME10" })).toContainText("used");
+  await expect(staff.getByText(/1 so far/)).toBeVisible();
+});

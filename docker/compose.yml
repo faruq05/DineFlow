@@ -45,6 +45,26 @@ services:
     depends_on:
       app: { condition: service_started }
 
+  scheduler:
+    build: { context: ./php, dockerfile: Dockerfile }
+    image: dineflow-php:local
+    working_dir: /var/www/backend
+    command: php artisan schedule:work
+    env_file: [ ../backend/.env ]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      REDIS_HOST: redis
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      # The bind-mounted log file is owned by root, which php-fpm (www-data) cannot append to.
+      LOG_CHANNEL: stderr
+    volumes:
+      - ../backend:/var/www/backend
+      - backend_vendor:/var/www/backend/vendor
+    depends_on:
+      app: { condition: service_started }
+
   # Only for the end-to-end test (`docker compose --profile e2e up -d api-e2e`): its own database, so
   # test restaurants never appear in the development data.
   e2e-db:

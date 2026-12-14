@@ -143,6 +143,54 @@
                 }
             }
         },
+        "/api/v1/dashboard/coupons": {
+            "post": {
+                "operationId": "post_dashboard_coupons",
+                "summary": "MarketingController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/coupons/{coupon}": {
+            "delete": {
+                "operationId": "delete_dashboard_coupons_coupon_",
+                "summary": "MarketingController@destroy",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "coupon",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/expenses": {
             "get": {
                 "operationId": "get_dashboard_expenses",
@@ -200,6 +248,63 @@
                             "type": "string"
                         }
                     }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/follow-up": {
+            "patch": {
+                "operationId": "patch_dashboard_follow_up",
+                "summary": "MarketingController@updateFollowUp",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/follow-up/send": {
+            "post": {
+                "operationId": "post_dashboard_follow_up_send",
+                "summary": "MarketingController@sendNow",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/marketing": {
+            "get": {
+                "operationId": "get_dashboard_marketing",
+                "summary": "MarketingController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
                 ],
                 "responses": {
                     "200": {
@@ -1258,6 +1363,46 @@
                 "parameters": [
                     {
                         "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/unsubscribe/{unsubscribe}": {
+            "get": {
+                "operationId": "get_unsubscribe_unsubscribe_",
+                "summary": "UnsubscribeController@show",
+                "parameters": [
+                    {
+                        "name": "unsubscribe",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_unsubscribe_unsubscribe_",
+                "summary": "UnsubscribeController@stop",
+                "parameters": [
+                    {
+                        "name": "unsubscribe",
                         "in": "path",
                         "required": true,
                         "schema": {

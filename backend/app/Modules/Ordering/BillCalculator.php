@@ -13,11 +13,13 @@ final class BillCalculator
 {
     /**
      * @param  list<array{name: string, rate_bps: int, on: string}>  $charges
-     * @return array{subtotal: int, charges: list<array{name: string, rate_bps: int, amount: int}>, total: int}
+     * @param  int  $discountMinor  taken off the food before any charge is worked out
+     * @return array{subtotal: int, discount?: int, charges: list<array{name: string, rate_bps: int, amount: int}>, total: int}
      */
-    public static function totals(int $subtotalMinor, string $currency, array $charges): array
+    public static function totals(int $subtotalMinor, string $currency, array $charges, int $discountMinor = 0): array
     {
-        $subtotal = Money::of($subtotalMinor, $currency);
+        $discount = max(0, min($discountMinor, $subtotalMinor));
+        $subtotal = Money::of($subtotalMinor - $discount, $currency);
         $running = $subtotal;
         $lines = [];
         foreach ($charges as $charge) {
@@ -26,7 +28,7 @@ final class BillCalculator
             $lines[] = ['name' => $charge['name'], 'rate_bps' => (int) $charge['rate_bps'], 'amount' => $amount->amount];
         }
 
-        return ['subtotal' => $subtotal->amount, 'charges' => $lines, 'total' => $running->amount];
+        return ['subtotal' => $subtotalMinor, ...($discount ? ['discount' => $discount] : []), 'charges' => $lines, 'total' => $running->amount];
     }
 
     /**

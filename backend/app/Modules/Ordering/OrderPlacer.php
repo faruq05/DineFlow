@@ -2,6 +2,8 @@
 
 namespace App\Modules\Ordering;
 
+use App\Modules\Marketing\Coupons;
+use App\Modules\Marketing\Models\GuestContact;
 use App\Modules\Ordering\Models\CartLine;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\OrderItem;
@@ -22,15 +24,16 @@ class OrderPlacer
     public function __construct(private CartPricer $pricer) {}
 
     /**
-     * @param  array{name: string, phone: string, lines: list<array<string, mixed>>, cart_line_ids?: list<string>}  $data
+     * @param  array{name: string, phone: string, lines: list<array<string, mixed>>, cart_line_ids?: list<string>, coupon?: ?string, email?: ?string, consent?: bool}  $data
      * @param  ?int  $staffId  set when a waiter takes the order
      * @return array{order: Order, replayed: bool}
      */
     public function place(Tenant $tenant, DiningTable $table, string $key, array $data, ?int $staffId = null): array
     {
-        $hash = hash('sha256', json_encode([$table->id, $data['phone'], $data['lines']]));
+        $code = strtoupper(trim((string) ($data['coupon'] ?? '')));
+        $hash = hash('sha256', json_encode([$table->id, $data['phone'], $data['lines'], ...($code ? [$code] : [])]));
 
-        return DB::transaction(function () use ($tenant, $table, $key, $data, $hash, $staffId) {
+        return DB::transaction(function () use ($tenant, $table, $key, $data, $hash, $staffId, $code) {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->first();
 
             $existing = Idempotency::replay(Order::query(), $key, fn (Order $o) => $o->request_hash === $hash, 'This order key was already used for a different order.');
@@ -45,7 +48,9 @@ class OrderPlacer
 
             $lines = $this->pricer->price($data['lines']);
             $subtotal = array_sum(array_map(fn ($l) => $l['unit'] * $l['qty'], $lines));
-            $totals = BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges());
+            // The tenant lock above also makes a coupon good for one order only.
+            $coupon = $code ? Coupons::find($code) : null;
+            $totals = BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges(), $coupon?->discountOn($subtotal) ?? 0);
             $prep = max(array_map(fn ($l) => (int) $l['item']->prep_minutes, $lines));
 
             $session = TableSession::query()->where('dining_table_id', $table->id)->where('status', 'open')->first()
@@ -62,6 +67,7 @@ class OrderPlacer
                 'payment_status' => 'Unpaid',
                 'currency' => $tenant->currency,
                 'subtotal_minor' => $totals['subtotal'],
+                'discount_minor' => $totals['discount'] ?? 0,
                 'charges' => $totals['charges'],
                 'total_minor' => $totals['total'],
                 'eta_minutes' => $prep ?: null,
@@ -83,9 +89,30 @@ class OrderPlacer
             }
             OrderStatusLog::create(['order_id' => $order->id, 'from_status' => null, 'to_status' => OrderStatus::New->value, 'user_id' => $staffId]);
             $cart->delete();
+            $coupon?->update(['used_order_id' => $order->id, 'used_at' => now()]);
+            if ($staffId === null) {
+                $this->remember($data);
+            }
 
             return ['order' => $order, 'replayed' => false];
         });
+    }
+
+    /**
+     * Keeps the guest for follow-up. The email is stored only with the consent box ticked;
+     * leaving it unticked later changes nothing.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function remember(array $data): void
+    {
+        $contact = GuestContact::query()->firstOrNew(['phone' => $data['phone']]);
+        $contact->name = $data['name'];
+        if (! empty($data['consent']) && ! empty($data['email'])) {
+            $contact->fill(['email' => $data['email'], 'consent_at' => now()]);
+        }
+        $contact->last_visit_at = now();
+        $contact->save();
     }
 
     /** Tracking token is derived, so replays return the same one and nothing extra is stored. */
