@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { dishPrice, estimateTotals, type MenuItem, type Totals } from "@dineflow/mocks";
 import { useToast } from "@dineflow/ui";
-import { api, newKey, store } from "./api";
+import { api, store } from "./api";
 import { useMenu } from "./data";
 
 export interface CartLine {
@@ -38,12 +38,6 @@ const POLL_MS = 4000;
 export const unitPrice = (item: MenuItem, choices: Record<string, string[]>) => dishPrice(item.price, item.options ?? [], choices);
 
 
-function dinerKey(): string {
-  let key = store.get<string>("dineflow.diner", "");
-  if (!/^[a-f0-9]{32}$/.test(key)) store.set("dineflow.diner", (key = newKey()));
-  return key;
-}
-
 interface ApiCart {
   lines: { id: string; item_id: string; name: string; qty: number; unit_price: number; available: boolean; choices: Record<string, string[]>; labels: string[]; note: string | null; by: string | null; mine: boolean }[];
   diners: number;
@@ -60,14 +54,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [remote, setRemote] = useState<ApiCart | null>(null);
   const [favorites, setFav] = useState<Set<string>>(() => new Set(store.get<string[]>("dineflow.favorites", [])));
   const [dinerName, setName] = useState(() => store.get("dineflow.name", ""));
-  const headers = useMemo(() => ({ "X-Diner-Key": dinerKey() }), []);
   // Ignore a slow poll that would overwrite a newer change.
   const version = useRef(0);
 
   const send = useCallback((path: string, init: { method?: string; body?: unknown } = {}) => {
     const mine = ++version.current;
-    return api<ApiCart>(`/t/${token}/cart${path}`, { ...init, headers }).then((r) => { if (mine === version.current) setRemote(r); });
-  }, [token, headers]);
+    return api<ApiCart>(`/t/${token}/cart${path}`, init).then((r) => { if (mine === version.current) setRemote(r); });
+  }, [token]);
 
   const refresh = useCallback(() => { send("").catch(() => {}); }, [send]);
   useEffect(() => {

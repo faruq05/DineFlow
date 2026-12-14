@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ResolveTableFromToken;
+use App\Http\Middleware\ResolveTableGuest;
 use App\Http\Middleware\SetTenantFromUser;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasswordResetController;
@@ -11,6 +12,7 @@ use App\Modules\Menu\Http\MenuController;
 use App\Modules\Operations\Http\OperationsController;
 use App\Modules\Operations\Http\ReportController;
 use App\Modules\Ordering\Http\DinerController;
+use App\Modules\Ordering\Http\GuestController;
 use App\Modules\Ordering\Http\ReviewController;
 use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
@@ -34,12 +36,15 @@ Route::prefix('v1')->group(function () {
         Route::get('menu', [DinerController::class, 'menu']);
         Route::post('quote', [DinerController::class, 'quote'])->middleware('throttle:120,1,quote');
         Route::post('otp', [DinerController::class, 'sendOtp'])->middleware('throttle:20,1,otp');
-        Route::post('otp/verify', [DinerController::class, 'verifyOtp'])->middleware('throttle:30,1,otp-verify');
-        Route::get('cart', [TableCartController::class, 'index']);
-        Route::post('cart', [TableCartController::class, 'store']);
-        Route::patch('cart/{line}', [TableCartController::class, 'update']);
+        Route::post('otp/verify', [DinerController::class, 'verifyOtp'])->middleware(['throttle:30,1,otp-verify', ResolveTableGuest::class]);
+        Route::post('guests', [GuestController::class, 'store'])->middleware('throttle:30,1,guest');
+        Route::middleware(ResolveTableGuest::class)->group(function () {
+            Route::get('cart', [TableCartController::class, 'index']);
+            Route::post('cart', [TableCartController::class, 'store']);
+            Route::patch('cart/{line}', [TableCartController::class, 'update']);
+        });
         Route::post('requests', [DinerController::class, 'requestService'])->middleware('throttle:20,1,service');
-        Route::post('orders', [DinerController::class, 'placeOrder']);
+        Route::post('orders', [DinerController::class, 'placeOrder'])->middleware(ResolveTableGuest::class);
         Route::get('orders/{order}', [DinerController::class, 'track']);
         Route::get('orders/{order}/bill', [DinerController::class, 'bill']);
         Route::post('orders/{order}/review', [DinerController::class, 'review'])->middleware('throttle:20,1,review');

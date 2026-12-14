@@ -1098,6 +1098,27 @@
                 }
             }
         },
+        "/api/v1/t/{token}/guests": {
+            "post": {
+                "operationId": "post_t_token_guests",
+                "summary": "GuestController@store",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/t/{token}/menu": {
             "get": {
                 "operationId": "get_t_token_menu",

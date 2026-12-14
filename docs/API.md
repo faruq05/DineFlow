@@ -6,7 +6,7 @@ Base path `/api/v1`, JSON. The full endpoint list with roles is [openapi.json](o
 ## Who is calling
 | Caller | How |
 |---|---|
-| Diner | The QR token in the path: `/t/{token}/…`. Order tracking and payment also send `X-Track-Token`, returned when the order is placed. |
+| Diner | The QR token in the path: `/t/{token}/…`. The cart, `otp/verify` and placing an order also send `X-Guest-Token`. Order tracking and payment send `X-Track-Token`, returned when the order is placed. |
 | Staff | `Authorization: Bearer <token>` from `auth/login` or `auth/signup`. Writes are limited by role (`owner`, `waiter`, `kitchen`). |
 | Platform admin | Same, with an account made by `php artisan dineflow:make-admin`. |
 
@@ -18,6 +18,7 @@ Base path `/api/v1`, JSON. The full endpoint list with roles is [openapi.json](o
 - Password: `POST /auth/password/forgot {email}` always answers 200; `POST /auth/password/reset {email, token, password}`.
 - There is no public menu page: the menu is only reached through a table's QR link.
 - Table bill: `GET /t/{token}/orders/{order}/bill` (with `X-Track-Token`) lists the sitting's orders, totals, `due` and `can_pay`. `POST …/payments` pays everything due, only once every order is served. The counter `settle` call has the same rule (409 while an order is unserved).
+- Guest token: `POST /t/{token}/guests` returns a random `guest_token` (stored only as a hash, valid at that table only). Send it as `X-Guest-Token` on cart calls, `otp/verify` and `POST /t/{token}/orders`; a missing or foreign token gets `401`, and the app then asks for a new one. Each cart line belongs to the guest who added it: `PATCH /t/{token}/cart/{line}` by another guest is `403`. A correct OTP records the phone on the guest. An order needs `cart_line_ids` (the guest's own lines, else `409`) and a phone that guest has verified (else `403`); the order is built from those lines, and any `lines` sent in the body are ignored.
 - Review: `POST /t/{token}/orders/{order}/review` (`X-Track-Token`; `rating` 1-5, `comment` optional). One per order, only once served; the daily report lists them, and `GET /dashboard/reviews` (owner) returns each with guest name, phone, order and dishes.
 - Coupons: owner `GET /dashboard/marketing`, `POST /dashboard/coupons` (`kind` percent in basis points or amount in minor units, `expires_on`), `DELETE /dashboard/coupons/{code}`. Guests send `coupon` with `quote` and order; single use, discount comes off the food before charges.
 - Follow-up: `PATCH /dashboard/follow-up` (`enabled`, `after_days`, `percent`, `valid_days`; off until switched on), `POST /dashboard/follow-up/send`; `dineflow:follow-ups` runs daily in the `scheduler` service. Orders take `email` and `consent`; `/unsubscribe/{token}` withdraws it.
@@ -26,4 +27,4 @@ Base path `/api/v1`, JSON. The full endpoint list with roles is [openapi.json](o
 - Errors: `401` not signed in, `403` wrong role, `404` unknown or another restaurant's record, `409` conflicting state, `422` invalid input (with `errors`), `429` too many requests.
 
 ## Main diner flow
-`GET /t/{token}` → `GET /t/{token}/menu` → `POST /t/{token}/otp` → `POST /t/{token}/otp/verify` → `POST /t/{token}/orders` → `GET /t/{token}/orders/{order}`
+`GET /t/{token}` → `GET /t/{token}/menu` → `POST /t/{token}/guests` → cart calls → `POST /t/{token}/otp` → `POST /t/{token}/otp/verify` → `POST /t/{token}/orders` → `GET /t/{token}/orders/{order}`

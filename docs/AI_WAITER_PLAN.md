@@ -134,16 +134,18 @@ AI (new):
 
 Restaurant AI config lives in `tenants.settings.assistant`: `enabled`, `name`, `greeting`, `persona`, `languages`, `promo_level`, `upsell`, `custom_instructions` (≤1000 chars), `daily_message_cap`.
 
-## 4. Cart ownership and permissions (do first)
+## 4. Guest tokens: cart ownership and order security (approved 2026-12-14, do first)
 
-Rule (decision 4): each line has an owner (`diner_key`). Customers change or remove only their own lines. All customers see the shared cart and bill. Staff change any line.
+Approved design. No OTP on every add.
 
-Work:
-1. `PATCH cart/{line}` and qty 0 removal check `diner_key` matches the request's `X-Diner-Key`. Otherwise `403` with a clear message. Staff endpoints are unaffected.
-2. Extend `PATCH cart/{line}` to accept `choices` and `note`, validated by `CartPricer`/`DishOptions`, under the same ownership check.
-3. Tests per endpoint: another diner's line → 403 and unchanged; the owner's own line → 200 and changed; staff → can change any line. Each cross-diner test has a positive owner test beside it (`CLAUDE.md` §6).
+- **Guest token.** On first table visit the browser calls `POST /t/{token}/guests` and gets a random 64-hex `guest_token`. The server stores only its SHA-256 in `table_guests`, tied to one table. The browser sends it as `X-Guest-Token` on cart and order calls. Tokens from another table or tenant return 401.
+- **Ownership.** `table_cart_lines.guest_id` is the owner. Changing a line (`PATCH cart/{line}`, including qty 0) requires the owner's guest, else 403. Everyone sees the shared cart; `mine` marks their own lines.
+- **OTP attaches to the guest.** A correct code sets `verified_phone` and `verified_at` on that guest. Ordering requires that the phone matches and the verification token is valid.
+- **Orders come from the guest's own lines.** `cart_line_ids` is required. Every id must belong to this guest, else 409. The order's items come from those DB lines. The body's `lines` is ignored. Only the guest's own lines are deleted when the order is placed.
+- **Staff** keep full control. No staff cart-edit route exists yet, so none is changed.
+- **Legacy lines** (no `guest_id`, from before this change) cannot be edited and expire after 3 hours.
 
-This is a security fix for the existing app, so it ships before any AI code.
+Tests: cross-guest edit and remove → 403 and unchanged; cross-table and cross-tenant tokens → 401; another guest's ids in an order → 409 and their lines kept; body items ignored; phone mismatch → 403; each has a positive owner test.
 
 ## 5. Tools and rules
 

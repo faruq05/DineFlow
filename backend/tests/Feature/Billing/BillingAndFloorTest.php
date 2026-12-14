@@ -7,7 +7,8 @@ use App\Modules\Tenancy\Models\Tenant;
 
 function placeOrder(array $s, string $key): array
 {
-    $res = test()->postJson("/api/v1/t/{$s['token']}/orders", orderBody($s, verifyPhone($s['token'])), ['Idempotency-Key' => $key])
+    $cart = guestWithCart($s);
+    $res = test()->postJson("/api/v1/t/{$s['token']}/orders", orderBody($cart, verifyPhone($s['token'], $cart['guest'])), $cart['guest'] + ['Idempotency-Key' => $key])
         ->assertCreated();
 
     return ['id' => $res->json('order.id'), 'track' => $res->json('track_token'), 'total' => $res->json('order.totals.total')];
@@ -170,8 +171,8 @@ it('takes one review per served order and keeps it to its own restaurant', funct
 it('shares one cart per table and stops the same lines being ordered twice', function () {
     $s = dinerSetup();
     $url = "/api/v1/t/{$s['token']}/cart";
-    $a = ['X-Diner-Key' => str_repeat('a', 32)];
-    $b = ['X-Diner-Key' => str_repeat('b', 32)];
+    $a = guestAt($s['token']);
+    $b = guestAt($s['token']);
 
     $this->postJson($url, ['item_id' => $s['tea'], 'qty' => 1, 'name' => 'Rafi'], $a)->assertCreated();
     $this->postJson($url, ['item_id' => $s['tea'], 'qty' => 2, 'name' => 'Rafi'], $a)->assertCreated()->assertJsonCount(1, 'lines');
@@ -180,11 +181,13 @@ it('shares one cart per table and stops the same lines being ordered twice', fun
         ->assertJsonMissingPath('lines.0.diner_key');
 
     $ids = [$seen->json('lines.0.id')];
-    $body = ['name' => 'Rafi', 'phone' => '01712345678', 'verification_token' => verifyPhone($s['token']),
-        'lines' => [['item_id' => $s['tea'], 'qty' => 3]], 'cart_line_ids' => $ids];
+    $body = ['name' => 'Rafi', 'phone' => '01712345678', 'verification_token' => verifyPhone($s['token'], $a), 'cart_line_ids' => $ids];
     $orders = "/api/v1/t/{$s['token']}/orders";
-    $this->postJson($orders, $body, ['Idempotency-Key' => 'key-cart-0001'])->assertCreated();
-    $this->postJson($orders, $body, ['Idempotency-Key' => 'key-cart-0002'])->assertStatus(409);
+    // B (verified with another number) cannot order A's line, and A's order then empties the shared cart.
+    $bBody = array_merge($body, ['phone' => '01812345678', 'verification_token' => verifyPhone($s['token'], $b, '01812345678')]);
+    $this->postJson($orders, $bBody, $b + ['Idempotency-Key' => 'key-cart-0003'])->assertStatus(409);
+    $this->postJson($orders, $body, $a + ['Idempotency-Key' => 'key-cart-0001'])->assertCreated();
+    $this->postJson($orders, $body, $a + ['Idempotency-Key' => 'key-cart-0002'])->assertStatus(409);
     $this->getJson($url, $b)->assertJsonCount(0, 'lines');
 });
 
@@ -212,7 +215,7 @@ it('cross-tenant: bills, payments, carts, calls, stock and expenses stay private
     $b = dinerSetup('Beta Kitchen');
     $order = placeOrder($a, 'key-cross-001');
     $this->postJson("/api/v1/t/{$a['token']}/requests", ['type' => 'bill'])->assertCreated();
-    $diner = ['X-Diner-Key' => str_repeat('c', 32)];
+    $diner = guestAt($a['token']);
     $line = $this->postJson("/api/v1/t/{$a['token']}/cart", ['item_id' => $a['tea'], 'qty' => 1], $diner)->json('lines.0.id');
     $stock = $this->postJson('/api/v1/dashboard/stock', ['name' => 'Rice', 'unit' => 'kg', 'quantity' => 5, 'par_level' => 10], $a['h'])->assertCreated()->json('data.id');
     $expense = $this->postJson('/api/v1/dashboard/expenses', ['description' => 'Fish', 'category' => 'Ingredients', 'amount_minor' => 5000, 'spent_on' => '2026-01-05'], $a['h'])->assertCreated()->json('data.id');
@@ -229,7 +232,7 @@ it('cross-tenant: bills, payments, carts, calls, stock and expenses stay private
     $this->deleteJson("/api/v1/dashboard/expenses/$expense", [], $b['h'])->assertNotFound();
     $this->patchJson("/api/v1/dashboard/tables/$table", ['area' => 'x'], $b['h'])->assertNotFound();
     $this->postJson('/api/v1/dashboard/orders', ['table_id' => $table, 'lines' => [['item_id' => $b['tea'], 'qty' => 1]]], $b['h'] + ['Idempotency-Key' => 'key-cross-002'])->assertNotFound();
-    $this->patchJson("/api/v1/t/{$b['token']}/cart/$line", ['qty' => 0], $diner)->assertNotFound();
+    $this->patchJson("/api/v1/t/{$b['token']}/cart/$line", ['qty' => 0], $diner)->assertStatus(401);
     $this->postJson("/api/v1/t/{$b['token']}/orders/{$order['id']}/payments", [], ['X-Track-Token' => $order['track'], 'Idempotency-Key' => 'pay-cross-001'])->assertNotFound();
 
     // The owner of the data still can.
