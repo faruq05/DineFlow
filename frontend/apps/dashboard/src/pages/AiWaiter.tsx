@@ -47,15 +47,21 @@ export function AiWaiter() {
   const { run, busy } = useAction();
 
   const take = useCallback((c: Config) => { setConfig(c); setForm(c.draft ?? c.published); }, []);
-  const load = useCallback(() => { setError(null); api<Config>(`${BASE}/config`).then(take, (e: Error) => setError(e.message)); }, [take]);
-  useEffect(load, [load]);
+  // Only the newest load may fill the form: a late, older answer would undo what was just typed.
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let stale = false;
+    setError(null);
+    api<Config>(`${BASE}/config`).then((c) => { if (!stale) take(c); }, (e: Error) => { if (!stale) setError(e.message); });
+    return () => { stale = true; };
+  }, [attempt, take]);
 
   if (!config || !form) {
     return (
       <section>
         <PageHeader title="AI Waiter" subtitle="The assistant your guests chat with at the table" />
         <Card className="grid justify-items-start gap-3 p-5 text-sm">
-          {error ? <><p role="alert">{error}</p><Button variant="outline" onClick={load}>{tr("Try again")}</Button></> : <p>{tr("One moment…")}</p>}
+          {error ? <><p role="alert">{error}</p><Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>{tr("Try again")}</Button></> : <p>{tr("One moment…")}</p>}
         </Card>
       </section>
     );
