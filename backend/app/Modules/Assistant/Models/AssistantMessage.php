@@ -13,5 +13,5 @@ class AssistantMessage extends Model
 
     protected $guarded = ['id', 'tenant_id'];
 
-    protected $casts = ['blocks' => 'array'];
+    protected $casts = ['blocks' => 'array', 'events' => 'array'];
 }

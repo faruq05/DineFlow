@@ -10,7 +10,7 @@ return [
     // Shared HMAC secret for requests between Laravel and the AI service. 32+ characters.
     'secret' => env('AI_INTERNAL_SECRET'),
 
-    'turn_timeout_seconds' => (int) env('AI_TURN_TIMEOUT', 20),
+    'turn_timeout_seconds' => (int) env('AI_TURN_TIMEOUT', 25),
 
     // Circuit breaker: after this many failures in a row, stop calling the AI service for a while.
     'breaker' => [
@@ -22,8 +22,12 @@ return [
     'caps' => [
         'turns_per_restaurant_per_day' => (int) env('AI_DAILY_TURNS_PER_RESTAURANT', 500),
         'turns_per_guest_per_day' => (int) env('AI_DAILY_TURNS_PER_GUEST', 60),
+        'playground_turns_per_day' => (int) env('AI_DAILY_PLAYGROUND_TURNS', 100),
     ],
 
     // A conversation goes quiet after this many hours.
     'conversation_hours' => 3,
+
+    // Guest chats are deleted this many days after their last message (dineflow:assistant-purge).
+    'retention_days' => 30,
 ];

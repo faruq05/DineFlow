@@ -9,9 +9,9 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
 
 /**
- * The envelope says which restaurant, table, guest and conversation a tool call is for.
- * Laravel signs it with a key the AI service does not have; the AI service only passes the
- * string back. So the model and Node can neither forge nor change the tenant or guest.
+ * The envelope says which restaurant and conversation a tool call is for. Laravel signs it with a key
+ * the AI service does not have; the AI service only passes the string back. So the model and Node can
+ * neither forge nor change the tenant, table or guest.
  */
 final class AiEnvelope
 {
@@ -24,6 +24,7 @@ final class AiEnvelope
             'd' => $conversation->dining_table_id,
             'g' => $conversation->guest_id,
             'c' => $conversation->public_id,
+            'k' => $conversation->kind ?? 'guest',
             'u' => $turnId,
             'exp' => now()->timestamp + self::TTL_SECONDS,
         ])), '+/', '-_'), '=');
@@ -34,7 +35,7 @@ final class AiEnvelope
     /**
      * Checks the signature and expiry, then loads the real records inside their tenant.
      *
-     * @return array{table: DiningTable, guest: TableGuest, conversation: AssistantConversation, turn: string}|null
+     * @return array{conversation: AssistantConversation, turn: string}|null
      */
     public static function open(?string $envelope, TenantContext $context): ?array
     {
@@ -56,15 +57,20 @@ final class AiEnvelope
         }
         $context->set($tenant);
 
-        $conversation = AssistantConversation::query()->where('public_id', $data['c'] ?? '')
-            ->where('guest_id', $data['g'] ?? 0)->where('dining_table_id', $data['d'] ?? 0)->first();
-        $guest = $conversation ? TableGuest::query()->where('dining_table_id', $conversation->dining_table_id)->find($conversation->guest_id) : null;
-        $table = $conversation ? DiningTable::query()->where('is_active', true)->find($conversation->dining_table_id) : null;
-        if ($guest === null || $table === null) {
+        $conversation = AssistantConversation::query()->where('public_id', $data['c'] ?? '')->where('kind', $data['k'] ?? 'guest')->first();
+        if ($conversation === null) {
             return null;
         }
+        // A guest conversation stays usable only while its guest and table are.
+        if (! $conversation->isPlayground()) {
+            $guest = TableGuest::query()->where('dining_table_id', $conversation->dining_table_id)->find($data['g'] ?? 0);
+            $table = DiningTable::query()->where('is_active', true)->find($data['d'] ?? 0);
+            if ($guest === null || $table === null || $conversation->guest_id !== $guest->id || $conversation->dining_table_id !== $table->id) {
+                return null;
+            }
+        }
 
-        return ['table' => $table, 'guest' => $guest, 'conversation' => $conversation, 'turn' => (string) ($data['u'] ?? '')];
+        return ['conversation' => $conversation, 'turn' => (string) ($data['u'] ?? '')];
     }
 
     private static function mac(string $payload): string

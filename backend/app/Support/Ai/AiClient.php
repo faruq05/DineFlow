@@ -13,8 +13,37 @@ class AiClient
     public function __construct(private CircuitBreaker $breaker) {}
 
     /**
+     * Condenses older messages of one conversation.
+     *
      * @param  array<string, mixed>  $payload
-     * @return array{ok: true, text: string, usage: array<string, mixed>, tool_calls: list<array<string, mixed>>}|array{ok: false, kind: string}
+     * @return array{ok: bool, kind?: string, text?: string, usage?: array<string, mixed>}
+     */
+    public function summarize(array $payload): array
+    {
+        if (! config('ai.enabled') || strlen((string) config('ai.secret')) < 32 || $this->breaker->isOpen()) {
+            return ['ok' => false, 'kind' => 'unavailable'];
+        }
+        $path = '/internal/ai/summarize';
+        $ts = (string) time();
+        $id = (string) Str::uuid();
+        $body = json_encode($payload);
+        try {
+            $res = Http::timeout((int) config('ai.turn_timeout_seconds'))->connectTimeout(3)
+                ->withHeaders(['X-Dineflow-Timestamp' => $ts, 'X-Dineflow-Request-Id' => $id, 'X-Dineflow-Signature' => VerifyInternalAi::sign((string) config('ai.secret'), 'POST', $path, $ts, $id, $body)])
+                ->withBody($body, 'application/json')->post(rtrim((string) config('ai.url'), '/').$path);
+        } catch (ConnectionException) {
+            return ['ok' => false, 'kind' => 'timeout'];
+        }
+        if (! $res->successful() || ! is_string($res->json('text'))) {
+            return ['ok' => false, 'kind' => $res->json('kind') === 'quota' ? 'quota' : 'error'];
+        }
+
+        return ['ok' => true, 'text' => $res->json('text'), 'usage' => (array) $res->json('usage', [])];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{ok: true, text: string, usage: array<string, mixed>, tool_calls: list<array<string, mixed>>}|array{ok: false, kind: string, detail?: string}
      */
     public function turn(array $payload): array
     {
@@ -27,7 +56,7 @@ class AiClient
 
         $body = json_encode($payload);
         // One retry, only when the connection itself failed. Timeouts and quota errors are not retried.
-        for ($attempt = 1; $attempt <= 2; $attempt++) {
+        for ($attempt = 1; ; $attempt++) {
             $path = '/internal/ai/turn';
             $ts = (string) time();
             $id = (string) Str::uuid();
@@ -56,9 +85,7 @@ class AiClient
             $this->breaker->failure();
             $kind = (string) $res->json('kind');
 
-            return ['ok' => false, 'kind' => $kind === 'quota' ? 'quota' : ($res->status() === 503 ? 'unavailable' : 'error')];
+            return ['ok' => false, 'kind' => $kind === 'quota' ? 'quota' : ($res->status() === 503 ? 'unavailable' : 'error'), 'detail' => (string) $res->json('detail')];
         }
-
-        return ['ok' => false, 'kind' => 'unavailable'];
     }
 }

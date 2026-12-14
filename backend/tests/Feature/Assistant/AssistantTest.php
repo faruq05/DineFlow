@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 
 // Reuses dinerSetup / guestAt from OrderingTest. These tests cover Laravel's side of the AI waiter.
 // The Node service is replaced by Http::fake here; nothing in this file calls a real model.
@@ -135,17 +136,25 @@ it('cannot see another restaurant\'s dishes, even by id', function () {
     expect(DB::table('table_cart_lines')->count())->toBe(0);
 });
 
-it('adds to the envelope guest\'s own cart only after the guest confirmed', function () {
+/** The tool can only propose; this is what the guest's tap on Confirm does. */
+function proposeAndConfirm(array $s, array $scope, array $items): TestResponse
+{
+    toolCall('propose_cart_change', ['items' => $items], $scope['envelope'])->assertOk();
+    $pending = DB::table('assistant_conversations')->where('id', $scope['conversation']->id)->value('pending');
+
+    return test()->postJson("/api/v1/t/{$s['token']}/assistant/actions/".json_decode($pending, true)['id'], ['decision' => 'confirm'], $scope['headers']);
+}
+
+it('writes nothing to the cart until the guest confirms, whatever the model claims', function () {
     $s = dinerSetup();
     $scope = aiScope($s);
     $other = aiScope($s);
 
-    toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 1], $scope['envelope'])->assertStatus(403)->assertJsonPath('error', 'not_allowed');
-    toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 1, 'guest_confirmed' => false], $scope['envelope'])->assertStatus(403);
+    toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 1, 'guest_confirmed' => true], $scope['envelope'])->assertStatus(404);
+    toolCall('propose_cart_change', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]], 'guest_confirmed' => true], $scope['envelope'])->assertOk();
     expect(DB::table('table_cart_lines')->count())->toBe(0);
 
-    toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 2, 'guest_confirmed' => true], $scope['envelope'])->assertOk()
-        ->assertJsonPath('data.added.qty', 2);
+    proposeAndConfirm($s, $scope, [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]])->assertOk()->assertJsonPath('status', 'done')->assertJsonPath('cart_changed', true);
     $line = DB::table('table_cart_lines')->first();
     expect($line->guest_id)->toBe($scope['guest']->id)->and($line->qty)->toBe(2);
 
@@ -155,23 +164,23 @@ it('adds to the envelope guest\'s own cart only after the guest confirmed', func
     expect($mine)->toBeTrue()->and($theirs)->toBeFalse();
 });
 
-it('validates cart tool arguments with the same rules as the cart API', function () {
+it('validates proposed changes with the same rules as the cart API', function () {
     $s = dinerSetup();
     $scope = aiScope($s);
+    $propose = fn (array $item) => toolCall('propose_cart_change', ['items' => [$item]], $scope['envelope']);
 
     // The burger needs a patty choice; an unknown choice and a missing one are both refused.
-    toolCall('add_to_cart', ['item_id' => $s['burger'], 'qty' => 1, 'guest_confirmed' => true], $scope['envelope'])->assertStatus(422)->assertJsonPath('error', 'invalid');
-    toolCall('add_to_cart', ['item_id' => $s['burger'], 'qty' => 1, 'choices' => ['patty' => ['triple']], 'guest_confirmed' => true], $scope['envelope'])->assertStatus(422);
-    toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 0, 'guest_confirmed' => true], $scope['envelope'])->assertStatus(422);
-    toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 99, 'guest_confirmed' => true], $scope['envelope'])->assertStatus(422);
+    $propose(['action' => 'add', 'item_id' => $s['burger'], 'qty' => 1])->assertStatus(422)->assertJsonPath('error', 'invalid');
+    $propose(['action' => 'add', 'item_id' => $s['burger'], 'qty' => 1, 'choices' => ['patty' => ['triple']]])->assertStatus(422);
+    $propose(['action' => 'add', 'item_id' => $s['tea'], 'qty' => 0])->assertStatus(422);
+    $propose(['action' => 'add', 'item_id' => $s['tea'], 'qty' => 99])->assertStatus(422);
+    $propose(['action' => 'add', 'item_id' => 'nope', 'qty' => 1])->assertStatus(422)->assertJsonPath('error', 'not_found');
+    $propose(['action' => 'set_quantity', 'line_id' => 'nope', 'qty' => 1])->assertStatus(422)->assertJsonPath('error', 'not_found');
     expect(DB::table('table_cart_lines')->count())->toBe(0);
 
-    // Positive: a valid burger goes in at the server price (single is the base price).
-    toolCall('add_to_cart', ['item_id' => $s['burger'], 'qty' => 1, 'choices' => ['patty' => ['double']], 'guest_confirmed' => true], $scope['envelope'])->assertOk();
+    // Positive: a valid burger goes in at the server price.
+    proposeAndConfirm($s, $scope, [['action' => 'add', 'item_id' => $s['burger'], 'qty' => 1, 'choices' => ['patty' => ['double']]]])->assertOk();
     $this->getJson("/api/v1/t/{$s['token']}/cart", $scope['headers'])->assertOk()->assertJsonPath('lines.0.unit_price', 63000);
-
-    toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 1, 'guest_confirmed' => true], $scope['envelope'])->assertOk();
-    toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 1, 'guest_confirmed' => true], $scope['envelope'])->assertOk();
 });
 
 it('refuses an unknown tool and a missing arguments object', function () {
@@ -273,8 +282,8 @@ it('answers honestly when the AI service is down, out of quota or too slow', fun
     $say()->assertStatus(503)->assertJsonPath('kind', 'error');
     $say()->assertStatus(503)->assertJsonPath('kind', 'timeout');
 
-    // Failed turns leave no guest message behind, and the usage log shows what happened.
-    expect(DB::table('assistant_messages')->count())->toBe(0)
+    // The guest's words are kept once (they are context for the next turn), with no invented reply.
+    expect(DB::table('assistant_messages')->pluck('role')->all())->toBe(['guest'])
         ->and(DB::table('assistant_usage')->orderBy('id')->pluck('status')->all())->toBe(['quota', 'error', 'timeout']);
 
     // The traditional menu and cart still work while the assistant is down.

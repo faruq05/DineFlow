@@ -4,50 +4,54 @@ namespace App\Modules\Assistant;
 
 use App\Modules\Assistant\Models\AssistantConversation;
 use App\Modules\Menu\PublicMenu;
-use App\Modules\Ordering\Guests\TableGuest;
-use App\Modules\Ordering\Models\CartLine;
-use App\Modules\Ordering\TableCartService;
-use App\Modules\QRManagement\Models\DiningTable;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\ValidationException;
 
 /**
- * What the AI may ask Laravel to do. Each tool runs inside the envelope's tenant, table and guest.
- * Prices, availability, allergens and ownership always come from here, never from the model.
+ * What the AI may ask Laravel to do. Each tool runs inside the envelope's tenant and conversation.
+ * Prices, availability, allergens and ownership always come from here, never from the model, and no
+ * tool changes a cart: it can only propose a change for the guest to confirm (CartActions).
  * Returns [http status, body]; body is {data} or {error} with a typed error code.
  */
 class Tools
 {
-    public const NAMES = ['search_menu', 'get_dish_details', 'get_restaurant_allergens', 'show_items', 'add_to_cart'];
+    public const NAMES = ['search_menu', 'get_dish_details', 'get_restaurant_allergens', 'show_items', 'get_my_cart', 'update_memory', 'propose_cart_change'];
 
-    public function __construct(private TenantContext $context, private PublicMenu $menu, private TableCartService $carts) {}
+    public function __construct(private TenantContext $context, private PublicMenu $menu, private CartActions $cart) {}
 
     /**
-     * @param  array{table: DiningTable, guest: TableGuest, conversation: AssistantConversation, turn: string}  $scope
+     * @param  array{conversation: AssistantConversation, turn: string}  $scope
      * @param  array<string, mixed>  $args
      * @return array{0: int, 1: array<string, mixed>}
      */
     public function run(string $name, array $args, array $scope): array
     {
         return match ($name) {
-            'search_menu' => $this->searchMenu($args),
+            'search_menu' => $this->searchMenu($args, $scope),
             'get_dish_details' => $this->dishDetails($args),
             'get_restaurant_allergens' => $this->allergens($args),
             'show_items' => $this->showItems($args, $scope),
-            'add_to_cart' => $this->addToCart($args, $scope),
+            'get_my_cart' => [200, ['data' => ['lines' => $this->cart->lines($scope['conversation'], $this->dishes())]]],
+            'update_memory' => $this->updateMemory($args, $scope),
+            'propose_cart_change' => $this->propose($args, $scope),
             default => [404, ['error' => 'not_found']],
         };
     }
 
-    /** Item ids and cart changes made during one turn, so the reply can carry cards and a refresh flag. */
+    /** Keeps what the guest wrote this turn, for checks the model must not be able to skip. */
+    public static function startTurn(string $turn, string $message): void
+    {
+        Cache::put('ai:turn:'.$turn, ['shown' => [], 'message' => $message], 300);
+    }
+
+    /** @return array{shown: list<string>, message: string} */
     public static function turnEvents(string $turn): array
     {
-        return Cache::pull('ai:turn:'.$turn, ['shown' => [], 'cart_changed' => false]);
+        return Cache::pull('ai:turn:'.$turn, ['shown' => [], 'message' => '']);
     }
 
     /** @return list<array<string, mixed>> every dish of this restaurant, with its category */
-    private function dishes(): array
+    public function dishes(): array
     {
         $out = [];
         foreach ($this->menu->categories($this->context->get()) as $category) {
@@ -67,33 +71,31 @@ class Tools
         return [
             'id' => $d['id'], 'name' => $d['name'], 'name_bn' => $d['name_bn'], 'category' => $d['category'],
             'price_minor' => $d['price'], 'price_text' => $currency.' '.number_format($d['price'] / 100, 2),
+            'description' => $d['description'] !== '' ? $d['description'] : null,
             'tags' => $d['tags'], 'has_options' => $d['options'] !== [],
         ];
     }
 
-    private function searchMenu(array $a): array
+    private function searchMenu(array $a, array $scope): array
     {
-        $q = mb_strtolower(trim((string) ($a['query'] ?? '')));
         $max = isset($a['max_price_minor']) ? (int) $a['max_price_minor'] : null;
         $tags = array_map('mb_strtolower', array_slice((array) ($a['tags'] ?? []), 0, 5));
-        $hits = [];
-        foreach ($this->dishes() as $d) {
-            if (! $d['available'] || ($max !== null && $d['price'] > $max)) {
-                continue;
-            }
-            if ($tags !== [] && array_diff($tags, array_map('mb_strtolower', $d['tags'])) !== []) {
-                continue;
-            }
-            $name = mb_strtolower($d['name'].' '.($d['name_bn'] ?? ''));
-            $rest = mb_strtolower($d['category'].' '.$d['description'].' '.implode(' ', $d['tags']));
-            $score = $q === '' ? 1 : (str_contains($name, $q) ? 3 : (str_contains($rest, $q) ? 1 : 0));
-            if ($score > 0) {
-                $hits[] = [$score, $d];
-            }
-        }
-        usort($hits, fn ($x, $y) => $y[0] <=> $x[0]);
+        $open = array_values(array_filter($this->dishes(), fn ($d) => $d['available']
+            && ($max === null || $d['price'] <= $max)
+            && array_diff($tags, array_map('mb_strtolower', $d['tags'])) === []));
+        $found = MenuSearch::search($open, mb_substr((string) ($a['query'] ?? ''), 0, 120));
 
-        return [200, ['data' => array_map(fn ($h) => $this->brief($h[1]), array_slice($hits, 0, 8))]];
+        $memory = ($scope['conversation']->memory ?? []) + Memory::blank();
+        $recent = array_column($memory['suggested'], 'id');
+        $hits = array_values(array_filter($found['hits'], fn ($d) => ! in_array($d['id'], $memory['rejected'], true)));
+        $body = ['data' => array_map(fn ($d) => $this->brief($d) + ['already_suggested' => in_array($d['id'], $recent, true)], array_slice($hits, 0, 8))];
+        if ($found['match'] === 'fuzzy') {
+            $body['note'] = $found['ambiguous']
+                ? 'No exact match and several close ones: ask the guest which they mean, do not choose.'
+                : 'No exact match; these are the closest. Confirm the dish name with the guest.';
+        }
+
+        return [200, $body];
     }
 
     private function find(?string $id): ?array
@@ -116,7 +118,6 @@ class Tools
 
         return [200, ['data' => $this->brief($d) + [
             'available' => $d['available'],
-            'description' => $d['description'] !== '' ? $d['description'] : null,
             'calories' => $d['calories'],
             'prep_minutes' => $d['prep_minutes'],
             'allergens' => $d['allergens'],
@@ -125,6 +126,7 @@ class Tools
                 'id' => $o['id'], 'label' => $o['label'], 'min' => $o['min'], 'max' => $o['max'], 'price_mode' => $o['price_mode'],
                 'choices' => array_map(fn ($c) => ['id' => $c['id'], 'label' => $c['label'], 'price_minor' => $c['price_minor']], $o['choices']),
             ], $d['options']),
+            'customisation' => $d['options'] === [] ? 'This dish has no options. No change can be offered: say so and suggest asking staff.' : 'Only the listed options can be chosen.',
         ]]];
     }
 
@@ -141,7 +143,7 @@ class Tools
         }
         $names = array_column(array_filter($this->context->get()->allergens(), fn ($x) => $x['enabled']), 'name');
 
-        return [200, ['data' => ['restaurant_allergen_list' => array_values($names)]]];
+        return [200, ['data' => ['restaurant_allergen_list' => $names]]];
     }
 
     private function showItems(array $a, array $scope): array
@@ -156,42 +158,34 @@ class Tools
         if ($ids === []) {
             return [404, ['error' => 'not_found']];
         }
-        $this->record($scope['turn'], fn (array $e) => ['shown' => array_values(array_unique([...$e['shown'], ...$ids]))] + $e);
+        $key = 'ai:turn:'.$scope['turn'];
+        $events = Cache::get($key, ['shown' => [], 'message' => '']);
+        $events['shown'] = array_values(array_unique([...$events['shown'], ...$ids]));
+        Cache::put($key, $events, 300);
 
         return [200, ['data' => ['shown' => $ids]]];
     }
 
-    private function addToCart(array $a, array $scope): array
+    private function updateMemory(array $a, array $scope): array
     {
-        // The model must have the guest's direct request or a yes to its suggestion.
-        if (($a['guest_confirmed'] ?? false) !== true) {
-            return [403, ['error' => 'not_allowed']];
-        }
-        $d = $this->find((string) ($a['item_id'] ?? ''));
-        if ($d === null || ! $d['available']) {
-            return [404, ['error' => 'not_found']];
-        }
-        $data = ['item_id' => $d['id'], 'qty' => (int) ($a['qty'] ?? 1), 'choices' => (array) ($a['choices'] ?? []), 'note' => null];
-        if ($data['qty'] < 1 || $data['qty'] > 20) {
+        $conversation = $scope['conversation'];
+        $next = Memory::apply($conversation->memory, $a, array_column($this->dishes(), 'id'));
+        if ($next === null) {
             return [422, ['error' => 'invalid']];
         }
+        $conversation->update(['memory' => $next]);
 
-        try {
-            $line = $this->carts->add($scope['table']->id, $scope['guest'], $data);
-        } catch (ValidationException $e) {
-            return [422, ['error' => 'invalid', 'reason' => collect($e->errors())->flatten()->first()]];
-        }
-        $this->record($scope['turn'], fn (array $e) => ['cart_changed' => true] + $e);
-
-        return [200, ['data' => [
-            'added' => ['name' => $d['name'], 'qty' => $line->qty],
-            'your_lines' => CartLine::query()->where('dining_table_id', $scope['table']->id)->where('guest_id', $scope['guest']->id)->count(),
-        ]]];
+        return [200, ['data' => ['saved' => true]]];
     }
 
-    private function record(string $turn, callable $merge): void
+    private function propose(array $a, array $scope): array
     {
-        $events = Cache::get('ai:turn:'.$turn, ['shown' => [], 'cart_changed' => false]);
-        Cache::put('ai:turn:'.$turn, $merge($events), 300);
+        $message = Cache::get('ai:turn:'.$scope['turn'], ['message' => ''])['message'];
+        $result = $this->cart->propose($scope['conversation'], array_values((array) ($a['items'] ?? [])), $this->dishes(), $message);
+        if (! $result['ok']) {
+            return [422, ['error' => $result['error'], 'reason' => $result['reason']]];
+        }
+
+        return [200, ['data' => ['waiting_for_confirmation' => $this->cart->describe($result['pending']), 'note' => 'Nothing is changed yet. The app asks the guest to confirm.']]];
     }
 }

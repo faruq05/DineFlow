@@ -13,7 +13,7 @@ class AssistantUsage extends Model
 
     protected $guarded = ['id', 'tenant_id'];
 
-    protected $casts = ['input_tokens' => 'integer', 'output_tokens' => 'integer', 'latency_ms' => 'integer'];
+    protected $casts = ['input_tokens' => 'integer', 'output_tokens' => 'integer', 'latency_ms' => 'integer', 'is_test' => 'boolean', 'created_at' => 'datetime'];
 
     public const UPDATED_AT = null;
 }

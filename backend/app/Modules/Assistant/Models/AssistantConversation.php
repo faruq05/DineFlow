@@ -14,10 +14,15 @@ class AssistantConversation extends Model
 
     protected $guarded = ['id', 'tenant_id'];
 
-    protected $casts = ['locale' => 'string', 'last_active_at' => 'datetime'];
+    protected $casts = ['locale' => 'string', 'last_active_at' => 'datetime', 'memory' => 'array', 'pending' => 'array', 'test_cart' => 'array'];
 
     protected static function booted(): void
     {
         static::creating(fn (self $m) => $m->public_id ??= (string) Str::ulid());
+    }
+
+    public function isPlayground(): bool
+    {
+        return $this->kind === 'playground';
     }
 }

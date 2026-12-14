@@ -4,6 +4,9 @@ use App\Http\Middleware\ResolveTableFromToken;
 use App\Http\Middleware\ResolveTableGuest;
 use App\Http\Middleware\SetTenantFromUser;
 use App\Modules\Assistant\Http\AssistantController;
+use App\Modules\Assistant\Http\ConfigController;
+use App\Modules\Assistant\Http\ConversationController;
+use App\Modules\Assistant\Http\PlaygroundController;
 use App\Modules\Assistant\Http\UsageController;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasswordResetController;
@@ -39,6 +42,7 @@ Route::prefix('v1')->group(function () {
         Route::post('quote', [DinerController::class, 'quote'])->middleware('throttle:120,1,quote');
         Route::post('otp', [DinerController::class, 'sendOtp'])->middleware('throttle:20,1,otp');
         Route::post('otp/verify', [DinerController::class, 'verifyOtp'])->middleware(['throttle:30,1,otp-verify', ResolveTableGuest::class]);
+        Route::get('assistant', [AssistantController::class, 'show']);
         Route::post('guests', [GuestController::class, 'store'])->middleware('throttle:30,1,guest');
         Route::middleware(ResolveTableGuest::class)->group(function () {
             Route::get('cart', [TableCartController::class, 'index']);
@@ -46,6 +50,7 @@ Route::prefix('v1')->group(function () {
             Route::patch('cart/{line}', [TableCartController::class, 'update']);
             Route::get('assistant/messages', [AssistantController::class, 'index']);
             Route::post('assistant/messages', [AssistantController::class, 'store'])->middleware('throttle:20,1,assistant');
+            Route::post('assistant/actions/{action}', [AssistantController::class, 'act'])->middleware('throttle:30,1,assistant-act');
         });
         Route::post('requests', [DinerController::class, 'requestService'])->middleware('throttle:20,1,service');
         Route::post('orders', [DinerController::class, 'placeOrder'])->middleware(ResolveTableGuest::class);
@@ -100,7 +105,23 @@ Route::prefix('v1')->group(function () {
                 Route::post('payments/{payment}/refund', [BillController::class, 'refund']);
                 Route::get('reports/daily', [ReportController::class, 'daily']);
                 Route::get('activity', [ReportController::class, 'activity']);
-                Route::get('assistant/usage', [UsageController::class, 'index']);
+                // AI waiter control center: owner only.
+                Route::prefix('assistant')->group(function () {
+                    Route::get('usage', [UsageController::class, 'index']);
+                    Route::get('config', [ConfigController::class, 'show']);
+                    Route::put('config/draft', [ConfigController::class, 'saveDraft']);
+                    Route::delete('config/draft', [ConfigController::class, 'discardDraft']);
+                    Route::post('config/publish', [ConfigController::class, 'publish']);
+                    Route::get('config/versions', [ConfigController::class, 'versions']);
+                    Route::post('config/versions/{version}/restore', [ConfigController::class, 'restore'])->whereNumber('version');
+                    Route::post('playground/conversations', [PlaygroundController::class, 'store'])->middleware('throttle:20,1,playground-new');
+                    Route::get('playground/conversations/{conversation}', [PlaygroundController::class, 'show']);
+                    Route::post('playground/conversations/{conversation}/messages', [PlaygroundController::class, 'message'])->middleware('throttle:20,1,playground');
+                    Route::post('playground/conversations/{conversation}/actions/{action}', [PlaygroundController::class, 'act']);
+                    Route::get('conversations', [ConversationController::class, 'index']);
+                    Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
+                    Route::delete('conversations/{conversation}', [ConversationController::class, 'destroy']);
+                });
                 Route::get('reviews', [ReviewController::class, 'index']);
                 Route::get('marketing', [MarketingController::class, 'index']);
                 Route::post('coupons', [MarketingController::class, 'store']);
