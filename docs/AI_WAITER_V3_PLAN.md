@@ -100,6 +100,8 @@ Order of work, each stage on `dev` with its own tests:
 
 ## 8. Floating Chef and welcome (added 2026-12-14, Omor)
 
+Status: **built** (2026-12-15). The chat id is per browser tab (`X-Chat-Session`), and the server ends a chat once the table's bill is paid.
+
 Audit of `packages/ui/src/Assistant.tsx` and `apps/customer/src/App.tsx`: a draggable orb that opens a draggable floating panel already exists, its position is remembered, and the chat is reloaded from the server on open. So this is mostly small changes, not a new component.
 
 | Wanted | Today | Change |

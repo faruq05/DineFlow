@@ -23,9 +23,12 @@ interface Posted { message: ApiMessage; cart_changed: boolean }
 type Decide = (actionId: string, decision: "confirm" | "cancel") => Promise<string>;
 
 /** The guest's tap is what changes the cart; the server says what happened. */
-export function decider(token: string, onCartChanged: () => void): Decide {
+/** Which browser tab's chat this is; the server keeps each apart. */
+const chat = (session: string): Record<string, string> => (session ? { "X-Chat-Session": session } : {});
+
+export function decider(token: string, onCartChanged: () => void, session = ""): Decide {
   return async (actionId, decision) => {
-    const r = await api<Posted>(`/t/${token}/assistant/actions/${actionId}`, { method: "POST", body: { decision } });
+    const r = await api<Posted>(`/t/${token}/assistant/actions/${actionId}`, { method: "POST", body: { decision }, headers: chat(session) });
     if (r.cart_changed) onCartChanged();
     return r.message.text;
   };
@@ -53,7 +56,7 @@ export function failureReply(error: unknown, prompt: string): AssistantReply {
   };
 }
 
-export function liveRespond(token: string, onOpenItem: (i: MenuItem) => void, onCartChanged: () => void) {
+export function liveRespond(token: string, onOpenItem: (i: MenuItem) => void, onCartChanged: () => void, session = "") {
   return async (prompt: string, { signal, onText }: AssistantRespondOptions = {}): Promise<AssistantReply> => {
     let text = "";
     try {
@@ -62,9 +65,10 @@ export function liveRespond(token: string, onOpenItem: (i: MenuItem) => void, on
         { message: prompt, locale: getLang() },
         (delta) => { text += delta; onText?.(text); },
         signal,
+        chat(session),
       );
       if (r.cart_changed) onCartChanged();
-      return { blocks: blocksFor(r.message, onOpenItem, decider(token, onCartChanged)) };
+      return { blocks: blocksFor(r.message, onOpenItem, decider(token, onCartChanged, session)) };
     } catch (e) {
       // The reply was cut off, but the server may already have changed the cart.
       onCartChanged();
@@ -75,15 +79,15 @@ export function liveRespond(token: string, onOpenItem: (i: MenuItem) => void, on
 }
 
 /** Earlier messages of this guest's conversation, so closing and reopening the chat keeps it. */
-export function liveHistory(token: string, onOpenItem: (i: MenuItem) => void, onCartChanged: () => void = () => {}) {
+export function liveHistory(token: string, onOpenItem: (i: MenuItem) => void, onCartChanged: () => void = () => {}, session = "") {
   return async (): Promise<{ ask: string; blocks: AssistantBlock[] }[]> => {
-    const { messages } = await api<{ messages: ApiMessage[] }>(`/t/${token}/assistant/messages`);
+    const { messages } = await api<{ messages: ApiMessage[] }>(`/t/${token}/assistant/messages`, { headers: chat(session) });
     const turns: { ask: string; blocks: AssistantBlock[] }[] = [];
     let pending: string | null = null;
     for (const m of messages) {
       if (m.role === "guest") pending = m.text;
       else {
-        const blocks = blocksFor(m, onOpenItem, decider(token, onCartChanged));
+        const blocks = blocksFor(m, onOpenItem, decider(token, onCartChanged, session));
         // A second reply with no new question (after a tap on Confirm) belongs to the turn above.
         if (pending !== null) { turns.push({ ask: pending, blocks }); pending = null; }
         else turns[turns.length - 1]?.blocks.push(...blocks);

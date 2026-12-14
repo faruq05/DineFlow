@@ -10,6 +10,7 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 // Direct add-to-cart, dish cards, claim checks and streaming. Reuses dinerSetup, guestAt and
 // fakeAiReply. The Node service is replaced by Http::fake: nothing here calls a real model.
@@ -220,4 +221,27 @@ it('announces an added dish as soon as the tool has run', function () {
     expect(substr_count($body, 'added 1 × Tea'))->toBeGreaterThanOrEqual(2) // the delta and the saved message
         ->and($body)->toContain('event: done')->not->toContain('event: error')
         ->and((int) DB::table('table_cart_lines')->sum('qty'))->toBe(1);
+});
+
+it('keeps one chat per browser tab and ends it when the bill is paid', function () {
+    $s = dinerSetup();
+    $guest = guestAt($s['token']);
+    fakeAiReply('Hello.');
+    $url = "/api/v1/t/{$s['token']}/assistant/messages";
+    $tab = fn (string $id) => $guest + ['X-Chat-Session' => $id];
+    $count = fn (string $id) => count($this->getJson($url, $tab($id))->assertOk()->json('messages'));
+
+    $this->postJson($url, ['message' => 'hi'], $tab('tab-one-1234'))->assertOk();
+    // Reloading the tab keeps the chat; a new tab starts clean, without the first one's history.
+    expect($count('tab-one-1234'))->toBe(2)->and($count('tab-two-1234'))->toBe(0);
+    $this->postJson($url, ['message' => 'hello again'], $tab('tab-two-1234'))->assertOk();
+    expect($count('tab-two-1234'))->toBe(2);
+
+    $c = DB::table('assistant_conversations')->first();
+    $session = DB::table('table_sessions')->insertGetId([
+        'tenant_id' => $c->tenant_id, 'dining_table_id' => $c->dining_table_id, 'public_id' => (string) Str::ulid(),
+        'status' => 'closed', 'closed_at' => now()->addSecond(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    expect($session)->toBeGreaterThan(0)->and($count('tab-one-1234'))->toBe(0)->and($count('tab-two-1234'))->toBe(0);
 });

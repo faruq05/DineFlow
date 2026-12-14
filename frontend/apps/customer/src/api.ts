@@ -53,17 +53,17 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
  * A POST answered as server-sent events: "delta" pieces, then one "done" (returned) or "error".
  * A stream that ends without either is a failure, so half a reply never counts as the answer.
  */
-export async function apiStream<T>(path: string, body: unknown, onDelta: (text: string) => void, signal?: AbortSignal, retried = false): Promise<T> {
+export async function apiStream<T>(path: string, body: unknown, onDelta: (text: string) => void, signal?: AbortSignal, extra: Record<string, string> = {}, retried = false): Promise<T> {
   const table = /^\/t\/([^/]+)/.exec(path)![1]!;
   const res = await fetch(`/api/v1${path}`, {
     method: "POST",
-    headers: { Accept: "text/event-stream", "Content-Type": "application/json", "X-Guest-Token": await guestToken(table) },
+    headers: { Accept: "text/event-stream", "Content-Type": "application/json", "X-Guest-Token": await guestToken(table), ...extra },
     body: JSON.stringify(body),
     signal,
   });
   if (res.status === 401 && !retried) {
     store.set(guestKey(table), "");
-    return apiStream<T>(path, body, onDelta, signal, true);
+    return apiStream<T>(path, body, onDelta, signal, extra, true);
   }
   if (!res.ok || !res.body) throw new ApiError(res.status, "Something went wrong. Please try again.");
 

@@ -68,7 +68,7 @@ describe("live assistant client", () => {
     const refresh = vi.fn();
     answer({ message: msg(3, "assistant", "Done."), cart_changed: true });
     await expect(decider("tok", refresh)("a1", "confirm")).resolves.toBe("Done.");
-    expect(h.calls[1]).toEqual(["/t/tok/assistant/actions/a1", { method: "POST", body: { decision: "confirm" } }]);
+    expect(h.calls[1]).toEqual(["/t/tok/assistant/actions/a1", { method: "POST", body: { decision: "confirm" }, headers: {} }]);
     expect(refresh).toHaveBeenCalledOnce();
   });
 

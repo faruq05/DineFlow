@@ -50,6 +50,7 @@ Read this file at session start; open other docs only for the current task. Upda
 
 - **AI Waiter control center (2026-12-14, Phase 2, on `dev`):** memory, summaries and references; model only proposes cart changes (guest confirms); reply checks; typo/Banglish search; owner "AI Waiter" page (behaviour, instructions, versions, playground, chats, usage); 30-day purge; dashboard keyword mock removed. Laravel is the source of truth for all of it (`Modules/Assistant`); the prompt is `ai-service/src/prompt`. Tests: 142 backend, 30 ai-service, 4 Playwright.
 - **AI waiter behaviour, speed, streaming (2026-12-15, on `dev`):** a clear order is added at once (`OrderIntent`, `CartActions::change`); removals still ask. Cards for every dish a reply names. Matching dishes are sent with the message. `ReplyGuard` checks each sentence against menu data. Replies stream (Node NDJSON → Laravel SSE → React, with Stop). Optional Groq fallback and stronger model (`AI_FALLBACK_PROVIDER`, `AI_STRONG_MODEL`). Tests: 191 backend, 38 ai-service, 4 Playwright.
+- **Floating AI chef (2026-12-15):** icon on every guest screen, welcome opens once per dining session, minimise keeps the chat; one chat per tab (`X-Chat-Session`), ended when the bill is paid (`assistant/session.ts`).
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants

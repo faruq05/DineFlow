@@ -10,7 +10,11 @@ import { clampPos, useDrag, type Pos } from "./useDrag";
 interface Turn { id: number; ask: string; understood?: string[]; blocks: AssistantBlock[] | null; partial?: string }
 
 const ORB = 60;
-const panelSize = () => ({ w: Math.min(384, window.innerWidth - 16), h: Math.min(600, window.innerHeight - 16) });
+// On a phone the menu stays visible above the dialog.
+const panelSize = () => ({
+  w: Math.min(384, window.innerWidth - 16),
+  h: Math.min(600, window.innerHeight - 16, window.innerWidth < 640 ? Math.round(window.innerHeight * 0.72) : Infinity),
+});
 const orbGradient = "radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--df-primary) 55%, white), var(--df-primary) 60%, var(--df-secondary))";
 
 /**
@@ -19,15 +23,19 @@ const orbGradient = "radial-gradient(circle at 30% 25%, color-mix(in srgb, var(-
  * panel of structured results (cards, forms, steps) rather than plain text.
  * The "brain" is injected via `respond`, so a mock and a real AI provider are interchangeable.
  */
-export function Assistant({ title, note, greeting, quickStarts, respond, loadHistory, placeholder = "Ask anything", storageKey = "dineflow.assistant", request, hideOrb }: {
+export function Assistant({ title, note, greeting, intro, quickStarts, respond, loadHistory, placeholder = "Ask anything", storageKey = "dineflow.assistant", request }: {
   title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; placeholder?: string; storageKey?: string;
   /** Earlier turns to show when the panel opens, so a conversation survives closing it. */
   loadHistory?: AssistantHistory;
-  /** A new id opens the panel; a non-empty text is asked straight away. */
-  request?: { id: number; text: string } | null;
-  hideOrb?: boolean;
+  /** A new id opens the panel; a non-empty text is asked straight away. A quiet one leaves the keyboard closed. */
+  request?: { id: number; text: string; quiet?: boolean } | null;
+  /** How the assistant introduces itself before the first message. */
+  intro?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // Once opened the panel stays mounted, so minimising keeps the chat, the draft and a reply in progress.
+  const [opened, setOpened] = useState(false);
+  useEffect(() => { if (open) setOpened(true); }, [open]);
   const [orb, setOrb] = useState<Pos | null>(null);
   const [panel, setPanel] = useState<Pos | null>(null);
 
@@ -67,24 +75,26 @@ export function Assistant({ title, note, greeting, quickStarts, respond, loadHis
 
   useEffect(() => { if (request) setOpen(true); }, [request]);
 
-  if (!orb || (hideOrb && !open)) return null;
+  if (!orb) return null;
   const size = panelSize();
   const pp = panel ?? clampPos({ x: orb.x + ORB - size.w, y: orb.y + ORB - size.h }, size);
 
-  if (!open) {
-    return (
-      <button type="button" aria-label={`Open ${title}. Drag to move.`} {...orbDrag} onKeyDown={orbKey}
-        style={{ transform: `translate(${orb.x}px, ${orb.y}px)`, touchAction: "none" }}
-        className="df-glass fixed left-0 top-0 z-40 grid size-[60px] cursor-grab place-items-center rounded-full transition-shadow hover:shadow-pop active:cursor-grabbing">
-        <span aria-hidden className="absolute inset-1 rounded-full" style={{ background: orbGradient, animation: "df-pulse 2.4s ease-out infinite" }} />
-        <Icon name="spark" size={26} className="df-float relative text-primary-fg" />
-      </button>
-    );
-  }
   return (
-    <Panel title={title} note={note} greeting={greeting} quickStarts={quickStarts} respond={respond} loadHistory={loadHistory} placeholder={placeholder} request={request}
-      pos={pp} setPos={setPanel} size={size}
-      onClose={() => { move(clampPos({ x: pp.x + size.w - ORB, y: pp.y + size.h - ORB }, { w: ORB, h: ORB })); setPanel(null); setOpen(false); }} />
+    <>
+      {!open && (
+        <button type="button" aria-label={`Open ${title}. Drag to move.`} {...orbDrag} onKeyDown={orbKey}
+          style={{ transform: `translate(${orb.x}px, ${orb.y}px)`, touchAction: "none" }}
+          className="df-glass fixed left-0 top-0 z-40 grid size-[60px] cursor-grab place-items-center rounded-full transition-shadow hover:shadow-pop active:cursor-grabbing print:hidden">
+          <span aria-hidden className="absolute inset-1 rounded-full" style={{ background: orbGradient, animation: "df-pulse 2.4s ease-out infinite" }} />
+          <Icon name="spark" size={26} className="df-float relative text-primary-fg" />
+        </button>
+      )}
+      {(open || opened) && (
+        <Panel shown={open} title={title} note={note} greeting={greeting} intro={intro} quickStarts={quickStarts} respond={respond} loadHistory={loadHistory} placeholder={placeholder} request={request}
+          pos={pp} setPos={setPanel} size={size}
+          onClose={() => { move(clampPos({ x: pp.x + size.w - ORB, y: pp.y + size.h - ORB }, { w: ORB, h: ORB })); setPanel(null); setOpen(false); }} />
+      )}
+    </>
   );
 }
 
@@ -95,9 +105,9 @@ function arrow(e: KeyboardEvent): Pos | null {
   return d[e.key] ?? null;
 }
 
-function Panel({ title, note, greeting, quickStarts, respond, loadHistory, placeholder, request, pos, setPos, size, onClose }: {
-  title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; loadHistory?: AssistantHistory; placeholder: string;
-  request?: { id: number; text: string } | null;
+function Panel({ shown, title, note, greeting, intro, quickStarts, respond, loadHistory, placeholder, request, pos, setPos, size, onClose }: {
+  shown: boolean; title: string; note: string; greeting: ReactNode; intro?: string; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; loadHistory?: AssistantHistory; placeholder: string;
+  request?: { id: number; text: string; quiet?: boolean } | null;
   pos: Pos; setPos: (p: Pos) => void; size: { w: number; h: number }; onClose: () => void;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -108,7 +118,7 @@ function Panel({ title, note, greeting, quickStarts, respond, loadHistory, place
   const busy = turns.some((t) => t.blocks === null);
   const stop = useRef<AbortController | null>(null);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => { if (shown && !request?.quiet) inputRef.current?.focus(); }, [shown]);
   useEffect(() => {
     let stale = false;
     loadHistory?.().then((past) => {
@@ -149,9 +159,9 @@ function Panel({ title, note, greeting, quickStarts, respond, loadHistory, place
   const drag = useDrag({ get: () => pos, set: setPos, size: () => size });
 
   return (
-    <section role="dialog" aria-label={title} aria-modal="false" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
+    <section hidden={!shown} role="dialog" aria-label={title} aria-modal="false" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
       style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, width: size.w, height: size.h }}
-      className="df-glass df-pop fixed left-0 top-0 z-40 flex flex-col overflow-hidden rounded-[calc(var(--df-radius-lg)+6px)]">
+      className={cx("df-glass df-pop fixed left-0 top-0 z-40 flex-col overflow-hidden rounded-[calc(var(--df-radius-lg)+6px)] print:hidden", shown ? "flex" : "hidden")}>
       <span aria-hidden className="pointer-events-none absolute inset-0 opacity-60" style={{ background: "radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--df-primary) 22%, transparent), transparent 60%), radial-gradient(90% 50% at 100% 100%, color-mix(in srgb, var(--df-secondary) 22%, transparent), transparent 60%)" }} />
 
       <header {...drag} style={{ touchAction: "none" }} className="relative flex cursor-grab items-center gap-3 border-b border-[var(--df-glass-line)] px-4 py-3 active:cursor-grabbing">
@@ -172,6 +182,7 @@ function Panel({ title, note, greeting, quickStarts, respond, loadHistory, place
         {turns.length === 0 && (
           <div className="df-fade-in">
             <h3 className="text-2xl leading-tight">{greeting}</h3>
+            {intro && <p className="mt-2 text-sm">{intro}</p>}
             <p className="mt-1 text-sm text-muted">{tr("Pick a quick start or type your own request.")}</p>
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               {quickStarts.map((q) => (

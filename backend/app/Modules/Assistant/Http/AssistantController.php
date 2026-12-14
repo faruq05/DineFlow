@@ -10,6 +10,8 @@ use App\Modules\Assistant\Models\AssistantMessage;
 use App\Modules\Assistant\Models\AssistantUsage;
 use App\Modules\Assistant\Settings;
 use App\Modules\Assistant\TurnRunner;
+use App\Modules\Billing\Models\Payment;
+use App\Modules\Ordering\Models\TableSession;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,7 +66,7 @@ class AssistantController extends Controller
         }
 
         $conversation = $this->current($request) ?? AssistantConversation::create([
-            'dining_table_id' => $table->id, 'guest_id' => $guest->id, 'locale' => $data['locale'] ?? 'en', 'last_active_at' => now(),
+            'dining_table_id' => $table->id, 'guest_id' => $guest->id, 'client_session' => $this->chatSession($request), 'locale' => $data['locale'] ?? 'en', 'last_active_at' => now(),
         ]);
         $locale = $data['locale'] ?? $conversation->locale;
         if (str_contains((string) $request->header('Accept'), 'text/event-stream')) {
@@ -147,9 +149,33 @@ class AssistantController extends Controller
         return response()->json(['error' => 'assistant_unavailable', 'kind' => $kind, 'message' => self::UNAVAILABLE], 503);
     }
 
+    /**
+     * This tab's chat. It ends when the tab is closed (a new tab sends a new X-Chat-Session), after the
+     * idle limit, or once the table's bill has been paid.
+     */
     private function current(Request $request): ?AssistantConversation
     {
-        return AssistantConversation::query()->where('kind', 'guest')->where('guest_id', $request->attributes->get('tableGuest')->id)
+        $session = $this->chatSession($request);
+        $conversation = AssistantConversation::query()->where('kind', 'guest')->where('guest_id', $request->attributes->get('tableGuest')->id)
+            ->when($session !== null, fn ($q) => $q->where('client_session', $session))
             ->where('last_active_at', '>=', now()->subHours((int) config('ai.conversation_hours')))->latest('id')->first();
+
+        return $conversation && ! $this->billPaidSince($conversation) ? $conversation : null;
+    }
+
+    private function chatSession(Request $request): ?string
+    {
+        $value = (string) $request->header('X-Chat-Session');
+
+        return preg_match('/^[A-Za-z0-9-]{8,40}$/', $value) === 1 ? $value : null;
+    }
+
+    private function billPaidSince(AssistantConversation $c): bool
+    {
+        $atTable = TableSession::query()->where('dining_table_id', $c->dining_table_id);
+
+        return (clone $atTable)->where('closed_at', '>=', $c->created_at)->exists()
+            || Payment::query()->where('status', 'Paid')->where('paid_at', '>=', $c->created_at)
+                ->whereIn('table_session_id', $atTable->select('id'))->exists();
     }
 }

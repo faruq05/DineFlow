@@ -36,6 +36,14 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
   await test.step("diner scans the code and orders", async () => {
     await diner.goto(shop.qrUrl);
     await diner.getByRole("button", { name: /Start ordering/ }).click();
+    // The AI waiter says hello once; minimising it leaves its icon on the screen.
+    const welcome = diner.getByRole("dialog", { name: "Chef AI" });
+    await expect(welcome.getByText(/I can help you explore the menu/)).toBeVisible();
+    await welcome.getByRole("button", { name: "Minimize assistant" }).click();
+    await expect(diner.getByRole("button", { name: /^Open Chef AI/ })).toBeVisible();
+    await diner.reload();
+    await expect(diner.getByRole("button", { name: "Add Test Biryani" }).first()).toBeVisible();
+    await expect(welcome).toBeHidden();
     await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
     await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
     await diner.getByRole("button", { name: "Continue to billing" }).click();
@@ -188,6 +196,7 @@ test("a coupon made in the admin lowers the guest's bill, once", async ({ browse
 
   await diner.goto(shop.qrUrl);
   await diner.getByRole("button", { name: /Start ordering/ }).click();
+  await diner.getByRole("dialog", { name: "Chef AI" }).getByRole("button", { name: "Minimize assistant" }).click(); // the welcome
   await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
   await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
   await diner.getByRole("button", { name: "Continue to billing" }).click();
