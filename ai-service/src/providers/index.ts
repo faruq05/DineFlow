@@ -13,7 +13,7 @@ export interface AiProvider {
 }
 
 export class ProviderUnavailable extends Error {
-  constructor(message: string, public readonly kind: 'no_key' | 'quota' | 'upstream') {
+  constructor(message: string, public readonly kind: 'no_key' | 'quota' | 'upstream', public readonly detail?: string) {
     super(message);
   }
 }
@@ -42,6 +42,6 @@ export function classifyError(err: unknown): ProviderUnavailable {
   const text = err instanceof Error ? err.message : String(err);
   // The guest sees a plain message; the real cause goes to the container log (keys redacted).
   console.error(`provider error: ${describeError(err)}`);
-  if (/429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return new ProviderUnavailable('free quota used up', 'quota');
-  return new ProviderUnavailable('the AI provider did not answer', 'upstream');
+  if (/429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return new ProviderUnavailable('free quota used up', 'quota', text);
+  return new ProviderUnavailable('the AI provider did not answer', 'upstream', text);
 }
