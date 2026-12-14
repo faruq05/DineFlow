@@ -6,7 +6,7 @@ Rules it keeps:
 - Laravel is the source of truth. This service holds no business state and has no database access.
 - Every request between the two is HMAC-signed (60 s window, replay cache). The tenant and guest come from Laravel's envelope, never from model arguments.
 - Real model calls only. There is no mock provider. When a free quota runs out the turn returns `503 {error: unavailable, kind: quota}`. It never switches provider or to a paid model by itself.
-- Paid models are refused unless `AI_ALLOW_PAID=true`. The free-model lists are in `src/config/env.ts` and must be checked against the providers' current terms.
+- Paid models are refused unless `AI_ALLOW_PAID=true`. The free-model lists in `src/config/env.ts` are candidates, not confirmed: Google's docs do not list free-tier model IDs (check AI Studio), and Groq's page does not mark which models are on the Free plan. Confirm both, then set `AI_FREE_MODELS_GEMINI` / `AI_FREE_MODELS_GROQ`. Use keys from a project with billing off. Groq's `llama-3.1-8b-instant` and `llama-3.3-70b-versatile` were shut down on 2026-08-16.
 
 ## What exists (Phase A, part 1)
 | Path | Does |

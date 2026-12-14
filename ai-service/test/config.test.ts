@@ -19,6 +19,14 @@ describe('config guard', () => {
   it('allows a model outside the free list only with AI_ALLOW_PAID=true', () => {
     expect(loadConfig({ ...base, AI_GEMINI_MODEL: 'gemini-pro-paid', AI_ALLOW_PAID: 'true' }).geminiModel).toBe('gemini-pro-paid');
   });
+  it('refuses the shut-down Groq Llama models and the old Gemini 2.5 ids by default', () => {
+    expect(() => loadConfig({ ...base, AI_PROVIDER: 'groq', AI_GROQ_MODEL: 'llama-3.1-8b-instant' })).toThrow(/free list/);
+    expect(() => loadConfig({ ...base, AI_GEMINI_MODEL: 'gemini-2.5-flash' })).toThrow(/free list/);
+  });
+  it('uses the current candidates by default', () => {
+    expect(loadConfig(base).geminiModel).toBe('gemini-3.5-flash-lite');
+    expect(loadConfig({ ...base, AI_PROVIDER: 'groq' }).groqModel).toBe('openai/gpt-oss-20b');
+  });
   it('refuses an unknown provider', () => {
     expect(() => loadConfig({ ...base, AI_PROVIDER: 'openai' })).toThrow(/gemini or groq/);
   });

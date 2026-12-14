@@ -17,11 +17,17 @@ export interface AiConfig {
   toolTimeoutMs: number;
 }
 
-// Models that are on the free tier. Check the providers' current terms before
-// changing this list: free-tier limits and data-use rules change.
+// CANDIDATE free-tier models, not confirmed ones (checked 2026-12-14).
+// - Gemini: Google's docs do not list free-tier model IDs; the per-model limits are shown
+//   only in AI Studio for the key's project. Confirm there, then set AI_FREE_MODELS_GEMINI.
+// - Groq: llama-3.1-8b-instant and llama-3.3-70b-versatile were shut down on 2026-08-16.
+//   The models below are current; whether each is on the Free plan must be confirmed in the
+//   Groq console limits page.
+// A model being reachable through the API does not make it free. Use keys from a project
+// with billing off, so a paid-only model fails instead of charging.
 const DEFAULT_FREE_MODELS: Record<ProviderName, string[]> = {
-  gemini: ['gemini-2.5-flash-lite', 'gemini-2.5-flash'],
-  groq: ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile'],
+  gemini: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'],
+  groq: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'],
 };
 
 function list(value: string | undefined, fallback: string[]): string[] {
@@ -44,8 +50,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
     provider,
     geminiApiKey: env.GEMINI_API_KEY || undefined,
     groqApiKey: env.GROQ_API_KEY || undefined,
-    geminiModel: env.AI_GEMINI_MODEL ?? 'gemini-2.5-flash-lite',
-    groqModel: env.AI_GROQ_MODEL ?? 'llama-3.1-8b-instant',
+    geminiModel: env.AI_GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
+    groqModel: env.AI_GROQ_MODEL ?? 'openai/gpt-oss-20b',
     allowPaid: env.AI_ALLOW_PAID === 'true',
     freeModels: {
       gemini: list(env.AI_FREE_MODELS_GEMINI, DEFAULT_FREE_MODELS.gemini),
