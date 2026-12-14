@@ -6,6 +6,7 @@ use App\Modules\Ordering\OrderStatus;
 use App\Support\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Order extends Model
@@ -24,6 +25,12 @@ class Order extends Model
     public function statusLogs(): HasMany
     {
         return $this->hasMany(OrderStatusLog::class)->orderBy('id');
+    }
+
+    /** @return HasOne<OrderReview, $this> */
+    public function review(): HasOne
+    {
+        return $this->hasOne(OrderReview::class);
     }
 
     public function items(): HasMany

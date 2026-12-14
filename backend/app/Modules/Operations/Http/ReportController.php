@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\Payment;
 use App\Modules\Ordering\BillCalculator;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\OrderItem;
+use App\Modules\Ordering\Models\OrderReview;
 use App\Modules\Ordering\Models\OrderStatusLog;
 use App\Modules\Ordering\OrderStatus;
 use App\Support\Tenancy\TenantContext;
@@ -33,7 +34,15 @@ class ReportController extends Controller
             ->selectRaw('name, sum(qty) as qty, sum(qty * unit_price_minor) as revenue')
             ->groupBy('name')->orderByDesc('qty')->limit(8)->get();
 
+        $reviews = OrderReview::query()->with('order')->whereBetween('created_at', $range($day))->latest('id')->limit(50)->get();
+
         return response()->json(['data' => [
+            'reviews' => $reviews->map(fn (OrderReview $r) => [
+                'order' => '#'.$r->order->number,
+                'table' => $r->order->table_name,
+                'rating' => $r->rating,
+                'comment' => $r->comment,
+            ])->values(),
             'date' => $day->toDateString(),
             'sales' => (int) $orders->sum('total_minor'),
             'orders' => $orders->count(),

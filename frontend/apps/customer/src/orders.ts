@@ -8,6 +8,7 @@ export interface DinerOrder {
   eta_minutes: number | null;
   timeline: { status: OrderStatus; at: string }[];
   totals: Totals;
+  review?: { rating: number; comment: string | null } | null;
   items: { name: string; qty: number; unit_price: number; choices: { label: string }[]; note: string | null }[];
 }
 /** Everything the table ordered at one sitting. */
@@ -62,7 +63,17 @@ export function useOrders(token: string) {
   const loadBill = useCallback(async (s: { id: string; track: string }) =>
     (await api<{ bill: TableBill }>(`/t/${token}/orders/${s.id}/bill`, { headers: { "X-Track-Token": s.track } })).bill, [token]);
 
-  return { saved, addOrder, loadBill, startPayment, confirmPayment };
+  const submitReview = useCallback(async (s: { id: string; track: string }, rating: number, comment: string) => {
+    const r = await api<{ order: DinerOrder }>(`/t/${token}/orders/${s.id}/review`, {
+      method: "POST", headers: { "X-Track-Token": s.track }, body: { rating, comment: comment || null },
+    });
+    put(s.id, r.order);
+  }, [token, put]);
+
+  return { saved, addOrder, loadBill, startPayment, confirmPayment, submitReview };
 }
+
+/** Served meals from this phone that nobody has rated yet, newest first. */
+export const reviewable = (saved: Saved[]) => saved.filter((s) => (s.order?.status === "Served" || s.order?.status === "Completed") && !s.order.review).reverse();
 
 export type Orders = ReturnType<typeof useOrders>;

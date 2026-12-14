@@ -188,5 +188,6 @@ export interface Daily {
   date: string; sales: number; orders: number; average: number; cancelled: number; charges: { name: string; rate_bps: number; amount: number }[]; refunded: number;
   paid: { cash: number; card: number; online: number };
   top: { name: string; qty: number; revenue: number }[];
+  reviews: { order: string; table: string; rating: number; comment: string | null }[];
   week: { date: string; sales: number }[];
 }

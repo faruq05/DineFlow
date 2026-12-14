@@ -43,6 +43,7 @@ it('adds supplementary duty on the food subtotal and taxes it', function () {
 it('settles a table once, closes it and ignores a repeat', function () {
     $s = dinerSetup();
     $order = placeOrder($s, 'key-bill-0001');
+    serve($s, $order['id']);
     $waiter = staffHeaders('waiter');
 
     $bill = $this->getJson('/api/v1/dashboard/bills', $waiter)->assertOk()->assertJsonCount(1, 'data')->json('data.0');
@@ -126,18 +127,37 @@ it('marks an online payment paid only after server confirmation, then allows ref
         ->assertJsonPath('payment.status', 'Refunded');
 });
 
-it('will not cancel an order paid at the counter until the money is refunded', function () {
+it('will not settle or close a table until everything is served', function () {
     $s = dinerSetup();
     $order = placeOrder($s, 'key-bill-0009');
     $session = $this->getJson('/api/v1/dashboard/bills', $s['h'])->json('data.0.id');
-    $payment = $this->postJson("/api/v1/dashboard/bills/$session/settle", ['method' => 'cash'], $s['h'] + ['Idempotency-Key' => 'settle-000009'])
-        ->assertOk()->json('payment.id');
+    $settle = fn () => $this->postJson("/api/v1/dashboard/bills/$session/settle", ['method' => 'cash'], $s['h'] + ['Idempotency-Key' => 'settle-000009']);
 
-    $status = "/api/v1/dashboard/orders/{$order['id']}/status";
-    $this->patchJson($status, ['status' => 'Cancelled'], $s['h'])->assertStatus(409);
-    $this->postJson("/api/v1/dashboard/payments/$payment/refund", ['reason' => 'Out of fish'], $s['h'])->assertOk();
-    $this->patchJson($status, ['status' => 'Cancelled', 'reason' => 'Out of fish'], $s['h'])->assertOk()
-        ->assertJsonPath('data.payment_status', 'Refunded');
+    $settle()->assertStatus(409);
+    $this->getJson('/api/v1/dashboard/bills', $s['h'])->assertJsonCount(1, 'data')->assertJsonPath('data.0.totals.due', $order['total']);
+    serve($s, $order['id']);
+    $settle()->assertOk()->assertJsonPath('payment.status', 'Paid');
+});
+
+it('takes one review per served order and keeps it to its own restaurant', function () {
+    $a = dinerSetup('Alpha Grill');
+    $b = dinerSetup('Beta Kitchen');
+    $order = placeOrder($a, 'key-review-0001');
+    $url = "/api/v1/t/{$a['token']}/orders/{$order['id']}/review";
+    $track = ['X-Track-Token' => $order['track']];
+    $body = ['rating' => 5, 'comment' => 'Lovely'];
+
+    $this->postJson($url, $body, $track)->assertStatus(409); // not served yet
+    serve($a, $order['id']);
+    $this->postJson($url, $body)->assertNotFound(); // no track token
+    $this->postJson("/api/v1/t/{$b['token']}/orders/{$order['id']}/review", $body, $track)->assertNotFound();
+    $this->postJson($url, ['rating' => 6], $track)->assertStatus(422);
+    $this->postJson($url, $body, $track)->assertCreated()->assertJsonPath('order.review.rating', 5);
+    $this->postJson($url, ['rating' => 1], $track)->assertStatus(409);
+
+    $this->getJson('/api/v1/dashboard/orders', $a['h'])->assertJsonPath('data.0.review.comment', 'Lovely');
+    $this->getJson('/api/v1/dashboard/reports/daily', $a['h'])->assertJsonPath('data.reviews.0.rating', 5);
+    $this->getJson('/api/v1/dashboard/reports/daily', $b['h'])->assertOk()->assertJsonCount(0, 'data.reviews');
 });
 
 it('shares one cart per table and stops the same lines being ordered twice', function () {
@@ -211,5 +231,6 @@ it('cross-tenant: bills, payments, carts, calls, stock and expenses stay private
     $this->patchJson("/api/v1/t/{$a['token']}/cart/$line", ['qty' => 0], $diner)->assertOk();
     $this->deleteJson("/api/v1/dashboard/expenses/$expense", [], $a['h'])->assertNoContent();
     $this->patchJson("/api/v1/dashboard/tables/$table", ['area' => 'Patio'], $a['h'])->assertOk()->assertJsonPath('data.area', 'Patio');
+    serve($a, $order['id']);
     $this->postJson("/api/v1/dashboard/bills/$session/settle", ['method' => 'card'], $a['h'] + ['Idempotency-Key' => 'settle-cross2'])->assertOk();
 });

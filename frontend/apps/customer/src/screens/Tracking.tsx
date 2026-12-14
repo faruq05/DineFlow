@@ -4,7 +4,7 @@ import { formatMoney, restaurant, type OrderStatus } from "@dineflow/mocks";
 import { Badge, Button, Icon, Photo, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import { useMenu } from "../data";
-import type { Orders, TableBill } from "../orders";
+import { reviewable, type Orders, type TableBill } from "../orders";
 import { BillRows, BottomBar, TopBar, useTableLabel } from "../parts";
 import { FoodVisual } from "../FoodVisual";
 import { PaymentDialog } from "../PaymentDialog";
@@ -28,7 +28,9 @@ const HEADLINE: Record<OrderStatus, [string, string]> = {
 const time = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString(localeFor(), { hour: "numeric", minute: "2-digit" }) : "");
 
 /** Screen 6: live order tracking. Dine-in only. */
-export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: () => void; onMore: () => void }) {
+export function Tracking({ orders, onBack, onMore, onCash, onReview }: {
+  orders: Orders; onBack: () => void; onMore: () => void; onCash: (id: string) => void; onReview: (id: string) => void;
+}) {
   const { token, testPayments, onlinePayments, menu } = useMenu();
   const table = useTableLabel();
   const toast = useToast();
@@ -52,8 +54,18 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
     return () => clearInterval(timer);
   }, [refreshBill]);
 
+  const [asking, setAsking] = useState(false);
   const call = (type: "call_server" | "bill") => api(`/t/${token}/requests`, { method: "POST", body: { type } })
-    .then(() => toast(type === "bill" ? tr("The bill is on its way") : tr("A server is coming over")), (e: Error) => toast(e.message));
+    .then(() => { toast(type === "bill" ? tr("The bill is on its way") : tr("A server is coming over")); return true; }, (e: Error) => { toast(e.message); return false; });
+  // The confirmation screen only opens once staff have actually been asked.
+  const payCash = async () => {
+    if (!current) return;
+    setAsking(true);
+    const sent = await call("bill");
+    setAsking(false);
+    if (sent) onCash(current.id);
+  };
+  const toRate = reviewable(orders.saved)[0];
 
   if (!current || !order) {
     return (
@@ -171,7 +183,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
               {bill.due > 0 && bill.due !== bill.totals.total && <p className="flex justify-between text-sm font-semibold"><span>{tr("Still to pay")}</span><span className="df-price">{formatMoney(bill.due)}</span></p>}
               {bill.can_pay && (
                 <div className="grid gap-2 print:hidden sm:grid-cols-2">
-                  <Button variant="outline" onClick={() => void call("bill")}><Icon name="cash" size={18} />{tr("Pay with cash")}</Button>
+                  <Button variant="outline" loading={asking} onClick={() => void payCash()}><Icon name="cash" size={18} />{tr("Pay with cash")}</Button>
                   {onlinePayments && (
                     <Button onClick={() => void orders.startPayment(current).then(setPaying, (e: Error) => toast(e.message))}>
                       <Icon name="card" size={18} />{tr("Pay {0} online", formatMoney(bill.due))}{testPayments && tr(" (test)")}
@@ -180,6 +192,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
                 </div>
               )}
               {!bill.can_pay && bill.due > 0 && <p className="text-xs text-muted print:hidden">{tr("You can pay once everything is served. Order more any time before that.")}</p>}
+              {toRate && <Button variant="secondary" className="print:hidden" onClick={() => onReview(toRate.id)}>{tr("Rate your meal")}</Button>}
               {(settled || paid) && <Button variant="outline" className="print:hidden" onClick={() => window.print()}><Icon name="printer" size={18} />{tr("Save or print receipt")}</Button>}
             </section>
           )}
@@ -197,6 +210,7 @@ export function Tracking({ orders, onBack, onMore }: { orders: Orders; onBack: (
             await orders.confirmPayment(current, paying.id, outcome);
             refreshBill();
             toast(outcome === "success" ? tr("Payment received") : tr("Payment declined. You can try again."));
+            if (outcome === "success" && toRate) onReview(toRate.id);
           } catch (x) {
             toast((x as Error).message);
           }

@@ -20,6 +20,7 @@ final class OrderPayload
             'placed_at' => $o->created_at->toIso8601String(),
             'eta_minutes' => self::remaining($o),
             'cancel_reason' => $o->cancel_reason,
+            'review' => $o->review ? ['rating' => $o->review->rating, 'comment' => $o->review->comment] : null,
             'timeline' => $o->statusLogs->map(fn ($l) => ['status' => $l->to_status, 'at' => $l->created_at->toIso8601String()])->values(),
             'totals' => [
                 'subtotal' => (int) $o->subtotal_minor,

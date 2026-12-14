@@ -21,7 +21,7 @@ class BillController extends Controller
     public function index(): JsonResponse
     {
         $sessions = TableSession::query()->where('status', 'open')->orderBy('id')->get();
-        $orders = Order::query()->with(['items', 'statusLogs'])
+        $orders = Order::query()->with(['items', 'statusLogs', 'review'])
             ->whereIn('table_session_id', $sessions->modelKeys())
             ->where('status', '!=', OrderStatus::Cancelled->value)
             ->orderBy('id')->get()->groupBy('table_session_id');
