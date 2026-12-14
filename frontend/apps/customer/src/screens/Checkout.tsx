@@ -2,7 +2,7 @@ import { tr } from "@dineflow/i18n";
 import { useRef, useState } from "react";
 import { formatMoney } from "@dineflow/mocks";
 import { Button, Field, Icon, cx, useToast } from "@dineflow/ui";
-import { api, ApiError, newKey } from "../api";
+import { api, ApiError, newKey, store } from "../api";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import type { DinerOrder, Orders } from "../orders";
@@ -16,10 +16,16 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
   const table = useTableLabel();
   const toast = useToast();
   const [name, setName] = useState(cart.dinerName);
-  const [phone, setPhone] = useState("");
+  // A verified number is remembered for as long as the server accepts it, so ordering more needs no new code.
+  const remembered = `dineflow.verified.${token}`;
+  const [kept] = useState(() => {
+    const v = store.get<{ phone: string; token: string; at: number } | null>(remembered, null);
+    return v && Date.now() - v.at < 29 * 60 * 1000 ? v : null;
+  });
+  const [phone, setPhone] = useState(kept?.phone ?? "");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<{ phone: string; mock?: string } | null>(null);
-  const [verified, setVerified] = useState<{ phone: string; token: string } | null>(null);
+  const [verified, setVerified] = useState<{ phone: string; token: string } | null>(kept);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ name?: string; phone?: string; form?: string }>({});
   const attempt = useRef<{ sig: string; key: string }>(undefined);
@@ -62,10 +68,11 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
       } else {
         const r = await api<{ verification_token: string }>(`/t/${token}/otp/verify`, { method: "POST", body: { phone: digits, code: code.trim() } });
         setVerified({ phone: digits, token: r.verification_token });
+        store.set(remembered, { phone: digits, token: r.verification_token, at: Date.now() });
         await submit(r.verification_token);
       }
     } catch (x) {
-      if (x instanceof ApiError && x.status === 403) { setVerified(null); setSent(null); }
+      if (x instanceof ApiError && x.status === 403) { setVerified(null); setSent(null); store.set(remembered, null); }
       if (x instanceof ApiError && x.status === 409) cart.refresh();
       setErr({ form: (x as Error).message });
     } finally {

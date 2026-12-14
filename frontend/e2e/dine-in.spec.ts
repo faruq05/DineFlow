@@ -48,17 +48,71 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await expect(diner.getByText("Waiting for the restaurant to accept it.")).toBeVisible();
   });
 
-  await test.step("kitchen cooks and serves it", async () => {
+  const card = (number: string) => staff.getByRole("article", { name: `Order ${number}` });
+  const column = (name: string) => staff.getByRole("region", { name, exact: true });
+  const drag = async (number: string, to: string) => {
+    const from = (await card(number).boundingBox())!;
+    const drop = (await column(to).boundingBox())!;
+    await staff.mouse.move(from.x + from.width / 2, from.y + 40);
+    await staff.mouse.down();
+    await staff.mouse.move(drop.x + drop.width / 2, drop.y + 80, { steps: 8 });
+    await staff.mouse.up();
+  };
+
+  await test.step("staff move it across the board", async () => {
     await staff.goto(STAFF);
     await staff.getByLabel("Email").fill(shop.email);
     await staff.getByLabel("Password").fill(shop.password);
     await staff.getByRole("button", { name: "Clock in" }).click();
-    await staff.getByRole("link", { name: /Kitchen display/ }).first().click();
-    for (const action of ["Accept order", "Start preparing", "Mark ready", "Mark served"]) {
-      await staff.getByRole("button", { name: action }).click();
-    }
+    await staff.getByRole("link", { name: /Order tracking/ }).first().click();
+    await drag("#1001", "Accepted"); // drag and drop saves the new status
+    await expect(column("Accepted").getByRole("article")).toHaveCount(1);
+    await drag("#1001", "Served"); // skipping steps is refused
+    await expect(column("Accepted").getByRole("article")).toHaveCount(1);
+
+    await card("#1001").getByRole("button", { name: "Details" }).click();
+    const details = staff.getByRole("dialog", { name: "Order #1001" });
+    await expect(details.getByText("E2E Guest")).toBeVisible();
+    await expect(details.getByText("Test Biryani").first()).toBeVisible();
+    await details.getByRole("button", { name: "Close" }).click();
+
+    await card("#1001").getByRole("button", { name: "Start preparing" }).click();
+    await card("#1001").getByRole("button", { name: "Mark ready" }).click();
+    await expect(column("Ready").getByRole("article")).toHaveCount(1);
+    await card("#1001").getByRole("button", { name: "Mark served" }).click();
+    await expect(column("Served").getByRole("article")).toHaveCount(1);
     await expect(diner.getByText("Enjoy your meal!")).toBeVisible();
+  });
+
+  await test.step("diner orders more without a new code", async () => {
+    await diner.getByRole("button", { name: "Order more" }).click();
+    await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
+    await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
+    await diner.getByRole("button", { name: "Continue to billing" }).click();
+    await diner.getByLabel("Full name").fill("E2E Guest");
+    await diner.getByRole("button", { name: "Confirm order", exact: true }).click();
+    await expect(diner.getByText("Waiting for the restaurant to accept it.")).toBeVisible();
+  });
+
+  await test.step("the counter cannot settle before it is served", async () => {
+    await staff.getByRole("link", { name: /Cashier/ }).first().click();
+    await expect(staff.getByRole("button", { name: /Settle cash/ })).toBeDisabled();
+    await staff.getByRole("link", { name: /Order tracking/ }).first().click();
+    for (const action of ["Accept order", "Start preparing", "Mark ready", "Mark served"]) {
+      await card("#1002").getByRole("button", { name: action }).click();
+    }
+  });
+
+  await test.step("diner pays with cash and leaves a review", async () => {
     await diner.getByRole("button", { name: "Pay with cash" }).click();
+    await expect(diner.getByRole("heading", { name: "Your order has been received!" })).toBeVisible();
+    await expect(diner.getByText("Amount to pay")).toBeVisible();
+    await diner.getByRole("button", { name: "Rate your meal" }).click();
+    await diner.getByRole("radio", { name: "5 of 5 stars" }).click();
+    await diner.getByLabel("Tell us about it (optional)").fill("Lovely food");
+    await diner.getByRole("button", { name: "Submit review" }).click();
+    await expect(diner.getByRole("heading", { name: "Thank you for dining with us!" })).toBeVisible();
+    await diner.getByRole("button", { name: "Back to my order" }).click();
   });
 
   await test.step("cashier takes cash and the table closes", async () => {

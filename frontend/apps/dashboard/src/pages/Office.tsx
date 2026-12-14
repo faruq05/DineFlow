@@ -58,6 +58,15 @@ export function Report() {
               </table>
             )}
           </Panel>
+          <Panel title={tr("Guest reviews")} className="mt-4">
+            {r.reviews.length === 0 ? <p className="text-sm text-muted">{tr("No reviews on this day.")}</p> : (
+              <ul className="grid gap-3 text-sm">
+                {r.reviews.map((v) => (
+                  <li key={v.order}><span aria-label={tr("{0} of 5 stars", v.rating)} className="text-warning">{"★".repeat(v.rating)}{"☆".repeat(5 - v.rating)}</span><span className="ml-2 text-muted">{v.order} · {tr("Table")}{" "}{tableNo(v.table)}</span>{v.comment && <p>{v.comment}</p>}</li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </>
       )}
     </section>

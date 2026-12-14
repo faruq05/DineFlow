@@ -17,7 +17,8 @@ Base path `/api/v1`, JSON. The full endpoint list with roles is [openapi.json](o
 - Dish options: a `base` group is a size (exactly one pick, its price replaces the dish price); `add` groups add to it within `min`/`max`. Guests only receive what is switched on.
 - Password: `POST /auth/password/forgot {email}` always answers 200; `POST /auth/password/reset {email, token, password}`.
 - There is no public menu page: the menu is only reached through a table's QR link.
-- Table bill: `GET /t/{token}/orders/{order}/bill` (with `X-Track-Token`) lists the sitting's orders, totals, `due` and `can_pay`. `POST …/payments` pays everything due, only once every order is served.
+- Table bill: `GET /t/{token}/orders/{order}/bill` (with `X-Track-Token`) lists the sitting's orders, totals, `due` and `can_pay`. `POST …/payments` pays everything due, only once every order is served. The counter `settle` call has the same rule (409 while an order is unserved).
+- Review: `POST /t/{token}/orders/{order}/review` (`X-Track-Token`; `rating` 1-5, `comment` optional). One per order, only once served; the daily report lists them.
 - Errors: `401` not signed in, `403` wrong role, `404` unknown or another restaurant's record, `409` conflicting state, `422` invalid input (with `errors`), `429` too many requests.
 
 ## Main diner flow

@@ -44,6 +44,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Password reset, VAT field (2026-12-14):** reset link by email (`EmailProvider`, Mailpit locally, `DASHBOARD_URL`); VAT has its own % field (still one line in `settings.charges`); SMS daily caps, real adapter steps in `docs/SMS.md`.
 
 - **Paying (2026-12-14):** guests pay after serving, once, for the whole table (cash by asking staff, or test online); order history on the tracking screen. The one-time code stays (Omor's card choice), and so does staff "Accept".
+- **Order board and after the meal (2026-12-14):** one board (Submitted, Accepted, Preparing, Ready, Served) with drag to the next step and a details panel; the counter cannot settle until everything is served; cash confirmation, one review per order (`order_reviews`) and thank-you screens.
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants

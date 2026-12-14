@@ -19,7 +19,9 @@ export interface ApiOrder {
   id: string; number: string; table: string; status: OrderStatus; payment_status: PaymentStatus; placed_at: string;
   totals: Totals;
   customer?: { name: string; phone: string };
-  items: { name: string; qty: number; unit_price: number; choices: { label: string }[]; note: string | null }[];
+  timeline: { status: OrderStatus; at: string }[];
+  review: { rating: number; comment: string | null } | null;
+  items: { name: string; qty: number; unit_price: number; choices: { option?: string; label: string }[]; note: string | null }[];
 }
 
 /** The assistant reads this shape. */

@@ -15,5 +15,6 @@ Every tenant table has `tenant_id` (not null, foreign key, indexed). Money colum
 | `order_status_logs` | Who changed an order's status | |
 | `payments` | Cash, card and test online payments, refunds | |
 | `otp_challenges` | Diner phone codes (hashed) | |
+| `order_reviews` | One guest rating and comment per served order (`order_id` unique) |
 | `service_requests` | "Call server" and "Ask for bill" | |
 | `expenses`, `stock_items` | Back office | API only, no screen yet |

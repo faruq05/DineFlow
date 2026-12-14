@@ -1,9 +1,12 @@
 import { tr } from "@dineflow/i18n";
 /** The kitchen display and the order pipeline: two views of the same live orders. */
+import { useState } from "react";
 import { formatMoney, type OrderStatus } from "@dineflow/mocks";
-import { Badge, Button, Card, Icon, cx } from "@dineflow/ui";
+import { Badge, Button, Card, Icon, cx, useToast } from "@dineflow/ui";
 import { api, type ApiOrder } from "../api";
 import { DishThumb, Empty, PageHeader, Stat, Stats, clock, minutesSince, tableNo, useAction, useDishes } from "../kit";
+import { OrderDetails } from "./OrderDetails";
+import { useCardDrag } from "./useCardDrag";
 
 interface Props { orders: ApiOrder[]; refresh: () => Promise<unknown> }
 
@@ -84,50 +87,90 @@ export function Kitchen({ orders, refresh }: Props) {
   );
 }
 
-const COLUMNS: { title: string; statuses: OrderStatus[]; tint: string }[] = [
-  { title: tr("Submitted"), tint: "df-tint-primary", statuses: ["New"] },
-  { title: tr("Accepted"), tint: "df-tint-accent", statuses: ["Accepted"] },
-  { title: tr("Preparing"), tint: "df-tint-accent", statuses: ["Preparing", "Ready"] },
-  { title: tr("Served"), tint: "df-tint-success", statuses: ["Served"] },
+const COLUMNS: { status: OrderStatus; title: string; tint: string }[] = [
+  { status: "New", title: tr("Submitted"), tint: "df-tint-primary" },
+  { status: "Accepted", title: tr("Accepted"), tint: "df-tint-accent" },
+  { status: "Preparing", title: tr("Preparing"), tint: "df-tint-accent" },
+  { status: "Ready", title: tr("Ready"), tint: "df-tint-success" },
+  { status: "Served", title: tr("Served"), tint: "df-tint-success" },
 ];
 
-/** Front-of-house pipeline. Dine-in only. */
+/** Front-of-house pipeline: one board, one column per status. Dine-in only. */
 export function Pipeline({ orders, refresh, onSettle }: Props & { onSettle: () => void }) {
   const { move, busy } = useMove(refresh);
+  const toast = useToast();
+  const dishes = useDishes();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = orders.find((o) => o.id === openId) ?? null;
+  const { drag, press } = useCardDrag((id, column) => {
+    const o = orders.find((x) => x.id === id);
+    if (!o || o.status === column) return;
+    // The server only allows the next step; say so instead of failing quietly.
+    if (NEXT[o.status]?.to !== column) return toast(tr("An order moves one step forward at a time."));
+    move(o, column as OrderStatus);
+  }, setOpenId);
+  const dragged = orders.find((o) => o.id === drag?.id);
+  const target = dragged ? NEXT[dragged.status]?.to : undefined;
+
+  const face = (o: ApiOrder) => (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-display text-base font-bold">{tr("Table")}{" "}{tableNo(o.table)}</span>
+        <span className="font-mono text-xs text-muted">{o.number}</span>
+      </div>
+      <p className="line-clamp-3 text-sm">{o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
+      {o.items.some((i) => i.note) && (
+        <p className="line-clamp-2 rounded-sm border border-warning bg-warning/15 px-2 py-1 text-xs font-semibold text-warning">{tr("Note:")}{" "}{o.items.map((i) => i.note).filter(Boolean).join(" · ")}</p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
+        <span className="inline-flex items-center gap-1"><Icon name="clock" size={12} />{minutesSince(o.placed_at)}{" "}{tr("min")}</span>
+        <span className="df-price text-fg">{formatMoney(o.totals.total)} · {tr(o.payment_status)}</span>
+      </div>
+    </>
+  );
+
   return (
     <section>
-      <PageHeader title={tr("Order tracking")} subtitle={tr("Submitted → Accepted → Preparing → Served · payment is tracked separately")} />
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {COLUMNS.map((col) => {
-          const list = orders.filter((o) => col.statuses.includes(o.status));
-          return (
-            <div key={col.title} className="flex flex-col gap-2 rounded-lg border border-line bg-low p-2">
-              <h2 className={cx("flex items-center justify-between rounded-md px-3 py-2 text-sm", col.tint)}>{col.title}<Badge>{list.length}</Badge></h2>
-              <div className="grid content-start gap-2">
-                {list.length === 0 && <p className="px-2 py-6 text-center text-xs text-muted">{tr("Nothing here")}</p>}
+      <PageHeader title={tr("Order tracking")} subtitle={tr("Drag a card to the next step, or tap it for details")} />
+      <Card className="overflow-hidden">
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+          <h2 className="text-base">{tr("All orders")}</h2>
+          <Badge>{orders.length}</Badge>
+        </div>
+        <div className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {COLUMNS.map((col) => {
+            const list = orders.filter((o) => o.status === col.status);
+            return (
+              <section key={col.status} data-drop={col.status} aria-label={col.title}
+                className={cx("flex min-w-0 flex-col gap-2 bg-surface p-2 transition sm:min-h-72 sm:last:col-span-2 xl:min-h-96 xl:last:col-span-1", target === col.status && "ring-2 ring-inset ring-primary",
+                  drag?.over === col.status && target === col.status && "bg-primary/15!", dragged && target !== col.status && dragged.status !== col.status && "opacity-50")}>
+                <h3 className={cx("flex items-center justify-between rounded-md px-3 py-2 text-sm", col.tint)}>{col.title}<Badge>{list.length}</Badge></h3>
+                {list.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">{target === col.status ? tr("Drop here") : tr("Nothing here")}</p>}
                 {list.map((o) => (
-                  <Card key={o.id} className="df-pop grid gap-2 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-lg font-bold">{tr("Table")}{" "}{tableNo(o.table)}</span>
-                      <span className="font-mono text-xs text-muted">{o.number}</span>
-                    </div>
-                    <p className="line-clamp-4 text-sm">{o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
-                    <div className="flex items-center justify-between text-xs text-muted">
-                      <span className="inline-flex items-center gap-1"><Icon name="clock" size={12} />{minutesSince(o.placed_at)}{" "}{tr("min")}{o.status === "Ready" && tr(" · ready")}</span>
-                      <span className="df-price text-fg">{formatMoney(o.totals.total)} · {o.payment_status}</span>
-                    </div>
-                    <div className="flex gap-2">
+                  <article key={o.id} data-card aria-label={tr("Order {0}", o.number)} onPointerDown={(e) => press(e, o.id, false)}
+                    className={cx("df-card df-pop relative grid cursor-grab select-none gap-2 p-3", drag?.id === o.id && "opacity-30")}>
+                    {face(o)}
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" data-action onClick={() => setOpenId(o.id)} className="h-8 shrink-0 cursor-pointer rounded-md border border-line px-2 text-xs font-medium hover:border-primary">{tr("Details")}</button>
                       {NEXT[o.status]
-                        ? <Button size="sm" className="flex-1" disabled={busy} onClick={() => move(o, NEXT[o.status]!.to)}>{NEXT[o.status]!.label}</Button>
-                        : <Button size="sm" variant="outline" className="flex-1" onClick={onSettle}>{tr("Go to settle")}</Button>}
+                        ? <Button data-action size="sm" className="min-w-0 flex-1 px-2!" disabled={busy} onClick={() => move(o, NEXT[o.status]!.to)}>{NEXT[o.status]!.label}</Button>
+                        : <Button data-action size="sm" variant="outline" className="min-w-0 flex-1 px-2!" onClick={onSettle}>{tr("Go to settle")}</Button>}
                     </div>
-                  </Card>
+                    {NEXT[o.status] && (
+                      <span aria-hidden title={tr("Drag to move")} onPointerDown={(e) => { e.stopPropagation(); press(e, o.id, true); }}
+                        className="absolute left-1/2 top-0 h-4 w-16 -translate-x-1/2 cursor-grab touch-none before:mx-auto before:mt-1.5 before:block before:h-1 before:w-10 before:rounded-full before:bg-line" />
+                    )}
+                  </article>
                 ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              </section>
+            );
+          })}
+        </div>
+      </Card>
+      {drag && dragged && (
+        <div aria-hidden className="df-card pointer-events-none fixed z-50 grid rotate-2 gap-2 p-3 shadow-pop" style={{ left: drag.x, top: drag.y, width: drag.width }}>{face(dragged)}</div>
+      )}
+      <OrderDetails order={open} dishes={dishes} next={open ? NEXT[open.status] : undefined} busy={busy} onMove={move} onClose={() => setOpenId(null)} />
     </section>
   );
 }

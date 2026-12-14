@@ -20,6 +20,8 @@ export function Cashier() {
   const attempt = useRef<{ sig: string; key: string }>(undefined);
   const picked = bills?.find((b) => b.id === params.get("session")) ?? bills?.[0];
   const dishes = useDishes();
+  // The server refuses to settle while anything is still being made or waiting to be carried out.
+  const unserved = picked?.orders.filter((o) => !["Served", "Completed"].includes(o.status)).length ?? 0;
 
   async function settle(method: "cash" | "card" | null) {
     if (!picked) return;
@@ -92,13 +94,14 @@ export function Cashier() {
               {picked.totals.due !== picked.totals.total && <Row k="Due now" v={formatMoney(picked.totals.due)} />}
             </dl>
             <div className="grid gap-2 sm:grid-cols-2 print:hidden">
+              {unserved > 0 && <p role="status" className="rounded-md bg-warning/15 p-3 text-sm text-warning sm:col-span-2">{tr("{0} order(s) not served yet. Serve or cancel them before settling.", unserved)}</p>}
               {picked.totals.due > 0 ? (
                 <>
-                  <Button size="lg" variant="secondary" loading={busy} onClick={() => void settle("cash")}><Icon name="cash" size={18} />{tr("Settle cash ·")}{" "}{formatMoney(picked.totals.due)}</Button>
-                  <Button size="lg" loading={busy} onClick={() => void settle("card")}><Icon name="card" size={18} />{tr("Settle card ·")}{" "}{formatMoney(picked.totals.due)}</Button>
+                  <Button size="lg" variant="secondary" loading={busy} disabled={unserved > 0} onClick={() => void settle("cash")}><Icon name="cash" size={18} />{tr("Settle cash ·")}{" "}{formatMoney(picked.totals.due)}</Button>
+                  <Button size="lg" loading={busy} disabled={unserved > 0} onClick={() => void settle("card")}><Icon name="card" size={18} />{tr("Settle card ·")}{" "}{formatMoney(picked.totals.due)}</Button>
                 </>
               ) : (
-                <Button size="lg" className="sm:col-span-2" loading={busy} onClick={() => void settle(null)}><Icon name="check" size={18} />{tr("Close table")}</Button>
+                <Button size="lg" className="sm:col-span-2" loading={busy} disabled={unserved > 0} onClick={() => void settle(null)}><Icon name="check" size={18} />{tr("Close table")}</Button>
               )}
               <Button variant="outline" className="sm:col-span-2" onClick={() => window.print()}><Icon name="printer" size={18} />{tr("Print bill")}</Button>
             </div>

@@ -11,12 +11,15 @@ use App\Modules\Operations\Models\ServiceRequest;
 use App\Modules\Ordering\BillCalculator;
 use App\Modules\Ordering\CartPricer;
 use App\Modules\Ordering\Models\Order;
+use App\Modules\Ordering\Models\OrderReview;
 use App\Modules\Ordering\OrderPayload;
 use App\Modules\Ordering\OrderPlacer;
+use App\Modules\Ordering\OrderStatus;
 use App\Support\Idempotency\Idempotency;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Public diner API under /api/v1/t/{token}. Tenant and table come from the token. */
 class DinerController extends Controller
@@ -101,7 +104,7 @@ class DinerController extends Controller
         $result = $placer->place($this->context->get(), $request->attributes->get('diningTable'), $key, $data);
 
         return response()->json([
-            'order' => OrderPayload::of($result['order']->load(['items', 'statusLogs'])),
+            'order' => OrderPayload::of($result['order']->load(['items', 'statusLogs', 'review'])),
             'track_token' => OrderPlacer::trackToken($result['order']),
         ], $result['replayed'] ? 200 : 201);
     }
@@ -136,8 +139,29 @@ class DinerController extends Controller
 
         return response()->json([
             'payment' => BillingService::payload($result),
-            'order' => OrderPayload::of($model->refresh()->load(['items', 'statusLogs'])),
+            'order' => OrderPayload::of($model->refresh()->load(['items', 'statusLogs', 'review'])),
         ]);
+    }
+
+    /** A guest rates one served order, once. */
+    public function review(Request $request, string $token, string $order): JsonResponse
+    {
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $id = $this->tracked($request, $order)->id;
+
+        $model = DB::transaction(function () use ($id, $data) {
+            $model = Order::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($model->status, [OrderStatus::Served, OrderStatus::Completed], true), 409, 'You can leave a review once your food is served.');
+            abort_if($model->review()->exists(), 409, 'You have already reviewed this order.');
+            OrderReview::create(['order_id' => $model->id, 'rating' => $data['rating'], 'comment' => $data['comment'] ?? null]);
+
+            return $model;
+        });
+
+        return response()->json(['order' => OrderPayload::of($model->load(['items', 'statusLogs', 'review']))], 201);
     }
 
     /** "Call server" and "Bring the bill". Repeat taps do not pile up. */
@@ -154,7 +178,7 @@ class DinerController extends Controller
     {
         $model = Order::query()->where('public_id', $order)
             ->where('dining_table_id', $request->attributes->get('diningTable')->id)
-            ->with(['items', 'statusLogs'])->first();
+            ->with(['items', 'statusLogs', 'review'])->first();
         abort_unless($model && hash_equals(OrderPlacer::trackToken($model), (string) $request->header('X-Track-Token')), 404);
 
         return $model;

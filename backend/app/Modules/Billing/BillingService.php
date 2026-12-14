@@ -40,6 +40,8 @@ class BillingService
 
             $orders = Order::query()->where('table_session_id', $session->id)
                 ->where('status', '!=', OrderStatus::Cancelled->value)->get();
+            // Money changes hands after the food does: serve or cancel what is still open first.
+            abort_unless($this->allServed($session->id), 409, 'Serve or cancel the open orders before closing this table.');
             $owing = $orders->whereIn('payment_status', self::OWING);
             $amount = (int) $owing->sum('total_minor');
 
@@ -79,7 +81,7 @@ class BillingService
     /** @return array<string, mixed> everything ordered at one sitting, with what is still to pay */
     public function bill(int $sessionId): array
     {
-        $orders = Order::query()->with(['items', 'statusLogs'])->where('table_session_id', $sessionId)->orderBy('id')->get();
+        $orders = Order::query()->with(['items', 'statusLogs', 'review'])->where('table_session_id', $sessionId)->orderBy('id')->get();
         $live = $orders->where('status', '!=', OrderStatus::Cancelled);
         $due = (int) $live->whereIn('payment_status', self::OWING)->sum('total_minor');
 

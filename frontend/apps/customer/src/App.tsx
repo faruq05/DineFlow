@@ -14,6 +14,7 @@ import { Entry } from "./screens/Entry";
 import { ItemScreen } from "./screens/ItemScreen";
 import { MenuScreen } from "./screens/MenuScreen";
 import { Tracking } from "./screens/Tracking";
+import { CashConfirm, Review, ThankYou } from "./screens/AfterMeal";
 
 /** Screens live in the URL hash, so the phone's back button works and /t/{token} stays intact. */
 function useRoute() {
@@ -59,7 +60,13 @@ export function App() {
   } else if (screen === "checkout") {
     view = <Checkout orders={orders} onBack={() => go("cart")} onDone={() => go("track")} />;
   } else if (screen === "track") {
-    view = <Tracking orders={orders} onBack={() => go("menu")} onMore={() => go("menu")} />;
+    view = <Tracking orders={orders} onBack={() => go("menu")} onMore={() => go("menu")} onCash={(oid) => go(`cash/${oid}`)} onReview={(oid) => go(`review/${oid}`)} />;
+  } else if (screen === "cash") {
+    view = <CashConfirm orders={orders} id={id} onBack={() => go("track")} onReview={(oid) => go(`review/${oid}`)} />;
+  } else if (screen === "review") {
+    view = <Review key={id} orders={orders} id={id} onDone={() => go("thanks")} />;
+  } else if (screen === "thanks") {
+    view = <ThankYou onBack={() => go("track")} onMenu={() => go("menu")} />;
   } else if (screen === "menu" || screen === "item") {
     view = <MenuScreen tags={tags} setTags={setTags} onOpenItem={openItem} onAdd={quickAdd} onAsk={askChef} onCart={() => go("cart")} onTrack={onTrack} onHome={() => go("")} />;
   } else {

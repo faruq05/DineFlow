@@ -23,7 +23,7 @@ class StaffOrderController extends Controller
 {
     public function index(): JsonResponse
     {
-        $orders = Order::query()->with(['items', 'statusLogs'])->whereIn('status', OrderStatus::active())->orderBy('id')->limit(200)->get();
+        $orders = Order::query()->with(['items', 'statusLogs', 'review'])->whereIn('status', OrderStatus::active())->orderBy('id')->limit(200)->get();
 
         return response()->json(['data' => $orders->map(fn ($o) => OrderPayload::of($o, staff: true))->values()]);
     }
@@ -41,7 +41,7 @@ class StaffOrderController extends Controller
             'lines' => $data['lines'],
         ], $request->user()->id);
 
-        return response()->json(['data' => OrderPayload::of($result['order']->load(['items', 'statusLogs']), staff: true)], $result['replayed'] ? 200 : 201);
+        return response()->json(['data' => OrderPayload::of($result['order']->load(['items', 'statusLogs', 'review']), staff: true)], $result['replayed'] ? 200 : 201);
     }
 
     public function updateStatus(Request $request, string $order): JsonResponse
@@ -76,6 +76,6 @@ class StaffOrderController extends Controller
             return $model;
         });
 
-        return response()->json(['data' => OrderPayload::of($model->load(['items', 'statusLogs']), staff: true)]);
+        return response()->json(['data' => OrderPayload::of($model->load(['items', 'statusLogs', 'review']), staff: true)]);
     }
 }
