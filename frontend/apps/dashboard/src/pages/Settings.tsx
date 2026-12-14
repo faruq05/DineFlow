@@ -2,7 +2,7 @@ import type { Charge } from "@dineflow/mocks";
 import { tr } from "@dineflow/i18n";
 /** Restaurant profile, charges, the customization studio and staff accounts. */
 import { useState, type FormEvent } from "react";
-import { formatMoney } from "@dineflow/mocks";
+import { addCharges, formatMoney } from "@dineflow/mocks";
 import { font, FONT_OPTIONS, fontIdOf, presets, useTheme, type Theme } from "@dineflow/theme";
 import { Badge, Button, Card, Field, Icon, Photo, Segmented, Select, Switch, Tabs, ThemePanel, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
@@ -52,13 +52,13 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
   const vatAt = settings.charges.findIndex((c) => isVat(c.name));
   const savedVat = settings.charges[vatAt];
   const [vat, setVat] = useState(() => (savedVat ? asText(savedVat) : { name: "VAT", rate: "0", on: "running" as Charge["on"] }));
-  const [charges, setCharges] = useState(() => settings.charges.filter((_, i) => i !== vatAt).map(asText));
-  // VAT keeps its place among the lines; a new one goes last.
-  const lines = () => {
-    const all = [...charges];
-    if (Number(vat.rate) > 0) all.splice(vatAt < 0 ? all.length : vatAt, 0, vat);
-    return all;
-  };
+  // The bill applies lines in order, so "VAT applies to this charge" means the line sits above VAT.
+  const [charges, setCharges] = useState(() => settings.charges
+    .map((c, i) => ({ ...asText(c), vatted: vatAt < 0 || i < vatAt }))
+    .filter((_, i) => i !== vatAt));
+  const lines = () => (Number(vat.rate) > 0 ? [...charges.filter((c) => c.vatted), vat, ...charges.filter((c) => !c.vatted)] : charges);
+  const priced = () => lines().map((c) => ({ name: c.name.trim(), rate_bps: Math.round((Number(c.rate) || 0) * 100), on: c.on }));
+  const sample = addCharges(100_000, priced());
   const setCharge = (i: number, patch: Partial<(typeof charges)[number]>) => setCharges((all) => all.map((c, k) => (k === i ? { ...c, ...patch } : c)));
   const [allergens, setAllergens] = useState(settings.allergens);
   const setAllergen = (id: string, patch: { name?: string; enabled?: boolean }) => setAllergens((all) => all.map((a) => (a.id === id ? { ...a, ...patch } : a)));
@@ -67,7 +67,7 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
     e.preventDefault();
     void save({
       name: f.name.trim(), branch: f.branch.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, tagline: f.tagline.trim() || null,
-      charges: lines().map((c) => ({ name: c.name.trim(), rate_bps: Math.round(Number(c.rate) * 100), on: c.on })),
+      charges: priced(),
       allergens: allergens.filter((a) => a.name.trim()).map((a) => ({ ...a, name: a.name.trim() })),
     }, "Settings saved");
   }
@@ -87,7 +87,7 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
         <div className="grid gap-2 sm:grid-cols-2">
           <Field label={tr("VAT (%)")} type="number" min={0} max={50} step="0.01" required value={vat.rate} onChange={(e) => setVat((v) => ({ ...v, rate: e.target.value }))} />
           <Select label={tr("VAT is worked out on")} value={vat.on} onChange={(on) => setVat((v) => ({ ...v, on: on as Charge["on"] }))}
-            options={[{ value: "running", label: tr("Food and the charges above") }, { value: "food", label: tr("Food price") }]} />
+            options={[{ value: "running", label: tr("Food and the charges you pick") }, { value: "food", label: tr("Food price only") }]} />
         </div>
         <p className="text-xs text-muted">{tr("Enter 0 if you do not charge VAT. Add any other lines your bill needs below, such as a service charge. Check the rules with your accountant.")}</p>
         {charges.map((c, i) => (
@@ -97,9 +97,21 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
             <Select label={tr("Worked out on")} value={c.on} onChange={(on) => setCharge(i, { on: on as Charge["on"] })}
               options={[{ value: "food", label: tr("Food price") }, { value: "running", label: tr("Food and the charges above") }]} />
             <Button type="button" variant="outline" onClick={() => setCharges((all) => all.filter((_, k) => k !== i))} aria-label={tr("Remove {0}", c.name)}>{tr("Remove")}</Button>
+            {vat.on === "running" && Number(vat.rate) > 0 && (
+              <label className="flex items-center gap-2 text-sm sm:col-span-4">
+                <Switch label={tr("VAT applies to {0}", c.name)} checked={c.vatted} onChange={(vatted) => setCharges((all) => all.map((x, k) => (k === i ? { ...x, vatted } : x)))} />
+                {tr("Add VAT on this charge too")}
+              </label>
+            )}
           </div>
         ))}
-                {charges.length < 5 && <Button type="button" variant="soft" className="justify-self-start" onClick={() => setCharges((all) => [...all, { name: "", rate: "", on: "food" }])}>{tr("+ Add charge")}</Button>}
+                {charges.length < 5 && <Button type="button" variant="soft" className="justify-self-start" onClick={() => setCharges((all) => [...all, { name: "", rate: "", on: "food", vatted: true }])}>{tr("+ Add charge")}</Button>}
+        <section aria-label={tr("Example bill")} className="grid gap-1 rounded-md border border-line p-3 text-sm">
+          <h3 className="font-semibold">{tr("Example: {0} of food", formatMoney(sample.subtotal))}</h3>
+          {sample.charges.map((c, i) => <p key={i} className="flex justify-between text-muted"><span>{tr(c.name)} ({c.rate_bps / 100}%)</span><span className="df-price">{formatMoney(c.amount)}</span></p>)}
+          <p className="flex justify-between border-t border-line pt-1 font-bold"><span>{tr("Total")}</span><span className="df-price">{formatMoney(sample.total)}</span></p>
+          <p className="text-xs text-muted">{tr("Changes apply to new orders only. Saved bills keep their amounts.")}</p>
+        </section>
       </Card>
       <Card className="grid gap-3 p-5">
         <h2 className="text-lg">{tr("Allergens")}</h2>

@@ -408,6 +408,26 @@
                 }
             }
         },
+        "/api/v1/dashboard/orders/history": {
+            "get": {
+                "operationId": "get_dashboard_orders_history",
+                "summary": "StaffOrderController@history",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner",
+                    "waiter"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/orders/{order}/status": {
             "patch": {
                 "operationId": "patch_dashboard_orders_order_status",

@@ -107,12 +107,23 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await diner.getByRole("button", { name: "Pay with cash" }).click();
     await expect(diner.getByRole("heading", { name: "Your order has been received!" })).toBeVisible();
     await expect(diner.getByText("Amount to pay")).toBeVisible();
+    await diner.getByRole("button", { name: "Back to my order" }).click();
+    for (const number of ["#1001", "#1002"]) await expect(diner.getByRole("listitem").filter({ hasText: number }).first()).toBeVisible(); // the guest's history
+    await diner.getByRole("button", { name: "Pay with cash" }).click();
     await diner.getByRole("button", { name: "Rate your meal" }).click();
     await diner.getByRole("radio", { name: "5 of 5 stars" }).click();
     await diner.getByLabel("Tell us about it (optional)").fill("Lovely food");
     await diner.getByRole("button", { name: "Submit review" }).click();
     await expect(diner.getByRole("heading", { name: "Thank you for dining with us!" })).toBeVisible();
     await diner.getByRole("button", { name: "Back to my order" }).click();
+  });
+
+  await test.step("staff see the table's order history", async () => {
+    await staff.getByRole("link", { name: "Order history" }).first().click();
+    await expect(staff.getByRole("button", { name: "Order #1001" })).toBeVisible();
+    await staff.getByRole("button", { name: "Order #1002" }).click();
+    await expect(staff.getByRole("dialog", { name: "Order #1002" }).getByText("E2E Guest")).toBeVisible();
+    await staff.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   });
 
   await test.step("the owner reads the review", async () => {
@@ -131,4 +142,28 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await expect(staff.getByText("No open tables. Everything is settled.")).toBeVisible();
     await expect(diner.getByRole("button", { name: "Save or print receipt" })).toBeVisible();
   });
+});
+
+test("the owner sets VAT and picks which charges it covers", async ({ page, request }) => {
+  const shop = await newRestaurant(request);
+  await page.goto(STAFF);
+  await page.getByLabel("Email").fill(shop.email);
+  await page.getByLabel("Password").fill(shop.password);
+  await page.getByRole("button", { name: "Clock in" }).click();
+  await page.getByRole("link", { name: "Settings" }).first().click();
+  const example = page.getByRole("region", { name: "Example bill" });
+  await page.getByLabel("VAT (%)").fill("10");
+  for (const [name, rate] of [["Service charge", "10"], ["Duty", "20"]] as const) {
+    await page.getByRole("button", { name: "+ Add charge" }).click();
+    await page.getByLabel("Name on the bill").last().fill(name);
+    await page.getByLabel("Rate (%)").last().fill(rate);
+  }
+  await expect(example).toContainText("1,430"); // VAT on food, service and duty
+  await page.getByRole("switch", { name: "VAT applies to Duty" }).click();
+  await expect(example).toContainText("1,410"); // duty no longer carries VAT
+  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await expect(page.getByText("Settings saved")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "VAT applies to Duty" })).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("region", { name: "Example bill" })).toContainText("1,410");
 });

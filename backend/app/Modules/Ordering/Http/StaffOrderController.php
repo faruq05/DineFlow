@@ -13,6 +13,7 @@ use App\Modules\Ordering\OrderStatus;
 use App\Modules\QRManagement\Models\DiningTable;
 use App\Support\Idempotency\Idempotency;
 use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,19 @@ class StaffOrderController extends Controller
     public function index(): JsonResponse
     {
         $orders = Order::query()->with(['items', 'statusLogs', 'review'])->whereIn('status', OrderStatus::active())->orderBy('id')->limit(200)->get();
+
+        return response()->json(['data' => $orders->map(fn ($o) => OrderPayload::of($o, staff: true))->values()]);
+    }
+
+    /** Every order of one day, finished and cancelled ones included. Restaurant's own time zone. */
+    public function history(Request $request, TenantContext $context): JsonResponse
+    {
+        $data = $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+        $zone = $context->get()->timezone;
+        $day = CarbonImmutable::parse($data['date'] ?? CarbonImmutable::now($zone)->toDateString(), $zone)->startOfDay();
+        $orders = Order::query()->with(['items', 'statusLogs', 'review'])
+            ->whereBetween('created_at', [$day->utc(), $day->endOfDay()->utc()])
+            ->latest('id')->limit(500)->get();
 
         return response()->json(['data' => $orders->map(fn ($o) => OrderPayload::of($o, staff: true))->values()]);
     }

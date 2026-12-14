@@ -144,8 +144,13 @@ export interface Totals { subtotal: number; charges: ChargeLine[]; total: number
 
 /** Estimate only; the server works out the real bill. */
 export function estimateTotals(subtotal: number): Totals {
+  return addCharges(subtotal, restaurant.charges);
+}
+
+/** The same maths as the server's BillCalculator, for estimates and previews. */
+export function addCharges(subtotal: number, lines: Charge[]): Totals {
   let total = subtotal;
-  const charges = restaurant.charges.map((c) => {
+  const charges = lines.map((c) => {
     const amount = Math.round(((c.on === "running" ? total : subtotal) * c.rate_bps) / 10_000);
     total += amount;
     return { name: c.name, rate_bps: c.rate_bps, amount };
