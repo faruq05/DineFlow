@@ -19,10 +19,17 @@ it('applies a coupon once, on the server, and gives it back when the order is ca
     expect($totals['discount'])->toBe((int) round($totals['subtotal'] * 0.1));
     $quote($other, $code)->assertStatus(422);
 
-    $first = guestWithCart($s);
-    $second = guestWithCart($s);
+    // Two guests, each with two teas in their own cart (the quote above is for two teas) and their own verified phone.
+    $teas = function (string $phone) use ($s) {
+        $guest = guestAt($s['token']);
+        $ids = [test()->postJson("/api/v1/t/{$s['token']}/cart", ['item_id' => $s['tea'], 'qty' => 2], $guest)->assertCreated()->json('lines.0.id')];
+
+        return ['guest' => $guest, 'ids' => $ids, 'phone' => $phone, 'verification' => verifyPhone($s['token'], $guest, $phone)];
+    };
+    $first = $teas('01712345678');
+    $second = $teas('01812345678');
     $place = fn (array $cart, string $key, ?string $coupon) => $this->postJson("/api/v1/t/{$s['token']}/orders",
-        array_merge(orderBody($cart, verifyPhone($s['token'], $cart['guest'])), ['coupon' => $coupon]), $cart['guest'] + ['Idempotency-Key' => $key]);
+        array_merge(orderBody($cart, $cart['verification']), ['phone' => $cart['phone'], 'coupon' => $coupon]), $cart['guest'] + ['Idempotency-Key' => $key]);
     $order = $place($first, 'key-coupon-0001', $code)->assertCreated()->assertJsonPath('order.totals.discount', $totals['discount'])->assertJsonPath('order.totals.total', $totals['total']);
     $place($first, 'key-coupon-0001', $code)->assertOk(); // a retry is not a second use
     $place($second, 'key-coupon-0002', $code)->assertStatus(422);

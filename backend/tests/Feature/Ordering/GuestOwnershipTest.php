@@ -65,12 +65,13 @@ it('places an order from the guest\'s own lines only, and leaves tablemates\' li
     $theirIds = $theirs['ids'];
 
     // Mine: ask for their lines too. The order is refused and nothing is taken.
-    $cheat = orderBody($mine, verifyPhone($s['token'], $mine['guest'])) + ['cart_line_ids' => array_merge($mine['ids'], $theirIds)];
+    $v = verifyPhone($s['token'], $mine['guest']);
+    $cheat = array_merge(orderBody($mine, $v), ['cart_line_ids' => array_merge($mine['ids'], $theirIds)]);
     $this->postJson("/api/v1/t/{$s['token']}/orders", $cheat, $mine['guest'] + ['Idempotency-Key' => 'key-own-0001'])->assertStatus(409);
     expect(CartLine::query()->whereIn('public_id', $theirIds)->count())->toBe(2);
 
     // Positive: my own lines make the order; theirs stay in the cart.
-    $res = $this->postJson("/api/v1/t/{$s['token']}/orders", orderBody($mine, verifyPhone($s['token'], $mine['guest'])), $mine['guest'] + ['Idempotency-Key' => 'key-own-0002'])
+    $res = $this->postJson("/api/v1/t/{$s['token']}/orders", orderBody($mine, $v), $mine['guest'] + ['Idempotency-Key' => 'key-own-0002'])
         ->assertCreated()
         ->assertJsonPath('order.totals.subtotal', 129333)
         ->assertJsonCount(2, 'order.items');
@@ -95,7 +96,7 @@ it('refuses an order when the verified phone is not the phone sent', function ()
     $cart = guestWithCart($s);
     $verification = verifyPhone($s['token'], $cart['guest'], '01712345678');
 
-    $body = orderBody($cart, $verification) + ['phone' => '01812345678'];
+    $body = array_merge(orderBody($cart, $verification), ['phone' => '01812345678']);
     $this->postJson("/api/v1/t/{$s['token']}/orders", $body, $cart['guest'] + ['Idempotency-Key' => 'key-phone-0001'])->assertForbidden();
 
     // Positive: the verified number works.

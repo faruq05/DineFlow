@@ -10,7 +10,8 @@ Every tenant table has `tenant_id` (not null, foreign key, indexed). Money colum
 | `menu_categories`, `menu_items` | The menu | English and Bangla names; `tags`, `allergens` (ids) and `options` JSON: groups `{id, label, min, max, price_mode: add\|base, enabled, choices[{id, label, price_minor, enabled}]}` |
 | `dining_tables` | Tables | only the SHA-256 of the QR token is stored |
 | `table_sessions` | One visit at a table | at most one open per table |
-| `table_cart_lines` | The shared cart before ordering | |
+| `table_guests` | One phone at one table: hashed guest token, verified phone | |
+| `table_cart_lines` | The shared cart before ordering; `guest_id` is the owner | |
 | `orders`, `order_items` | Orders, with names, prices and `charges` lines copied at order time (older tax/service columns are no longer written) | order number unique per tenant |
 | `order_status_logs` | Who changed an order's status | |
 | `payments` | Cash, card and test online payments, refunds | |

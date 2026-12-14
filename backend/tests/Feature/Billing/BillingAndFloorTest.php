@@ -183,8 +183,9 @@ it('shares one cart per table and stops the same lines being ordered twice', fun
     $ids = [$seen->json('lines.0.id')];
     $body = ['name' => 'Rafi', 'phone' => '01712345678', 'verification_token' => verifyPhone($s['token'], $a), 'cart_line_ids' => $ids];
     $orders = "/api/v1/t/{$s['token']}/orders";
-    // B cannot order A's line, and A's order then empties the shared cart.
-    $this->postJson($orders, $body + ['verification_token' => verifyPhone($s['token'], $b)], $b + ['Idempotency-Key' => 'key-cart-0003'])->assertStatus(409);
+    // B (verified with another number) cannot order A's line, and A's order then empties the shared cart.
+    $bBody = array_merge($body, ['phone' => '01812345678', 'verification_token' => verifyPhone($s['token'], $b, '01812345678')]);
+    $this->postJson($orders, $bBody, $b + ['Idempotency-Key' => 'key-cart-0003'])->assertStatus(409);
     $this->postJson($orders, $body, $a + ['Idempotency-Key' => 'key-cart-0001'])->assertCreated();
     $this->postJson($orders, $body, $a + ['Idempotency-Key' => 'key-cart-0002'])->assertStatus(409);
     $this->getJson($url, $b)->assertJsonCount(0, 'lines');

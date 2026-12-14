@@ -115,8 +115,9 @@ it('creates one order for a repeated Idempotency-Key and rejects the key for a d
     expect($again->json('order.id'))->toBe($first->json('order.id'))
         ->and($again->json('track_token'))->toBe($first->json('track_token'));
 
+    // The same key for another guest's different cart is refused. A second phone avoids the one-code-a-minute limit.
     $other = guestWithCart($s);
-    $changed = orderBody($other, verifyPhone($s['token'], $other['guest']));
+    $changed = array_merge(orderBody($other, verifyPhone($s['token'], $other['guest'], '01812345678')), ['phone' => '01812345678']);
     $changed['cart_line_ids'] = array_slice($other['ids'], 0, 1);
     $this->postJson($url, $changed, $key)->assertStatus(409);
 
