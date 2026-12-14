@@ -76,6 +76,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - **`User` not mass-assignable** (`tenant_id`, `role`) → set explicitly in code; factories `make()` then assign.
 - **GD missing** for real image uploads → added `gd` to `docker/php/Dockerfile`.
 - **Overwrote Omor's existing `frontend/` (PR #2, b201969) while scaffolding.** Restored with `git checkout -- frontend` before any commit; nothing lost. Rule: inspect the tree before creating files. Verified after restore: frozen install, typecheck, 9 tests, build all pass.
+- **AI waiter "not available"** (2026-12-14), three causes in turn: migration not run on the dev DB; nginx still on its old config (after changing `docker/nginx/default.conf`: `docker compose -f docker/compose.yml restart nginx`); Gemini 400 on tool schemas (no `.positive()` or `z.record` in tool inputs). The real reason is in `logs ai`.
 - A stuck `docker compose build` ran >30 min; killed, rebuilt with `--progress=plain` (done in <1 min).
 
 ## Dev env (Docker, Windows + Docker Desktop + WSL 2)

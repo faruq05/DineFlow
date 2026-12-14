@@ -9,7 +9,7 @@ export type CallTool = (name: string, args: unknown, envelope: Envelope) => Prom
 export const toolSchemas = {
   search_menu: z.object({
     query: z.string().max(120).describe('Dish name, ingredient, category or craving, in any language'),
-    max_price_minor: z.number().int().positive().optional().describe('Upper price limit in minor units'),
+    max_price_minor: z.number().int().min(1).optional().describe('Upper price limit in minor units'),
     tags: z.array(z.string().max(30)).max(5).optional().describe('Dietary tags such as vegetarian or halal'),
   }),
   get_dish_details: z.object({ item_id: z.string().min(1).max(40) }),
@@ -20,8 +20,9 @@ export const toolSchemas = {
   add_to_cart: z.object({
     item_id: z.string().min(1).max(40),
     qty: z.number().int().min(1).max(20),
-    choices: z.record(z.string().max(40), z.array(z.string().max(40)).max(10)).optional()
-      .describe('Option id to chosen choice ids, exactly as get_dish_details lists them'),
+    // A list, not a map: Gemini rejects the schema a map produces.
+    choices: z.array(z.object({ option_id: z.string().max(40), choice_ids: z.array(z.string().max(40)).max(10) })).max(10).optional()
+      .describe('Chosen choice ids for each option, using the ids get_dish_details lists'),
     guest_confirmed: z.boolean().describe('true only if the guest asked for this dish in their latest message or said yes to your suggestion'),
   }),
 } as const;
@@ -34,10 +35,18 @@ const descriptions: Record<keyof typeof toolSchemas, string> = {
   add_to_cart: "Add a dish to this guest's own cart. Only when the guest clearly asked for it or said yes to your suggestion. Required options must be chosen first.",
 };
 
+type Choice = { option_id: string; choice_ids: string[] };
+
+// Laravel takes choices as { option id: choice ids }.
+function toLaravelArgs(args: unknown): unknown {
+  const { choices, ...rest } = args as { choices?: Choice[] };
+  return choices ? { ...rest, choices: Object.fromEntries(choices.map((c) => [c.option_id, c.choice_ids])) } : rest;
+}
+
 export function buildTools(envelope: Envelope, callTool: CallTool) {
   return (Object.keys(toolSchemas) as (keyof typeof toolSchemas)[]).map((name) =>
     tool(
-      async (args: unknown) => JSON.stringify(await callTool(name, args, envelope)),
+      async (args: unknown) => JSON.stringify(await callTool(name, toLaravelArgs(args), envelope)),
       { name, description: descriptions[name], schema: toolSchemas[name] },
     ),
   );
