@@ -48,6 +48,8 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Coupons and follow-up (2026-12-14, Omor moved these ahead of MVP):** `Modules/Marketing`; single-use coupons, consented email follow-up (off until the owner switches it on), `scheduler` service. SMS/WhatsApp wait for a provider.
 - **Order board and after the meal (2026-12-14):** one board (Submitted, Accepted, Preparing, Ready, Served) with drag to the next step and a details panel; the counter cannot settle until everything is served; cash confirmation, one review per order (`order_reviews`) and thank-you screens.
 
+- **AI Waiter control center (2026-12-14, Phase 2, on `dev`):** memory, summaries and references; model only proposes cart changes (guest confirms); reply checks; typo/Banglish search; owner "AI Waiter" page (behaviour, instructions, versions, playground, chats, usage); 30-day purge; dashboard keyword mock removed. Laravel is the source of truth for all of it (`Modules/Assistant`); the prompt is `ai-service/src/prompt`. Tests: 142 backend, 30 ai-service, 4 Playwright.
+
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
@@ -56,6 +58,8 @@ Read this file at session start; open other docs only for the current task. Upda
 - [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
 - [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
+
+- [ ] AI replies take 1 to 15 s on the Gemini free tier; soft claims ("quick", "light") are not checked
 
 ## 4. Errors faced (open)
 - Host port 5432 is used by native Windows PostgreSQL (14, 19). Docker Postgres is on 5433. Don't stop those services without asking.
@@ -78,6 +82,8 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Overwrote Omor's existing `frontend/` (PR #2, b201969) while scaffolding.** Restored with `git checkout -- frontend` before any commit; nothing lost. Rule: inspect the tree before creating files. Verified after restore: frozen install, typecheck, 9 tests, build all pass.
 - **AI waiter "not available"** (2026-12-14), three causes in turn: migration not run on the dev DB; nginx still on its old config (after changing `docker/nginx/default.conf`: `docker compose -f docker/compose.yml restart nginx`); Gemini 400 on tool schemas (no `.positive()` or `z.record` in tool inputs). The real reason is in `logs ai`.
 - A stuck `docker compose build` ran >30 min; killed, rebuilt with `--progress=plain` (done in <1 min).
+
+- AI turns timing out: free-tier calls sometimes stall 15 s; `agent.ts` abandons a call after 9 s and retries once. After editing `ai-service/`, rebuild: `docker compose -f docker/compose.yml --profile ai up -d --build ai`.
 
 ## Dev env (Docker, Windows + Docker Desktop + WSL 2)
 Secrets: `docker/.env` (`DB_PASSWORD`) and `backend/.env` (gitignored); copy from `docker/.env.example`.

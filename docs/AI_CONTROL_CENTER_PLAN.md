@@ -1,6 +1,8 @@
 # AI Waiter Intelligence & Control Center: Phase 1 proposal
 
-Status: **proposal, waiting for the owner's approval. No code has been changed.**
+Status: **approved and built (Phase 2, 2026-12-14).** Sections 1–2 describe the system as it was before.
+Built as proposed, with the owner's conditions: only the guest's tap or an exact "yes" changes a cart (no `guest_confirmed` flag), Laravel validates every memory field and dish id, ambiguous search asks instead of choosing, 3-hour conversation expiry, 30-day deletion, no cost figures, playground on a test cart.
+Known limits: free-tier Gemini calls take 0.7 to 15 s (one stalled call is retried; a turn gives up at 28 s); the reply checks catch cart claims, popularity claims and unknown prices, not softer claims such as "quick" or "light"; Banglish detection is a word list; no streaming.
 Checked on `dev` at `d3eb3c3`, with the owner's test chat of 2026-12-14 (local database, conversation 3).
 This adds to `AI_WAITER_PLAN.md`. It replaces that file's idea of keeping AI settings in `tenants.settings.assistant`.
 
