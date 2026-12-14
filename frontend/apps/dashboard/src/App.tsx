@@ -10,6 +10,7 @@ import { Login } from "./Login";
 import { Platform } from "./pages/Platform";
 import { Kitchen, Pipeline } from "./pages/Board";
 import { Floor } from "./pages/Floor";
+import { History } from "./pages/History";
 import { MenuEditor } from "./pages/MenuEditor";
 import { Overview } from "./pages/Overview";
 import { Cancellations, Cashier } from "./pages/Money";
@@ -33,6 +34,7 @@ const NAV: { to: string; label: string; short?: string; icon: IconName; roles: R
   { to: "/kitchen", label: tr("Kitchen display"), short: tr("Kitchen"), icon: "flame", roles: ALL, group: "Service" },
   { to: "/orders", label: tr("Order tracking"), short: tr("Orders"), icon: "orders", roles: ALL, group: "Service" },
   { to: "/bills", label: tr("Cashier"), icon: "cash", roles: FLOOR, group: "Service" },
+  { to: "/history", label: tr("Order history"), icon: "clock", roles: FLOOR, group: "Manage" },
   { to: "/cancellations", label: tr("Cancel and refund"), icon: "undo", roles: FLOOR, group: "Manage" },
   { to: "/menu", label: tr("Menu editor"), short: tr("Menu"), icon: "book", roles: ALL, group: "Manage" },
   { to: "/qr", label: tr("QR management"), icon: "qr", roles: OWNER, group: "Manage" },
@@ -206,6 +208,7 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
           <Route path="/take-order" element={allow("/take-order", <TakeOrder />)} />
           <Route path="/kitchen" element={<Kitchen orders={orders} refresh={refresh} />} />
           <Route path="/orders" element={<Pipeline orders={orders} refresh={refresh} onSettle={() => go(role === "kitchen" ? "/orders" : "/bills")} />} />
+          <Route path="/history" element={allow("/history", <History />)} />
           <Route path="/bills" element={allow("/bills", <Cashier />)} />
           <Route path="/cancellations" element={allow("/cancellations", <Cancellations orders={orders} refresh={refresh} owner={role === "owner"} />)} />
           <Route path="/menu" element={<MenuEditor owner={role === "owner"} />} />

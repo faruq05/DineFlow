@@ -241,3 +241,20 @@ it('cross-tenant: bills, payments, carts, calls, stock and expenses stay private
     serve($a, $order['id']);
     $this->postJson("/api/v1/dashboard/bills/$session/settle", ['method' => 'card'], $a['h'] + ['Idempotency-Key' => 'settle-cross2'])->assertOk();
 });
+
+it('keeps a table history that staff see and other restaurants do not', function () {
+    $a = dinerSetup('Alpha Grill');
+    $b = dinerSetup('Beta Kitchen');
+    $order = placeOrder($a, 'key-history-0001');
+    serve($a, $order['id']);
+    $session = $this->getJson('/api/v1/dashboard/bills', $a['h'])->json('data.0.id');
+    $this->postJson("/api/v1/dashboard/bills/$session/settle", ['method' => 'cash'], $a['h'] + ['Idempotency-Key' => 'settle-history1'])->assertOk();
+
+    // Gone from the live board once settled, still in the day's history.
+    $this->getJson('/api/v1/dashboard/orders', $a['h'])->assertJsonCount(0, 'data');
+    $this->getJson('/api/v1/dashboard/orders/history', $a['h'])->assertOk()
+        ->assertJsonPath('data.0.id', $order['id'])->assertJsonPath('data.0.status', 'Completed')->assertJsonPath('data.0.payment_status', 'Paid');
+    $this->getJson('/api/v1/dashboard/orders/history?date=2001-01-01', $a['h'])->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson('/api/v1/dashboard/orders/history', $b['h'])->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson('/api/v1/dashboard/orders/history', staffHeaders('kitchen'))->assertForbidden();
+});

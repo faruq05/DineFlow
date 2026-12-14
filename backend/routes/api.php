@@ -65,6 +65,7 @@ Route::prefix('v1')->group(function () {
             // Floor: ordering for a table and taking money.
             Route::middleware('role:owner,waiter')->group(function () {
                 Route::post('orders', [StaffOrderController::class, 'store']);
+                Route::get('orders/history', [StaffOrderController::class, 'history']);
                 Route::get('bills', [BillController::class, 'index']);
                 Route::post('bills/{session}/settle', [BillController::class, 'settle']);
             });
