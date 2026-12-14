@@ -158,6 +158,13 @@ it('takes one review per served order and keeps it to its own restaurant', funct
     $this->getJson('/api/v1/dashboard/orders', $a['h'])->assertJsonPath('data.0.review.comment', 'Lovely');
     $this->getJson('/api/v1/dashboard/reports/daily', $a['h'])->assertJsonPath('data.reviews.0.rating', 5);
     $this->getJson('/api/v1/dashboard/reports/daily', $b['h'])->assertOk()->assertJsonCount(0, 'data.reviews');
+
+    $this->getJson('/api/v1/dashboard/reviews', $a['h'])->assertOk()
+        ->assertJsonPath('data.0.comment', 'Lovely')
+        ->assertJsonPath('data.0.order.id', $order['id'])
+        ->assertJsonStructure(['data' => [['rating', 'at', 'order' => ['customer' => ['name', 'phone'], 'items', 'totals']]]]);
+    $this->getJson('/api/v1/dashboard/reviews', $b['h'])->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson('/api/v1/dashboard/reviews', staffHeaders('waiter'))->assertForbidden();
 });
 
 it('shares one cart per table and stops the same lines being ordered twice', function () {

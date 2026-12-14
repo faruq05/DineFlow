@@ -14,6 +14,7 @@ import { MenuEditor } from "./pages/MenuEditor";
 import { Overview } from "./pages/Overview";
 import { Cancellations, Cashier } from "./pages/Money";
 import { Activity, Alerts, Report } from "./pages/Office";
+import { Reviews } from "./pages/Reviews";
 import { QrTables } from "./pages/QrTables";
 import { SettingsPage, type RestaurantSettings } from "./pages/Settings";
 import { TakeOrder } from "./pages/TakeOrder";
@@ -37,6 +38,7 @@ const NAV: { to: string; label: string; short?: string; icon: IconName; roles: R
   { to: "/qr", label: tr("QR management"), icon: "qr", roles: OWNER, group: "Manage" },
   { to: "/settings", label: tr("Settings"), icon: "settings", roles: OWNER, group: "Manage" },
   { to: "/report", label: tr("Daily report"), icon: "chart", roles: OWNER, group: "Insights" },
+  { to: "/reviews", label: tr("Reviews"), icon: "heart", roles: OWNER, group: "Insights" },
   { to: "/alerts", label: tr("Notifications"), short: tr("Alerts"), icon: "bell", roles: ALL, group: "Insights" },
   { to: "/activity", label: tr("Activity log"), icon: "log", roles: OWNER, group: "Insights" },
 ];
@@ -210,6 +212,7 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
           <Route path="/qr" element={allow("/qr", <QrTables owner />)} />
           <Route path="/report" element={allow("/report", <Report />)} />
           <Route path="/alerts" element={<Alerts orders={orders} requests={requests} refresh={refresh} />} />
+          <Route path="/reviews" element={allow("/reviews", <Reviews />)} />
           <Route path="/activity" element={allow("/activity", <Activity />)} />
           <Route path="/settings" element={allow("/settings", <SettingsPage settings={settings} onSaved={applySettings} />)} />
           <Route path="*" element={<Navigate to={HOME[role]} replace />} />

@@ -559,6 +559,25 @@
                 }
             }
         },
+        "/api/v1/dashboard/reviews": {
+            "get": {
+                "operationId": "get_dashboard_reviews",
+                "summary": "ReviewController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/settings": {
             "get": {
                 "operationId": "get_dashboard_settings",
