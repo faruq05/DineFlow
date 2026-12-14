@@ -1,15 +1,13 @@
 import { priceLabel } from "../parts";
 import { tr } from "@dineflow/i18n";
 import { useState } from "react";
-import { Badge, Button, Chip, Icon, Quantity, useToast, type IconName } from "@dineflow/ui";
-import { estimateTotals, formatMoney, type MenuItem } from "@dineflow/mocks";
+import { Button, Icon, useToast } from "@dineflow/ui";
+import type { MenuItem } from "@dineflow/mocks";
 import { FoodVisual } from "../FoodVisual";
-import { api } from "../api";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
-import type { Tag } from "./engine";
 
-/** Menu-specific assistant cards. They read prices and availability from the menu, never from the assistant. */
+/** Dish cards in the chat. They read prices and availability from the menu, never from the assistant. */
 
 export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: string[]; onOpenItem: (i: MenuItem) => void }) {
   const { add } = useCart();
@@ -42,59 +40,6 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
           );
         })}
       </ul>
-    </div>
-  );
-}
-
-export function FiltersCard({ tags, onApply }: { tags: Tag[]; onApply: (t: Tag[]) => void }) {
-  const [sel, setSel] = useState<Tag[]>([]);
-  const toast = useToast();
-  return (
-    <div className="df-glass-inner grid gap-3 rounded-lg p-3">
-      <h3 className="text-sm">{tr("Dietary filters")}</h3>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Dietary filters")}>
-        {tags.map((t) => <Chip key={t} pressed={sel.includes(t)} onClick={() => setSel((s) => (s.includes(t) ? s.filter((x) => x !== t) : [...s, t]))}>{tr(t)}</Chip>)}
-      </div>
-      <Button size="sm" variant="soft" onClick={() => { onApply(sel); toast(sel.length ? tr("Menu filtered") : tr("Filters cleared")); }}>{tr("Apply to menu")}</Button>
-    </div>
-  );
-}
-
-export function CartCard({ onOpenCart }: { onOpenCart: () => void }) {
-  const { lines, setQty, subtotal } = useCart();
-  if (lines.length === 0) return <p className="df-glass-inner rounded-lg px-4 py-3 text-sm">{tr("Your cart is empty. Ask me for ideas!")}</p>;
-  const t = estimateTotals(subtotal);
-  return (
-    <div className="df-glass-inner grid gap-3 rounded-lg p-3">
-      <h3 className="text-sm">{tr("Your cart")}</h3>
-      <ul className="grid gap-2">
-        {lines.map((l) => (
-          <li key={l.key} className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-sm"><span aria-hidden>{l.item.emoji} </span>{l.item.name}</span>
-            <Quantity label={l.item.name} value={l.qty} onChange={(n) => setQty(l.key, n)} />
-          </li>
-        ))}
-      </ul>
-      <div className="flex items-center justify-between border-t border-[var(--df-glass-line)] pt-2 text-sm">
-        <span className="text-muted">{tr("Estimated total")}</span><Badge tone="primary" className="text-sm tabular-nums">{formatMoney(t.total)}</Badge>
-      </div>
-      <Button size="sm" onClick={onOpenCart}>{tr("Review and order")}</Button>
-    </div>
-  );
-}
-
-export function ActionsCard({ actions }: { actions: { id: "call-waiter" | "request-bill"; label: string; icon: IconName }[] }) {
-  const toast = useToast();
-  const { token } = useMenu();
-  const send = (id: "call-waiter" | "request-bill") => {
-    api(`/t/${token}/requests`, { method: "POST", body: { type: id === "call-waiter" ? "call_server" : "bill" } })
-      .then(() => toast(id === "call-waiter" ? tr("A server is coming over") : tr("The bill is on its way")), (e: Error) => toast(e.message));
-  };
-  return (
-    <div className="df-glass-inner grid gap-2 rounded-lg p-3">
-      {actions.map((a) => (
-        <Button key={a.id} variant="soft" block onClick={() => send(a.id)}><Icon name={a.icon} size={18} />{tr(a.label)}</Button>
-      ))}
     </div>
   );
 }

@@ -3,8 +3,8 @@ import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, restaurant, type MenuItem } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
 import { Badge, Button, Chip, Icon, LangSwitch, Photo, Quantity, cx, scene } from "@dineflow/ui";
-import { quickStarts } from "../assistant/brain";
-import type { Tag } from "../assistant/engine";
+import { quickStarts } from "../assistant/live";
+import type { Tag } from "../assistant/tags";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import { FoodVisual } from "../FoodVisual";
@@ -299,7 +299,7 @@ function ChefCard({ onAsk }: { onAsk: (text: string) => void }) {
         <span aria-hidden className="grid size-10 place-items-center rounded-full bg-secondary text-secondary-fg"><Icon name="spark" size={18} /></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-base leading-tight">{tr("Chef AI assistant")}</h2>
-          <p className="text-xs text-muted">{tr("Demo helper · suggests from this menu")}</p>
+          <p className="text-xs text-muted">{tr("AI waiter · suggests from this menu")}</p>
         </div>
         <Button size="sm" variant="ghost" onClick={() => setHidden(true)}>{tr("Hide")}</Button>
       </div>

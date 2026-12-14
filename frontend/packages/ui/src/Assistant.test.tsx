@@ -35,4 +35,13 @@ describe("Assistant", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByRole("button", { name: /Open Test assistant/ })).toBeTruthy();
   });
+
+  it("shows earlier turns when the panel opens", async () => {
+    const loadHistory = () => Promise.resolve([{ ask: "earlier question", blocks: [{ type: "text" as const, text: "earlier answer" }] }]);
+    render(<Assistant {...props} loadHistory={loadHistory} />);
+    const orb = screen.getByRole("button", { name: /Open Test assistant/ });
+    fireEvent.pointerDown(orb, { button: 0, pointerId: 1 }); fireEvent.pointerUp(orb, { pointerId: 1 });
+    expect(await screen.findByText("earlier question")).toBeTruthy();
+    expect(screen.getByText("earlier answer")).toBeTruthy();
+  });
 });

@@ -11,6 +11,9 @@ Every tenant table has `tenant_id` (not null, foreign key, indexed). Money colum
 | `dining_tables` | Tables | only the SHA-256 of the QR token is stored |
 | `table_sessions` | One visit at a table | at most one open per table |
 | `table_guests` | One phone at one table: hashed guest token, verified phone | |
+| `assistant_conversations` | One AI waiter conversation per guest (3 h), with locale | |
+| `assistant_messages` | Guest and assistant messages; `blocks` hold dish ids only, cards are rebuilt from the menu | |
+| `assistant_usage` | One row per model call: provider, model, tokens, latency, status | |
 | `table_cart_lines` | The shared cart before ordering; `guest_id` is the owner | |
 | `orders`, `order_items` | Orders, with names, prices and `charges` lines copied at order time (older tax/service columns are no longer written) | order number unique per tenant |
 | `order_status_logs` | Who changed an order's status | |

@@ -84,7 +84,7 @@ export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: 
         <div className="grid gap-2.5">
           <Button size="lg" block onClick={onStart}>{tr("Start ordering at Table")}{" "}{table}<Icon name="chevron" size={18} /></Button>
           <Button size="lg" block variant="secondary" onClick={onAskChef}><Icon name="spark" size={18} />{tr("Ask Chef AI what’s good")}</Button>
-          <p className="text-center text-xs text-muted">{tr("Chef AI is a demo helper for now. It suggests from this menu only.")}</p>
+          <p className="text-center text-xs text-muted">{tr("Chef AI suggests from this menu only. For allergies, always ask a member of staff.")}</p>
         </div>
 
         <section className="df-card grid gap-2 p-5">

@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// A plain stand-in for the server API. (A vi.fn that rejects leaves an unhandled rejection in vitest.)
+const h = vi.hoisted(() => ({
+  calls: [] as unknown[][],
+  impl: (async () => ({})) as (...a: unknown[]) => Promise<unknown>,
+  Err: class ApiError extends Error { constructor(public status: number, message: string) { super(message); } },
+}));
+vi.mock("../api", () => ({ api: (...a: unknown[]) => { h.calls.push(a); return h.impl(...a); }, ApiError: h.Err }));
+vi.mock("./cards", () => ({ ItemsCard: () => null }));
+
+import { blocksFor, liveHistory, liveRespond } from "./live";
+
+const open = () => {};
+const msg = (id: number, role: "guest" | "assistant", text: string, cards: { id: string }[] = []) => ({ id, role, text, cards });
+const answer = (value: unknown) => { h.impl = async () => value; };
+const fail = (status: number) => { h.impl = async () => { throw new h.Err(status, "x"); }; };
+
+beforeEach(() => { h.calls.length = 0; });
+
+describe("live assistant client", () => {
+  it("posts the guest's message and returns the server's text and dish cards", async () => {
+    answer({ message: msg(2, "assistant", "Try the tea.", [{ id: "d1" }]), cart_changed: false });
+    const reply = await liveRespond("tok", open, () => {})("Do you have tea?");
+
+    expect(h.calls[0]).toEqual(["/t/tok/assistant/messages", { method: "POST", body: { message: "Do you have tea?", locale: "en" } }]);
+    expect(reply.blocks.map((b) => b.type)).toEqual(["text", "custom"]);
+  });
+
+  it("refreshes the cart when the assistant changed it", async () => {
+    const refresh = vi.fn();
+    answer({ message: msg(2, "assistant", "Added."), cart_changed: true });
+    await liveRespond("tok", open, refresh)("add tea");
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("says plainly when the assistant is unavailable and offers a retry", async () => {
+    fail(503);
+    const reply = await liveRespond("tok", open, () => {})("hello");
+    expect(reply.blocks[0]).toMatchObject({ type: "text", text: expect.stringContaining("not available") });
+    expect(reply.blocks[1]).toMatchObject({ type: "options", options: [{ label: "Try again", prompt: "hello" }] });
+  });
+
+  it("shows the daily limit without a retry", async () => {
+    fail(429);
+    const reply = await liveRespond("tok", open, () => {})("hello");
+    expect(reply.blocks).toHaveLength(1);
+    expect(reply.blocks[0]).toMatchObject({ text: expect.stringContaining("limit") });
+  });
+
+  it("rebuilds earlier turns from the saved conversation and skips unanswered messages", async () => {
+    answer({ messages: [msg(1, "guest", "hi"), msg(2, "assistant", "Hello!"), msg(3, "guest", "unanswered")] });
+    const turns = await liveHistory("tok", open)();
+    expect(turns).toHaveLength(1);
+    expect(turns[0]?.ask).toBe("hi");
+    expect(blocksFor(msg(2, "assistant", "Hello!"), open)).toHaveLength(1);
+  });
+});

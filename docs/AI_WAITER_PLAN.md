@@ -1,6 +1,18 @@
 # AI Waiter: Architecture Plan (revised 2026-12-14 with owner decisions)
 
-**Build status (2026-12-14):** Phase 0 (guest tokens) is on `dev`. Phase A part 1 is built: the `ai-service/` sidecar (config guard, signed requests, envelope, Gemini and Groq providers through LangChain.js, three read-only tools, `POST /internal/ai/turn`, Compose profile `ai`). Not built yet: the Laravel side (`/internal/ai/tools/*`, `POST t/{token}/assistant/messages`, usage tables, circuit breaker) and the chat UI. See `ai-service/README.md`.
+**Build status (2026-12-14).** Implemented = code is on `dev`. Tested = a test ran and passed. A real model run has not happened yet, so "AI waiter works" is **not** claimed.
+
+| Part | Implemented | Tested |
+|---|---|---|
+| Guest tokens and cart ownership (Phase 0) | yes | Pest, E2E (owner's machine) |
+| `ai-service/` sidecar: config guard, signed requests, opaque signed envelope, Gemini and Groq providers (LangChain.js), 5 tools, `POST /internal/ai/turn` | yes | 20 unit tests pass; boot smoke test; **no real model call** |
+| Laravel: signed internal tool routes, envelope, circuit breaker, `POST/GET t/{token}/assistant/messages`, usage tables, caps, owner usage endpoint | yes | Pest tests written (`tests/Feature/Assistant`), **not yet run** (no PHP dependencies in the build sandbox) |
+| Customer chat UI on the server (keyword engine removed), history, retry, dish cards, add button | yes | 5 + 1 unit tests pass; typecheck, lint, build pass; **no browser run against a real model** |
+| nginx internal listener (port 8081), Compose profile `ai` | yes | Compose config validated; **nginx and image build not run** |
+| Real model run: QR, message, menu tool, add to cart, cart; Bangla and Banglish; quota; timeout | no | needs the Gemini key |
+| Dashboard AI settings screen, usage panel UI, combos, specials, discounts, `bill_snapshot`, kitchen notes, Groq live run | no | |
+
+Model IDs are configuration (`AI_GEMINI_MODEL`, `AI_GROQ_MODEL`, `AI_FREE_MODELS_*`). The defaults are candidates only: free-tier availability is not confirmed by the providers' public docs and must be checked in AI Studio and the Groq console.
 
 Spec status when written: plan only. Branch `dev` (checked at `52bce96`). Spec: owner's "DineFlow AI" brief, plus the owner's **AI Waiter Architecture & Implementation Decisions** (8 decisions, 2026-12-14).
 Rules this must keep: `CLAUDE.md` §6 (backend-only prices and totals, tenant from QR token, external services behind interfaces, no secrets in frontend).
@@ -77,7 +89,7 @@ Responsibilities:
 - A shared secret per environment (`AI_INTERNAL_SECRET`, 32+ random bytes) is set in `.env` / Docker secrets for both services. It never reaches the frontend or the image layers.
 - Each internal request is signed with HMAC-SHA256 over method, path, timestamp and a SHA-256 of the body. Laravel and Node both reject signatures older than 60 seconds and keep a short replay cache of request ids. Comparison uses constant-time equality.
 - The internal routes are not on the public `/api` group and are reachable only on the Docker network. Nginx must not proxy `/internal`.
-- The tenant and diner come from a signed envelope created by Laravel for each turn: `{tenant_id, dining_table_id, guest_id, conversation_id, exp}` (`guest_id` is the server-issued guest from §4; the earlier `diner_key` no longer exists). Node passes the envelope back unchanged. Laravel rejects an envelope that has expired or whose conversation does not belong to it.
+- The tenant and diner come from a signed envelope created by Laravel for each turn: `{tenant_id, dining_table_id, guest_id, conversation_id, exp}` (`guest_id` is the server-issued guest from §4; the earlier `diner_key` no longer exists). As built, the envelope is one opaque string signed with a key only Laravel has (derived from `APP_KEY`), so the AI service cannot read or change it. Node passes the envelope back unchanged. Laravel rejects an envelope that has expired or whose conversation does not belong to it.
 
 ### 2.4 Provider switching without code change
 

@@ -1,10 +1,10 @@
 import { tr } from "@dineflow/i18n";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { MenuItem } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
 import { Assistant, useToast } from "@dineflow/ui";
-import { menuReply, quickStarts } from "./assistant/brain";
-import type { Tag } from "./assistant/engine";
+import { liveHistory, liveRespond, quickStarts } from "./assistant/live";
+import type { Tag } from "./assistant/tags";
 import { useCart } from "./cart";
 import { useMenu } from "./data";
 import { useOrders } from "./orders";
@@ -46,6 +46,8 @@ export function App() {
 
   const askChef = useCallback((text: string) => setAsk({ id: Date.now(), text }), []);
   const openItem = useCallback((m: MenuItem) => go(`item/${m.id}`), [go]);
+  const respond = useMemo(() => liveRespond(token, openItem, cart.refresh), [token, openItem, cart.refresh]);
+  const history = useMemo(() => liveHistory(token, openItem), [token, openItem]);
   const quickAdd = useCallback((m: MenuItem) => {
     if (m.options?.some((o) => o.min > 0)) return openItem(m); // required choices must be made first
     cart.add({ item: m, qty: 1, choices: {}, note: "" });
@@ -76,13 +78,10 @@ export function App() {
   return (
     <>
       {view}
-      <Assistant title={tr("Chef AI")} note={tr("Demo mode · you can always order from the menu")} request={ask} hideOrb={theme.assistantStyle === "inline" || screen !== "menu"}
+      <Assistant title={tr("Chef AI")} note={tr("AI waiter · you can always order from the menu")} request={ask} hideOrb={theme.assistantStyle === "inline" || screen !== "menu"}
         greeting={<>{tr("Hey there,")}{" "}<span className="text-primary">{tr("what are you craving?")}</span></>} quickStarts={quickStarts} placeholder={tr("Try “spicy under 500”")}
         storageKey="dineflow.customer.assistant"
-        respond={(p) => menuReply(p, {
-          menu, placed: last ? { number: last.number, status: last.status } : null,
-          onOpenItem: openItem, onOpenCart: () => go("cart"), onApplyFilters: (t) => { setTags(t); go("menu"); },
-        })} />
+        respond={respond} loadHistory={history} />
     </>
   );
 }

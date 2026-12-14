@@ -1,6 +1,6 @@
 import { tr } from "@dineflow/i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import type { AssistantAction, AssistantBlock, AssistantQuickStart, AssistantReply, AssistantRespond } from "./assistantTypes";
+import type { AssistantAction, AssistantBlock, AssistantHistory, AssistantQuickStart, AssistantReply, AssistantRespond } from "./assistantTypes";
 import { Badge } from "./Badge";
 import { Button } from "./Button";
 import { cx } from "./cx";
@@ -19,8 +19,10 @@ const orbGradient = "radial-gradient(circle at 30% 25%, color-mix(in srgb, var(-
  * panel of structured results (cards, forms, steps) rather than plain text.
  * The "brain" is injected via `respond`, so a mock and a real AI provider are interchangeable.
  */
-export function Assistant({ title, note, greeting, quickStarts, respond, placeholder = "Ask anything", storageKey = "dineflow.assistant", request, hideOrb }: {
+export function Assistant({ title, note, greeting, quickStarts, respond, loadHistory, placeholder = "Ask anything", storageKey = "dineflow.assistant", request, hideOrb }: {
   title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; placeholder?: string; storageKey?: string;
+  /** Earlier turns to show when the panel opens, so a conversation survives closing it. */
+  loadHistory?: AssistantHistory;
   /** A new id opens the panel; a non-empty text is asked straight away. */
   request?: { id: number; text: string } | null;
   hideOrb?: boolean;
@@ -80,7 +82,7 @@ export function Assistant({ title, note, greeting, quickStarts, respond, placeho
     );
   }
   return (
-    <Panel title={title} note={note} greeting={greeting} quickStarts={quickStarts} respond={respond} placeholder={placeholder} request={request}
+    <Panel title={title} note={note} greeting={greeting} quickStarts={quickStarts} respond={respond} loadHistory={loadHistory} placeholder={placeholder} request={request}
       pos={pp} setPos={setPanel} size={size}
       onClose={() => { move(clampPos({ x: pp.x + size.w - ORB, y: pp.y + size.h - ORB }, { w: ORB, h: ORB })); setPanel(null); setOpen(false); }} />
   );
@@ -93,8 +95,8 @@ function arrow(e: KeyboardEvent): Pos | null {
   return d[e.key] ?? null;
 }
 
-function Panel({ title, note, greeting, quickStarts, respond, placeholder, request, pos, setPos, size, onClose }: {
-  title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; placeholder: string;
+function Panel({ title, note, greeting, quickStarts, respond, loadHistory, placeholder, request, pos, setPos, size, onClose }: {
+  title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; loadHistory?: AssistantHistory; placeholder: string;
   request?: { id: number; text: string } | null;
   pos: Pos; setPos: (p: Pos) => void; size: { w: number; h: number }; onClose: () => void;
 }) {
@@ -106,6 +108,16 @@ function Panel({ title, note, greeting, quickStarts, respond, placeholder, reque
   const busy = turns.some((t) => t.blocks === null);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    let stale = false;
+    loadHistory?.().then((past) => {
+      if (stale || past.length === 0) return;
+      setTurns((now) => (now.length > 0 ? now : past.map((p) => ({ id: nextId.current++, ask: p.ask, blocks: p.blocks }))));
+    }).catch(() => { /* no history: start fresh */ });
+    return () => { stale = true; };
+    // Load once when the panel opens; a new loadHistory function must not reload it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => { const el = scroller.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [turns]);
 
   async function ask(text: string) {

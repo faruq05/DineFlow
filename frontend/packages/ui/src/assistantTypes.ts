@@ -39,5 +39,8 @@ export interface AssistantQuickStart {
   prompt: string;
 }
 
-/** The only contract with the "brain". A real AI provider replaces the mock behind this. */
+/** Earlier turns of a conversation, loaded when the panel opens. */
+export type AssistantHistory = () => Promise<{ ask: string; blocks: AssistantBlock[] }[]>;
+
+/** The only contract with the "brain": the app supplies a real AI answer for each request. */
 export type AssistantRespond = (prompt: string) => AssistantReply | Promise<AssistantReply>;

@@ -7,7 +7,8 @@ Read this file at session start; open other docs only for the current task. Upda
 ## 1. Current plan (simplified MVP, ~8 wks)
 - Scope: one branch per restaurant, roles `owner|waiter|kitchen`, polling (no Reverb), minimal admin.
 - In MVP (Omor, 2026-12-13): dish sizes, add-ons and allergens, set up and switched on or off by each restaurant (`Menu\DishOptions`, `settings.allergens`).
-- Deferred: AI, embeds, loyalty, CRM, WhatsApp, plans/metering, WP plugin, Postgres RLS, custom roles, multi-branch.
+- AI waiter (Omor, 2026-12-14): real model only, no mock. Node sidecar `ai-service/` (LangChain.js, Gemini primary, Groq alternative) calls signed Laravel tool routes; see `docs/AI_WAITER_PLAN.md` for what is built and tested. Free tiers only in development (`AI_ALLOW_PAID=false`).
+- Deferred: embeds, loyalty, CRM, WhatsApp, plans/metering, WP plugin, Postgres RLS, custom roles, multi-branch.
 - **S1 (wk 1–2)** scaffold ✅, Docker ✅, auth + signup ✅, menu + images ✅, tables + QR ✅, seed ✅, mock guard ✅, frontend shell ✅ (Omor, PR #2), wired to API ✅.
 - **S2 (wk 3–4)** ✅ QR menu, cart, mock OTP, pay-at-restaurant order, live board + tracking (polling), restaurant settings + theme.
 - **S3 (wk 5–6)** running bill, cash, close table, receipt, EN/BN, tax/service-charge settings.
@@ -119,7 +120,7 @@ Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner appr
 Wrap new screen text in `tr()` from `@dineflow/i18n` and add the Bangla to `packages/i18n/src/bn.ts`.
 `frontend/` pnpm workspace (Node 22+; pnpm 12 works). Both apps use the real API; `packages/mocks` holds types, the demo menu and `formatMoney`.
 Design system (2026-12-12 redesign): all looks come from theme tokens in `packages/theme`; `AppearancePanel` edits them;
-glass `Assistant` in `packages/ui` takes a `respond` provider. Its replies are a **mock** (`apps/*/src/brain.ts`); real AI stays deferred.
+glass `Assistant` in `packages/ui` takes a `respond` provider; the customer app wires it to the server's AI waiter (`apps/customer/src/assistant/live.tsx`). The old keyword mock is gone.
 ```
 cd frontend && pnpm install --frozen-lockfile
 pnpm dev:customer    # http://localhost:5173  (/t/{token} = real menu and ordering)
