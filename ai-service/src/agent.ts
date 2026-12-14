@@ -7,6 +7,21 @@ import { classifyError } from './providers/index.js';
 import { buildPrompt, SUMMARY_PROMPT, type Context, type Settings } from './prompt/index.js';
 
 export const MAX_TOOL_ROUNDS = 5;
+// A free-tier call sometimes stalls for 15 s or more while the next one answers in under a second.
+export const CALL_TIMEOUT_MS = 9000;
+
+/** One model call, abandoned and tried once more if it stalls. */
+async function ask(model: Pick<AiProvider['chat'], 'invoke'>, messages: BaseMessage[], timeoutMs: number): Promise<AIMessage> {
+  for (let attempt = 1; ; attempt++) {
+    const signal = AbortSignal.timeout(timeoutMs);
+    try {
+      return (await model.invoke(messages, { signal })) as AIMessage;
+    } catch (err) {
+      if (attempt > 1 || !signal.aborted) throw err;
+      console.error(`model call stalled for ${timeoutMs} ms; trying once more`);
+    }
+  }
+}
 
 export interface TurnInput {
   restaurantName: string;
@@ -23,7 +38,7 @@ export interface TurnOutput { text: string; toolCalls: ToolCallRecord[]; usage: 
 
 const clip = (s: string) => (s.length > 600 ? `${s.slice(0, 600)}…` : s);
 
-export async function runTurn(provider: AiProvider, tools: StructuredToolInterface[], input: TurnInput): Promise<TurnOutput> {
+export async function runTurn(provider: AiProvider, tools: StructuredToolInterface[], input: TurnInput, callTimeoutMs = CALL_TIMEOUT_MS): Promise<TurnOutput> {
   const model = provider.chat.bindTools?.(tools) ?? provider.chat;
   const messages: BaseMessage[] = [
     new SystemMessage(buildPrompt(input.restaurantName, input.settings, input.context)),
@@ -36,7 +51,7 @@ export async function runTurn(provider: AiProvider, tools: StructuredToolInterfa
 
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-      const reply = (await model.invoke(messages)) as AIMessage;
+      const reply = await ask(model, messages, callTimeoutMs);
       usage.inputTokens += reply.usage_metadata?.input_tokens ?? 0;
       usage.outputTokens += reply.usage_metadata?.output_tokens ?? 0;
       messages.push(reply);
@@ -71,10 +86,10 @@ export async function runTurn(provider: AiProvider, tools: StructuredToolInterfa
 
 export async function summarize(provider: AiProvider, previous: string, messages: TurnInput['history']): Promise<{ text: string; usage: Usage }> {
   try {
-    const reply = (await provider.chat.invoke([
+    const reply = await ask(provider.chat, [
       new SystemMessage(SUMMARY_PROMPT),
       new HumanMessage(JSON.stringify({ previous_summary: previous, messages })),
-    ])) as AIMessage;
+    ], CALL_TIMEOUT_MS);
     return {
       text: contentText(reply).trim(),
       usage: { provider: provider.name, model: provider.model, inputTokens: reply.usage_metadata?.input_tokens ?? 0, outputTokens: reply.usage_metadata?.output_tokens ?? 0 },

@@ -10,7 +10,7 @@ return [
     // Shared HMAC secret for requests between Laravel and the AI service. 32+ characters.
     'secret' => env('AI_INTERNAL_SECRET'),
 
-    'turn_timeout_seconds' => (int) env('AI_TURN_TIMEOUT', 25),
+    'turn_timeout_seconds' => (int) env('AI_TURN_TIMEOUT', 30),
 
     // Circuit breaker: after this many failures in a row, stop calling the AI service for a while.
     'breaker' => [

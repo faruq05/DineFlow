@@ -60,7 +60,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
     internalSecret,
     laravelUrl: env.LARAVEL_INTERNAL_URL ?? 'http://app:8000',
     port: Number(env.AI_PORT ?? 3000),
-    turnTimeoutMs: Number(env.AI_TURN_TIMEOUT_MS ?? 22000),
+    turnTimeoutMs: Number(env.AI_TURN_TIMEOUT_MS ?? 28000),
     toolTimeoutMs: Number(env.AI_TOOL_TIMEOUT_MS ?? 5000),
   };
 
