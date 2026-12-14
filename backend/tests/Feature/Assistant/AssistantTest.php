@@ -32,7 +32,9 @@ function aiScope(array $s): array
     $guest = TableGuest::query()->where('token_hash', hash('sha256', $headers['X-Guest-Token']))->firstOrFail();
     $conversation = AssistantConversation::create(['dining_table_id' => $guest->dining_table_id, 'guest_id' => $guest->id, 'last_active_at' => now()]);
 
-    return ['guest' => $guest, 'headers' => $headers, 'conversation' => $conversation, 'envelope' => AiEnvelope::issue($conversation, 'turn-'.Str::random(8))];
+    $turn = 'turn-'.Str::random(8);
+
+    return ['guest' => $guest, 'headers' => $headers, 'conversation' => $conversation, 'turn' => $turn, 'envelope' => AiEnvelope::issue($conversation, $turn)];
 }
 
 function toolCall(string $name, array $args, string $envelope, ?string $id = null, ?int $ts = null, ?string $secret = null)
@@ -137,24 +139,27 @@ it('cannot see another restaurant\'s dishes, even by id', function () {
 });
 
 /** The tool can only propose; this is what the guest's tap on Confirm does. */
-function proposeAndConfirm(array $s, array $scope, array $items): TestResponse
+/** A change the guest's own message asked for. */
+function orderedChange(array $scope, array $items): TestResponse
 {
-    toolCall('change_cart', ['items' => $items], $scope['envelope'])->assertOk();
-    $pending = DB::table('assistant_conversations')->where('id', $scope['conversation']->id)->value('pending');
+    Tools::startTurn($scope['turn'], 'add it please');
 
-    return test()->postJson("/api/v1/t/{$s['token']}/assistant/actions/".json_decode($pending, true)['id'], ['decision' => 'confirm'], $scope['headers']);
+    return toolCall('change_cart', ['items' => $items], $scope['envelope'])->assertOk();
 }
 
-it('writes nothing to the cart until the guest confirms, whatever the model claims', function () {
+it('writes nothing the guest did not ask for, whatever the model claims', function () {
     $s = dinerSetup();
     $scope = aiScope($s);
     $other = aiScope($s);
+    $two = [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]];
 
     toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 1, 'guest_confirmed' => true], $scope['envelope'])->assertStatus(404);
-    toolCall('change_cart', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]], 'guest_confirmed' => true], $scope['envelope'])->assertOk();
-    expect(DB::table('table_cart_lines')->count())->toBe(0);
+    // No message from the guest asks for it, so a model-made flag adds nothing and offers no button.
+    toolCall('change_cart', ['items' => $two, 'guest_confirmed' => true], $scope['envelope'])->assertStatus(422)->assertJsonPath('error', 'not_asked');
+    expect(DB::table('table_cart_lines')->count())->toBe(0)
+        ->and(DB::table('assistant_conversations')->where('id', $scope['conversation']->id)->value('pending'))->toBeNull();
 
-    proposeAndConfirm($s, $scope, [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]])->assertOk()->assertJsonPath('status', 'done')->assertJsonPath('cart_changed', true);
+    orderedChange($scope, $two);
     $line = DB::table('table_cart_lines')->first();
     expect($line->guest_id)->toBe($scope['guest']->id)->and($line->qty)->toBe(2);
 
@@ -179,7 +184,7 @@ it('validates proposed changes with the same rules as the cart API', function ()
     expect(DB::table('table_cart_lines')->count())->toBe(0);
 
     // Positive: a valid burger goes in at the server price.
-    proposeAndConfirm($s, $scope, [['action' => 'add', 'item_id' => $s['burger'], 'qty' => 1, 'choices' => ['patty' => ['double']]]])->assertOk();
+    orderedChange($scope, [['action' => 'add', 'item_id' => $s['burger'], 'qty' => 1, 'choices' => ['patty' => ['double']]]]);
     $this->getJson("/api/v1/t/{$s['token']}/cart", $scope['headers'])->assertOk()->assertJsonPath('lines.0.unit_price', 63000);
 });
 

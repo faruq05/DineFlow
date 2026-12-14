@@ -3,8 +3,9 @@
 namespace App\Modules\Assistant;
 
 /**
- * Whether the guest's own words ask for something to be put in the cart. Code decides this, never
- * the model. When it cannot tell, the change waits for the guest to confirm, so a miss costs one tap.
+ * Whether the guest's own words allow something to be put in the cart. Code decides this, never the
+ * model. Adding never shows a Confirm button: it happens, or (for a question or a no) it does not.
+ * Removing and reducing are still confirmed.
  */
 final class OrderIntent
 {
@@ -20,5 +21,14 @@ final class OrderIntent
         }
 
         return Confirmation::classify($text) === 'yes' || preg_match(self::ASKS, $text) === 1;
+    }
+
+    /** A question, a no, a "don't": nothing the model proposes is added. */
+    public static function isHeld(string $message): bool
+    {
+        $text = trim(mb_strtolower($message));
+
+        return $text === '' || preg_match(self::HOLDS, $text) === 1 || Confirmation::classify($text) === 'no'
+            || (str_contains($text, '?') && ! self::isOrder($text));
     }
 }

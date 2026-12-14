@@ -55,13 +55,13 @@ it('adds an ordered dish at once, with the server\'s own words and price', funct
         ->and((int) DB::table('table_cart_lines')->sum('qty'))->toBe(2); // the repeated tool call added nothing
 });
 
-it('asks before removing, and before anything the guest did not clearly order', function () {
+it('adds nothing for a question, without a Confirm button, and asks before removing', function () {
     $s = dinerSetup();
     $guest = guestAt($s['token']);
     $say = fn (string $m) => $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => $m], $guest)->assertOk();
 
     fakeAiAdds([['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]]);
-    $say('what about a tea?')->assertJsonPath('cart_changed', false);
+    $say('what about a tea?')->assertJsonPath('cart_changed', false)->assertJsonPath('message.action', null);
     expect(DB::table('table_cart_lines')->count())->toBe(0);
 
     $say('add a tea')->assertJsonPath('cart_changed', true);
@@ -245,3 +245,11 @@ it('keeps one chat per browser tab and ends it when the bill is paid', function 
 
     expect($session)->toBeGreaterThan(0)->and($count('tab-one-1234'))->toBe(0)->and($count('tab-two-1234'))->toBe(0);
 });
+
+it('adds any order the guest words their own way, never asking to confirm', function (string $message) {
+    $s = dinerSetup();
+    fakeAiAdds([['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]]);
+
+    $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => $message], guestAt($s['token']))->assertOk()
+        ->assertJsonPath('cart_changed', true)->assertJsonPath('message.action', null);
+})->with(['ok then a tea', 'a tea', 'yeahhhhh', 'tea for me', 'ekta cha', 'can i get a tea?']);

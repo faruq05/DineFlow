@@ -86,9 +86,8 @@ it('tests the draft in the playground without touching any cart, table or order'
     $state = $this->postJson("$base/$id/messages", ['message' => 'two teas', 'config' => 'draft'], $s['h'])->assertOk();
     expect($sent['settings']['name'])->toBe('Draft name')
         ->and($state->json('messages.1.events.context.context.language'))->toBe('en')
-        ->and($state->json('test_cart'))->toBe([]);
-    $action = $state->json('messages.1.action.id');
-    $this->postJson("$base/$id/actions/$action", ['decision' => 'confirm'], $s['h'])->assertOk()->assertJsonPath('test_cart.0.qty', 2);
+        ->and($state->json('messages.1.action'))->toBeNull()
+        ->and($state->json('test_cart.0.qty'))->toBe(2); // the pretend cart, added at once like a real one
     expect(DB::table('table_cart_lines')->count())->toBe(0)->and(DB::table('orders')->count())->toBe(0)
         ->and(DB::table('assistant_usage')->where('is_test', true)->count())->toBe(1);
 
