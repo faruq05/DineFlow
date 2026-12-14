@@ -9,6 +9,7 @@ use App\Modules\Menu\Http\MenuController;
 use App\Modules\Operations\Http\OperationsController;
 use App\Modules\Operations\Http\ReportController;
 use App\Modules\Ordering\Http\DinerController;
+use App\Modules\Ordering\Http\ReviewController;
 use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
 use App\Modules\Platform\Http\RestaurantController;
@@ -85,6 +86,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('payments/{payment}/refund', [BillController::class, 'refund']);
                 Route::get('reports/daily', [ReportController::class, 'daily']);
                 Route::get('activity', [ReportController::class, 'activity']);
+                Route::get('reviews', [ReviewController::class, 'index']);
                 Route::get('staff', [OperationsController::class, 'staff']);
                 Route::post('staff', [OperationsController::class, 'addStaff'])->middleware('throttle:20,1,staff');
                 Route::get('expenses', [OperationsController::class, 'expenses']);

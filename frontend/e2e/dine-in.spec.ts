@@ -115,6 +115,15 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await diner.getByRole("button", { name: "Back to my order" }).click();
   });
 
+  await test.step("the owner reads the review", async () => {
+    await staff.getByRole("link", { name: "Reviews" }).first().click();
+    const review = staff.getByRole("article", { name: "Order #1002" });
+    await expect(review.getByText("E2E Guest")).toBeVisible();
+    await expect(review.getByText("Lovely food")).toBeVisible();
+    await expect(review.getByText("Test Biryani")).toBeVisible();
+    await expect(review.getByRole("img", { name: "5 of 5 stars" })).toBeVisible();
+  });
+
   await test.step("cashier takes cash and the table closes", async () => {
     await staff.getByRole("link", { name: /Cashier/ }).first().click();
     staff.once("dialog", (dialog) => void dialog.accept()); // "Record the cash and close the table?"
