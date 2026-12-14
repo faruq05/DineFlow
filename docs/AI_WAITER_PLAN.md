@@ -6,7 +6,7 @@
 |---|---|---|
 | Guest tokens and cart ownership (Phase 0) | yes | Pest, E2E (owner's machine) |
 | `ai-service/` sidecar: config guard, signed requests, opaque signed envelope, Gemini and Groq providers (LangChain.js), 5 tools, `POST /internal/ai/turn` | yes | 20 unit tests pass; boot smoke test; **no real model call** |
-| Laravel: signed internal tool routes, envelope, circuit breaker, `POST/GET t/{token}/assistant/messages`, usage tables, caps, owner usage endpoint | yes | Pest tests written (`tests/Feature/Assistant`), **not yet run** (no PHP dependencies in the build sandbox) |
+| Laravel: signed internal tool routes, envelope, circuit breaker, `POST/GET t/{token}/assistant/messages`, usage tables, caps, owner usage endpoint | yes | Pest: full backend suite 118 passed on the owner's machine, including the 18 new `tests/Feature/Assistant` tests (the AI service is replaced by `Http::fake` there; no model is called) |
 | Customer chat UI on the server (keyword engine removed), history, retry, dish cards, add button | yes | 5 + 1 unit tests pass; typecheck, lint, build pass; **no browser run against a real model** |
 | nginx internal listener (port 8081), Compose profile `ai` | yes | Compose config validated; **nginx and image build not run** |
 | Real model run: QR, message, menu tool, add to cart, cart; Bangla and Banglish; quota; timeout | no | needs the Gemini key |

@@ -153,6 +153,7 @@ Reviewed at `25b85be` by reading `backend/app` and the tests. The review did not
 | Suite | Result | Where run | Command |
 |---|---|---|---|
 | Pest backend (PostgreSQL `dineflow_test`) | Passed | Omor's machine, Docker, after `25b85be` | `docker compose -f docker/compose.yml exec app php vendor/bin/pest` |
+| Pest backend after the AI waiter Laravel side (`597db74`+) | 118 passed, no errors (owner's machine, 2026-12-14) | Owner's machine, Docker | `docker compose -f docker/compose.yml exec app php vendor/bin/pest` |
 | Playwright E2E | 3 of 3 passed | Omor's machine, after the `e2e` profile was started | see below |
 | Frontend unit tests | Passed (api-client 3/3, theme 10/10, i18n 2/2, mocks 5/5, ui 6/6, dashboard 3/3). Customer app result not captured in the last run. | Sandbox | `cd frontend` then `pnpm test` |
 | Typecheck | Passed after the merge | Sandbox | `cd frontend` then `pnpm -r typecheck` |
