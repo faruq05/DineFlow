@@ -7,9 +7,9 @@ const h = vi.hoisted(() => ({
   Err: class ApiError extends Error { constructor(public status: number, message: string) { super(message); } },
 }));
 vi.mock("../api", () => ({ api: (...a: unknown[]) => { h.calls.push(a); return h.impl(...a); }, ApiError: h.Err }));
-vi.mock("./cards", () => ({ ItemsCard: () => null }));
+vi.mock("./cards", () => ({ ItemsCard: () => null, ConfirmCard: () => null }));
 
-import { blocksFor, liveHistory, liveRespond } from "./live";
+import { blocksFor, decider, liveHistory, liveRespond } from "./live";
 
 const open = () => {};
 const msg = (id: number, role: "guest" | "assistant", text: string, cards: { id: string }[] = []) => ({ id, role, text, cards });
@@ -31,6 +31,18 @@ describe("live assistant client", () => {
     const refresh = vi.fn();
     answer({ message: msg(2, "assistant", "Added."), cart_changed: true });
     await liveRespond("tok", open, refresh)("add tea");
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("shows a confirm card for a proposed change and sends the guest's decision", async () => {
+    answer({ message: { ...msg(2, "assistant", "Please confirm."), action: { id: "a1", summary: "add 1 × Tea" } }, cart_changed: false });
+    const reply = await liveRespond("tok", open, () => {})("add tea");
+    expect(reply.blocks.map((b) => b.type)).toEqual(["text", "custom"]);
+
+    const refresh = vi.fn();
+    answer({ message: msg(3, "assistant", "Done."), cart_changed: true });
+    await expect(decider("tok", refresh)("a1", "confirm")).resolves.toBe("Done.");
+    expect(h.calls[1]).toEqual(["/t/tok/assistant/actions/a1", { method: "POST", body: { decision: "confirm" } }]);
     expect(refresh).toHaveBeenCalledOnce();
   });
 

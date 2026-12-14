@@ -2,7 +2,7 @@ import { getLang, tr } from "@dineflow/i18n";
 import type { AssistantBlock, AssistantQuickStart, AssistantReply } from "@dineflow/ui";
 import type { MenuItem } from "@dineflow/mocks";
 import { ApiError, api } from "../api";
-import { ItemsCard } from "./cards";
+import { ConfirmCard, ItemsCard } from "./cards";
 
 /**
  * The AI waiter. Every answer comes from the server (`POST /t/{token}/assistant/messages`), which asks a real
@@ -18,12 +18,24 @@ export const quickStarts: AssistantQuickStart[] = [
   { icon: "spark", label: tr("Allergies"), prompt: tr("I have a nut allergy. What should I know?") },
 ];
 
-export interface ApiMessage { id: number; role: "guest" | "assistant"; text: string; cards: { id: string }[] }
+export interface ApiMessage { id: number; role: "guest" | "assistant"; text: string; cards: { id: string }[]; action?: { id: string; summary: string } | null }
 interface Posted { message: ApiMessage; cart_changed: boolean }
+type Decide = (actionId: string, decision: "confirm" | "cancel") => Promise<string>;
 
-export function blocksFor(m: ApiMessage, onOpenItem: (i: MenuItem) => void): AssistantBlock[] {
+/** The guest's tap is what changes the cart; the server says what happened. */
+export function decider(token: string, onCartChanged: () => void): Decide {
+  return async (actionId, decision) => {
+    const r = await api<Posted>(`/t/${token}/assistant/actions/${actionId}`, { method: "POST", body: { decision } });
+    if (r.cart_changed) onCartChanged();
+    return r.message.text;
+  };
+}
+
+export function blocksFor(m: ApiMessage, onOpenItem: (i: MenuItem) => void, decide?: Decide): AssistantBlock[] {
   const blocks: AssistantBlock[] = [{ type: "text", text: m.text }];
   if (m.cards.length) blocks.push({ type: "custom", node: <ItemsCard title={tr("From the menu")} ids={m.cards.map((c) => c.id)} onOpenItem={onOpenItem} /> });
+  const action = m.action;
+  if (action && decide) blocks.push({ type: "custom", node: <ConfirmCard key={action.id} onDecide={(d) => decide(action.id, d)} /> });
   return blocks;
 }
 
@@ -46,7 +58,7 @@ export function liveRespond(token: string, onOpenItem: (i: MenuItem) => void, on
     try {
       const r = await api<Posted>(`/t/${token}/assistant/messages`, { method: "POST", body: { message: prompt, locale: getLang() } });
       if (r.cart_changed) onCartChanged();
-      return { blocks: blocksFor(r.message, onOpenItem) };
+      return { blocks: blocksFor(r.message, onOpenItem, decider(token, onCartChanged)) };
     } catch (e) {
       return failureReply(e, prompt);
     }
@@ -54,14 +66,19 @@ export function liveRespond(token: string, onOpenItem: (i: MenuItem) => void, on
 }
 
 /** Earlier messages of this guest's conversation, so closing and reopening the chat keeps it. */
-export function liveHistory(token: string, onOpenItem: (i: MenuItem) => void) {
+export function liveHistory(token: string, onOpenItem: (i: MenuItem) => void, onCartChanged: () => void = () => {}) {
   return async (): Promise<{ ask: string; blocks: AssistantBlock[] }[]> => {
     const { messages } = await api<{ messages: ApiMessage[] }>(`/t/${token}/assistant/messages`);
     const turns: { ask: string; blocks: AssistantBlock[] }[] = [];
     let pending: string | null = null;
     for (const m of messages) {
       if (m.role === "guest") pending = m.text;
-      else if (pending !== null) { turns.push({ ask: pending, blocks: blocksFor(m, onOpenItem) }); pending = null; }
+      else {
+        const blocks = blocksFor(m, onOpenItem, decider(token, onCartChanged));
+        // A second reply with no new question (after a tap on Confirm) belongs to the turn above.
+        if (pending !== null) { turns.push({ ask: pending, blocks }); pending = null; }
+        else turns[turns.length - 1]?.blocks.push(...blocks);
+      }
     }
     return turns;
   };

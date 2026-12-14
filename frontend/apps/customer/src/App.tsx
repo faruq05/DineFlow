@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { MenuItem } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
 import { Assistant, useToast } from "@dineflow/ui";
+import { api } from "./api";
 import { liveHistory, liveRespond, quickStarts } from "./assistant/live";
 import type { Tag } from "./assistant/tags";
 import { useCart } from "./cart";
@@ -38,6 +39,16 @@ export function App() {
   const [route, go] = useRoute();
   const [tags, setTags] = useState<Tag[]>([]);
   const [ask, setAsk] = useState<{ id: number; text: string } | null>(null);
+  // What the restaurant called its assistant, and whether it is switched on.
+  const [bot, setBot] = useState({ enabled: true, name: "Chef AI", greeting: "" });
+  useEffect(() => {
+    let stale = false;
+    api<{ enabled: boolean; name: string; greeting: string }>(`/t/${token}/assistant`)
+      .then((b) => { if (!stale && b?.name) setBot(b); })
+      .catch(() => { /* keep the default; the chat itself says when it is unavailable */ });
+    return () => { stale = true; };
+  }, [token]);
+  const botName = bot.name === "Chef AI" ? tr("Chef AI") : bot.name;
 
   const [screen, id] = route.split("/");
   const item = screen === "item" ? menu.find((m) => m.id === id) : undefined;
@@ -47,7 +58,7 @@ export function App() {
   const askChef = useCallback((text: string) => setAsk({ id: Date.now(), text }), []);
   const openItem = useCallback((m: MenuItem) => go(`item/${m.id}`), [go]);
   const respond = useMemo(() => liveRespond(token, openItem, cart.refresh), [token, openItem, cart.refresh]);
-  const history = useMemo(() => liveHistory(token, openItem), [token, openItem]);
+  const history = useMemo(() => liveHistory(token, openItem, cart.refresh), [token, openItem, cart.refresh]);
   const quickAdd = useCallback((m: MenuItem) => {
     if (m.options?.some((o) => o.min > 0)) return openItem(m); // required choices must be made first
     cart.add({ item: m, qty: 1, choices: {}, note: "" });
@@ -70,18 +81,18 @@ export function App() {
   } else if (screen === "thanks") {
     view = <ThankYou onBack={() => go("track")} onMenu={() => go("menu")} />;
   } else if (screen === "menu" || screen === "item") {
-    view = <MenuScreen tags={tags} setTags={setTags} onOpenItem={openItem} onAdd={quickAdd} onAsk={askChef} onCart={() => go("cart")} onTrack={onTrack} onHome={() => go("")} />;
+    view = <MenuScreen tags={tags} setTags={setTags} onOpenItem={openItem} onAdd={quickAdd} onAsk={askChef} assistant={bot.enabled ? botName : null} onCart={() => go("cart")} onTrack={onTrack} onHome={() => go("")} />;
   } else {
-    view = <Entry onStart={() => go("menu")} onAskChef={() => { go("menu"); askChef("something popular"); }} />;
+    view = <Entry onStart={() => go("menu")} assistant={bot.enabled ? botName : null} onAskChef={() => { go("menu"); askChef(tr("What do you recommend?")); }} />;
   }
 
   return (
     <>
       {view}
-      <Assistant title={tr("Chef AI")} note={tr("AI waiter · you can always order from the menu")} request={ask} hideOrb={theme.assistantStyle === "inline" || screen !== "menu"}
-        greeting={<>{tr("Hey there,")}{" "}<span className="text-primary">{tr("what are you craving?")}</span></>} quickStarts={quickStarts} placeholder={tr("Try “spicy under 500”")}
+      {bot.enabled && <Assistant title={botName} note={tr("AI waiter · you can always order from the menu")} request={ask} hideOrb={theme.assistantStyle === "inline" || screen !== "menu"}
+        greeting={bot.greeting || <>{tr("Hey there,")}{" "}<span className="text-primary">{tr("what are you craving?")}</span></>} quickStarts={quickStarts} placeholder={tr("Try “spicy under 500”")}
         storageKey="dineflow.customer.assistant"
-        respond={respond} loadHistory={history} />
+        respond={respond} loadHistory={history} />}
     </>
   );
 }

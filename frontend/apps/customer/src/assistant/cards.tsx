@@ -43,3 +43,19 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
     </div>
   );
 }
+
+/** Confirm or cancel a change the assistant proposed. The reply text above already says what it is. */
+export function ConfirmCard({ onDecide }: { onDecide: (decision: "confirm" | "cancel") => Promise<string> }) {
+  const [state, setState] = useState<"ask" | "busy" | { done: string }>("ask");
+  const decide = (d: "confirm" | "cancel") => {
+    setState("busy");
+    onDecide(d).then((text) => setState({ done: text })).catch(() => setState({ done: tr("Something went wrong. Please try again.") }));
+  };
+  if (typeof state === "object") return <p role="status" className="df-glass-inner max-w-[92%] rounded-lg px-4 py-3 text-sm">{state.done}</p>;
+  return (
+    <div className="flex gap-2">
+      <Button size="sm" disabled={state === "busy"} onClick={() => decide("confirm")}>{tr("Confirm")}</Button>
+      <Button size="sm" variant="outline" disabled={state === "busy"} onClick={() => decide("cancel")}>{tr("Cancel")}</Button>
+    </div>
+  );
+}

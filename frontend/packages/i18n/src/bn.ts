@@ -154,4 +154,12 @@ export const bn: Record<string, string> = {
   "The assistant has reached its limit for today. You can still use the menu.": "আজকের জন্য সহায়কের সীমা শেষ। আপনি মেনু ব্যবহার করতে পারবেন।",
   "The assistant is not available right now. You can still use the menu.": "সহায়ক এখন পাওয়া যাচ্ছে না। আপনি মেনু ব্যবহার করতে পারবেন।",
   "Want to try again?": "আবার চেষ্টা করবেন?",
+  "A bit of everything": "সব রকমের একটু",
+  "From the kitchen": "রান্নাঘর থেকে",
+  "Ask {0} what’s good": "{0}-কে জিজ্ঞেস করুন কী ভালো",
+  "{0} suggests from this menu only. For allergies, always ask a member of staff.": "{0} শুধু এই মেনু থেকেই পরামর্শ দেয়। অ্যালার্জি থাকলে অবশ্যই কর্মীদের জিজ্ঞেস করুন।",
+  "Ask {0}": "{0}-কে জিজ্ঞেস করুন",
+  "{0} assistant": "{0} সহকারী",
+  "What do you recommend?": "আপনি কী খেতে বলেন?",
+  "Cancel": "বাতিল",
 };

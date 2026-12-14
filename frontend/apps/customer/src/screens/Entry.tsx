@@ -10,7 +10,7 @@ import { Hero } from "../parts";
 const POINTS = [["users", "Order together", "One basket per table"], ["clock", "Live updates", "Follow your food"], ["cash", "Pay your way", "Online or cash"]] as const;
 
 /** Screen 1: the QR landing page. */
-export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: () => void }) {
+export function Entry({ onStart, onAskChef, assistant }: { onStart: () => void; onAskChef: () => void; assistant: string | null }) {
   const { tableName, area, capacity, profile, menu, categories } = useMenu();
   const { dinerName, setDinerName } = useCart();
   const { theme } = useTheme();
@@ -83,8 +83,12 @@ export function Entry({ onStart, onAskChef }: { onStart: () => void; onAskChef: 
 
         <div className="grid gap-2.5">
           <Button size="lg" block onClick={onStart}>{tr("Start ordering at Table")}{" "}{table}<Icon name="chevron" size={18} /></Button>
-          <Button size="lg" block variant="secondary" onClick={onAskChef}><Icon name="spark" size={18} />{tr("Ask Chef AI what’s good")}</Button>
-          <p className="text-center text-xs text-muted">{tr("Chef AI suggests from this menu only. For allergies, always ask a member of staff.")}</p>
+          {assistant && (
+            <>
+              <Button size="lg" block variant="secondary" onClick={onAskChef}><Icon name="spark" size={18} />{tr("Ask {0} what’s good", assistant)}</Button>
+              <p className="text-center text-xs text-muted">{tr("{0} suggests from this menu only. For allergies, always ask a member of staff.", assistant)}</p>
+            </>
+          )}
         </div>
 
         <section className="df-card grid gap-2 p-5">
