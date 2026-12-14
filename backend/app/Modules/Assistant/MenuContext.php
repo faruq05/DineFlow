@@ -22,6 +22,11 @@ final class MenuContext
         $found = MenuSearch::search($open, mb_substr($message, 0, 200));
         $picked = $found['match'] === 'all' ? [] : array_slice($found['hits'], 0, 6);
 
+        // "Any offers?" or "what's popular?" names no dish, so bring the ones the data marks.
+        if (preg_match('/special|offer|discount|deal|popular|best|recommend|অফার|ছাড়|স্পেশাল|জনপ্রিয়/iu', $message) === 1) {
+            $picked = [...array_slice(array_values(array_filter($open, fn ($d) => $d['special'] || $d['offer'] || $d['popular'] || $d['recommended'])), 0, 6), ...$picked];
+        }
+
         $recent = array_column($memory['suggested'] ?? [], 'id');
         $byId = array_column($dishes, null, 'id');
         foreach (array_slice(array_reverse($recent), 0, 3) as $id) {
@@ -59,6 +64,7 @@ final class MenuContext
                 $out[$key] = $value;
             }
         }
+        $out += self::marks($d, $currency);
         if (! $d['available']) {
             $out['available'] = false;
         }
@@ -67,6 +73,21 @@ final class MenuContext
         }
 
         return $out;
+    }
+
+    /**
+     * What the restaurant has recorded or the sales show; a mark that is absent is not true.
+     *
+     * @return array<string, mixed>
+     */
+    public static function marks(array $d, string $currency): array
+    {
+        return array_filter([
+            'popular' => $d['popular'], 'chef_pick' => $d['recommended'], 'todays_special' => $d['special'],
+            'offer' => $d['offer'] ? $d['offer']['percent'].'% off, was '.$currency.' '.number_format($d['was'] / 100, 2) : null,
+            'ingredients' => $d['ingredients'], 'spice_level' => $d['spice_level'], 'dietary' => $d['dietary'],
+            'selling_point' => $d['selling_point'],
+        ], fn ($v) => $v !== null && $v !== false && $v !== []);
     }
 
     /** A dish the guest turned down, or one made with something they said they do not like. */

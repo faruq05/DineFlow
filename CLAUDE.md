@@ -52,6 +52,8 @@ Read this file at session start; open other docs only for the current task. Upda
 - **AI waiter behaviour, speed, streaming (2026-12-15, on `dev`):** a clear order is added at once (`OrderIntent`, `CartActions::change`); removals still ask. Cards for every dish a reply names. Matching dishes are sent with the message. `ReplyGuard` checks each sentence against menu data. Replies stream (Node NDJSON → Laravel SSE → React, with Stop). Optional Groq fallback and stronger model (`AI_FALLBACK_PROVIDER`, `AI_STRONG_MODEL`). Tests: 191 backend, 38 ai-service, 4 Playwright.
 - **Floating AI chef (2026-12-15):** icon on every guest screen, welcome opens once per dining session, minimise keeps the chat; one chat per tab (`X-Chat-Session`), ended when the bill is paid (`assistant/session.ts`).
 
+- **Offers and dish details (2026-12-15, Omor):** owner "Offers" page (today's special, % off with start and end) lowers the charged price, worked out only in `Menu\Offers` (menu, cart, order agree; add-ons never discounted). Dish ingredients, spice, diet, recommend; popular only from real sales (top 3, 30+ orders in 30 days, owner can override); AI settings announcements and policies. `ReplyGuard` allows these claims only when the data says so. Tests: 213 backend, 38 ai-service, 5 Playwright.
+
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
@@ -62,7 +64,6 @@ Read this file at session start; open other docs only for the current task. Upda
 - [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
 
 - [ ] AI replies: usually 2 to 8 s on the free tier, sometimes 15 s (targets were 2 to 5 s); Groq reports no token counts when streaming
-- [ ] AI admin additions waiting for Omor (`docs/AI_WAITER_UPDATE_PLAN.md` §5): ingredients, spice level, recommended/special/offers, popularity, policies
 
 ## 4. Errors faced (open)
 - Host port 5432 is used by native Windows PostgreSQL (14, 19). Docker Postgres is on 5433. Don't stop those services without asking.

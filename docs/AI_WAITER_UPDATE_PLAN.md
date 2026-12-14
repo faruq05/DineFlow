@@ -79,7 +79,9 @@ Recommendation: build 1 to 4, with offers as **announcements only**. A real disc
 
 ## 6. Built (2026-12-15)
 
-Sections 1 to 4 are built and on `dev`. Section 5 is not: it waits for the owner.
+Section 5 was built later the same day, after the owner approved it, with one change from the recommendation: offers **do** lower the charged price (owner, 2026-12-14). Offers have their own page; announcements and policies are in the AI Waiter settings.
+
+Sections 1 to 4 are built and on `dev`.
 
 - **Cart:** `change_cart` applies a clear order at once; the confirmation sentence is written by Laravel after the cart write succeeded. Removals and reductions still ask. "I'll take that" after several suggestions asks which one.
 - **Cards:** every available dish a reply names; not ones just ordered, already in the cart, or still on screen, unless the guest names them.

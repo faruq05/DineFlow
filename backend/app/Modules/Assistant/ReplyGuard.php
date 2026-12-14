@@ -19,6 +19,8 @@ final class ReplyGuard
 
     private const SUPERLATIVE = '/\b(the best|our best|best in|finest|number one|no\.? ?1|healthiest|freshest|tastiest|most delicious|unbeatable|sera)\b|সেরা|সবচেয়ে (ভালো|সুস্বাদু|স্বাস্থ্যকর)/iu';
 
+    private const CHEF_PICK = '/\b(chef\'?s (pick|choice|recommendation)|(chef|restaurant) recommends)\b|শেফের পছন্দ/iu';
+
     private const QUICK = '/\b(quick(ly)?|fast|in no time|right away|ready soon|taratari)\b|দ্রুত|তাড়াতাড়ি/iu';
 
     private const ALLERGEN_PROMISE = '/\b(safe (for|to eat)|allerg(y|en)[- ](safe|free)|(nut|peanut|dairy|egg|gluten|soy|shellfish|fish|milk)[- ]free|free (of|from) (nuts?|peanuts?|dairy|eggs?|gluten|soy|shellfish|milk)|(does not|doesn\'t|do not|don\'t) contain|contains no|no (nuts?|peanuts?|dairy|eggs?|shellfish) in)\b/iu';
@@ -49,13 +51,13 @@ final class ReplyGuard
      * @param  list<array<string, mixed>>  $dishes
      * @return array{text: string, removed: list<string>}
      */
-    public static function check(string $text, array $knownAmounts, string $language, array $dishes = [], int $quickMinutes = 15): array
+    public static function check(string $text, array $knownAmounts, string $language, array $dishes = [], int $quickMinutes = 15, string $announcements = ''): array
     {
         $kept = [];
         $removed = [];
         $said = DishMentions::in($text, $dishes);
         foreach (self::sentences($text) as $sentence) {
-            $why = self::fault($sentence, $knownAmounts, $dishes, $said, $quickMinutes);
+            $why = self::fault($sentence, $knownAmounts, $dishes, $said, $quickMinutes, $announcements);
             if ($why === null) {
                 $kept[] = $sentence;
             } else {
@@ -77,7 +79,7 @@ final class ReplyGuard
     public static function fallback(string $why, string $language): string
     {
         return Replies::get(match ($why) {
-            'cart_claim' => 'not_changed', 'popularity' => 'no_popularity', 'allergen' => 'ask_staff', 'promotion' => 'no_offers',
+            'cart_claim' => 'not_changed', 'popularity' => 'no_popularity', 'allergen' => 'ask_staff', 'promotion' => 'no_offers', 'recommendation' => 'not_recorded',
             'prep_time', 'quality', 'dietary', 'nutrition', 'ingredient' => 'not_recorded', default => 'empty',
         }, $language);
     }
@@ -95,7 +97,7 @@ final class ReplyGuard
      * @param  list<array<string, mixed>>  $dishes
      * @param  list<array<string, mixed>>  $context  dishes the whole reply names, used when the sentence names none
      */
-    public static function fault(string $sentence, array $known, array $dishes, array $context = [], int $quickMinutes = 15): ?string
+    public static function fault(string $sentence, array $known, array $dishes, array $context = [], int $quickMinutes = 15, string $announcements = ''): ?string
     {
         if (preg_match(self::CART_CLAIM, $sentence) === 1) {
             return 'cart_claim';
@@ -107,7 +109,11 @@ final class ReplyGuard
         if (self::unknownPrice($plain, $known)) {
             return 'price';
         }
-        if (preg_match(self::ALLERGEN_PROMISE, $plain) === 1 && preg_match('/\b(ask|staff|cannot|can\'t|not sure)\b/iu', $plain) !== 1) {
+        $named = DishMentions::in($sentence, $dishes) ?: $context;
+        $every = fn (callable $test) => $named !== [] && count(array_filter($named, $test)) === count($named);
+        // "Gluten-free" may be said of dishes the restaurant marked so; "safe" never.
+        $promise = preg_replace_callback('/\b(gluten|dairy|nut)[- ]free\b/iu', fn ($m) => $every(fn ($d) => in_array(mb_strtolower($m[1]).'-free', $d['dietary'] ?? [], true)) ? ' ' : $m[0], $plain);
+        if (preg_match(self::ALLERGEN_PROMISE, (string) $promise) === 1 && preg_match('/\b(ask|staff|cannot|can\'t|not sure)\b/iu', $plain) !== 1) {
             return 'allergen';
         }
         $here = DishMentions::in($sentence, $dishes);
@@ -117,19 +123,53 @@ final class ReplyGuard
         // "We do not have that information" is honest, not a claim.
         $denies = preg_match(self::NEGATION, $plain) === 1;
         if (! $denies) {
-            foreach (['popularity' => self::POPULARITY, 'promotion' => self::PROMOTION, 'superlative' => self::SUPERLATIVE] as $why => $pattern) {
-                if (preg_match($pattern, $plain) === 1) {
-                    return $why;
-                }
+            if (preg_match(self::POPULARITY, $plain) === 1 && ! $every(fn ($d) => $d['popular'] ?? false)) {
+                return 'popularity';
+            }
+            if (preg_match(self::PROMOTION, $plain) === 1 && ! self::offered($plain, $named, $announcements)) {
+                return 'promotion';
+            }
+            if (preg_match(self::CHEF_PICK, $plain) === 1 && ! $every(fn ($d) => $d['recommended'] ?? false)) {
+                return 'recommendation';
+            }
+            if (preg_match(self::SUPERLATIVE, $plain) === 1) {
+                return 'superlative';
             }
         }
         // A question asks; it claims nothing about a dish.
         if ($denies || str_ends_with(rtrim($sentence), '?')) {
             return null;
         }
-        $named = DishMentions::in($sentence, $dishes) ?: $context;
 
         return self::dishFault($sentence, $plain, $named, $quickMinutes);
+    }
+
+    /**
+     * A special, offer or deal is true when the restaurant announced it, or every dish spoken of has
+     * it: an offer running now, or marked as today's special.
+     *
+     * @param  list<array<string, mixed>>  $named
+     */
+    private static function offered(string $plain, array $named, string $announcements): bool
+    {
+        $words = array_filter(MenuSearch::words($plain), fn ($w) => mb_strlen($w) > 3);
+        if ($announcements !== '' && $words !== [] && count(array_intersect($words, MenuSearch::words($announcements))) >= 0.6 * count($words)) {
+            return true;
+        }
+        if ($named === [] || preg_match('/\b(for free|free of charge)\b|ফ্রি/iu', $plain) === 1) {
+            return false;
+        }
+        $special = preg_match('/special|স্পেশাল/iu', $plain) === 1;
+        $deal = preg_match('/offers?\b|discount|% off|deal|value|save |ছাড়|অফার/iu', $plain) === 1;
+        foreach ($named as $d) {
+            if (($special && ! ($d['special'] ?? false)) || ($deal && empty($d['offer']))) {
+                return false;
+            }
+        }
+        preg_match_all('/(\d{1,2})\s*%/', $plain, $said);
+        $real = array_map(fn ($d) => $d['offer']['percent'] ?? 0, $named);
+
+        return array_diff(array_map('intval', $said[1]), $real) === [];
     }
 
     /** @param list<array<string, mixed>> $named */
@@ -140,7 +180,7 @@ final class ReplyGuard
                 return 'unavailable';
             }
         }
-        $words = fn (array $d) => mb_strtolower(implode(' ', [$d['name'], $d['name_bn'] ?? '', $d['description'] ?? '', implode(' ', $d['tags'] ?? []), self::optionWords($d)]));
+        $words = fn (array $d) => mb_strtolower(implode(' ', [$d['name'], $d['name_bn'] ?? '', $d['description'] ?? '', $d['selling_point'] ?? '', implode(' ', $d['ingredients'] ?? []), implode(' ', $d['tags'] ?? []), self::optionWords($d)]));
         $every = fn (callable $test) => $named !== [] && count(array_filter($named, $test)) === count($named);
         $some = fn (callable $test) => array_filter($named, $test) !== [];
 
@@ -154,12 +194,19 @@ final class ReplyGuard
             return 'nutrition';
         }
         foreach (self::DIETS as $pattern => $tags) {
-            if (preg_match($pattern, $plain) === 1 && ! $every(fn ($d) => array_intersect($tags, array_map('mb_strtolower', $d['tags'] ?? [])) !== [])) {
+            if (preg_match($pattern, $plain) === 1 && ! $every(fn ($d) => array_intersect($tags, array_map('mb_strtolower', [...($d['tags'] ?? []), ...($d['dietary'] ?? [])])) !== [])) {
                 return 'dietary';
             }
         }
+        if (preg_match('/\bmild\b|কম ঝাল/iu', $plain) === 1 && ! $every(fn ($d) => isset($d['spice_level']) ? in_array($d['spice_level'], ['none', 'mild'], true) : str_contains($words($d), 'mild'))) {
+            return 'quality';
+        }
         foreach (self::QUALITIES as $pattern => $support) {
             if (preg_match($pattern, $plain) === 1 && ! $every(function ($d) use ($words, $support) {
+                // A recorded spice level settles "spicy".
+                if (in_array('spicy', $support, true) && isset($d['spice_level'])) {
+                    return in_array($d['spice_level'], ['medium', 'hot'], true);
+                }
                 $text = $words($d);
 
                 return array_filter($support, fn ($w) => str_contains($text, $w)) !== [];

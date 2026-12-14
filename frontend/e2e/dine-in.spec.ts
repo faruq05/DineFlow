@@ -222,3 +222,28 @@ test("a coupon made in the admin lowers the guest's bill, once", async ({ browse
   await expect(staff.getByRole("listitem", { name: "WELCOME10" })).toContainText("used");
   await expect(staff.getByText(/1 so far/)).toBeVisible();
 });
+
+test("an offer made in the admin lowers the price the guest sees", async ({ browser, request }) => {
+  const shop = await newRestaurant(request);
+  const staff = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  const diner = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await staff.goto(STAFF);
+  await staff.getByLabel("Email").fill(shop.email);
+  await staff.getByLabel("Password").fill(shop.password);
+  await staff.getByRole("button", { name: "Clock in" }).click();
+  await staff.getByRole("link", { name: "Offers" }).first().click();
+  // Start yesterday, so the browser's and the restaurant's clocks cannot disagree about "now".
+  const day = (offset: number) => `${new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10)}T12:00`;
+  await staff.getByLabel("Discount (%)").fill("20");
+  await staff.getByLabel("Starts").fill(day(-1));
+  await staff.getByLabel("Ends").fill(day(1));
+  await staff.getByRole("button", { name: "Save offer" }).click();
+  await expect(staff.getByRole("listitem", { name: "Test Biryani" })).toContainText("Running");
+
+  await diner.goto(shop.qrUrl);
+  await diner.getByRole("button", { name: /Start ordering/ }).click();
+  await diner.getByRole("dialog", { name: "Chef AI" }).getByRole("button", { name: "Minimize assistant" }).click();
+  await expect(diner.getByText("20% off").first()).toBeVisible();
+  await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
+  await expect(diner.getByRole("button", { name: /View (basket|shared cart)/ })).toContainText("200");
+});

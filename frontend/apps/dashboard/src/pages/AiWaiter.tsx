@@ -9,6 +9,7 @@ import { Conversations, Playground, Usage, useGet, type UsageData } from "./AiWa
 export interface Settings {
   enabled: boolean; name: string; greeting: string; preset: string; tone: string; length: string; greeting_style: string;
   language: string; empathy: string; recommendations: string; upsell: string; custom_instructions: string;
+  announcements: string; policies: string; popular_top: number; popular_min_orders: number;
 }
 export interface Config {
   published: Settings; published_version: number | null; draft: Settings | null; defaults: Settings;
@@ -218,6 +219,22 @@ function Instructions({ form, set, max, version, restore }: {
           className="rounded-md border border-line bg-surface p-3 text-sm focus:border-primary" />
         <p className="text-right text-xs text-muted">{form.custom_instructions.length} / {max}</p>
         <p className="text-xs text-muted">{tr("These change how it talks, not what is true. It will still not invent menu facts, popularity or discounts, promise allergy safety, or change a cart without the guest's confirmation.")}</p>
+      </Card>
+      <Card className="grid gap-3 p-5">
+        <h2 className="text-lg font-semibold">{tr("About the restaurant")}</h2>
+        <label className="grid gap-1 text-sm font-medium">{tr("Announcements")}
+          <textarea rows={3} maxLength={300} value={form.announcements} onChange={(e) => set({ announcements: e.target.value })} placeholder={tr("For example: Live music every Friday from 8 pm.")}
+            className="rounded-md border border-line bg-surface p-3 font-normal focus:border-primary" />
+        </label>
+        <label className="grid gap-1 text-sm font-medium">{tr("Policies")}
+          <textarea rows={3} maxLength={300} value={form.policies} onChange={(e) => set({ policies: e.target.value })} placeholder={tr("For example: No outside food. Cakes can be ordered a day ahead.")}
+            className="rounded-md border border-line bg-surface p-3 font-normal focus:border-primary" />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={tr("Dishes shown as popular")} type="number" min={1} max={10} value={String(form.popular_top)} onChange={(e) => set({ popular_top: Number(e.target.value) })} />
+          <Field label={tr("Orders needed first (30 days)")} type="number" min={1} max={10000} value={String(form.popular_min_orders)} onChange={(e) => set({ popular_min_orders: Number(e.target.value) })} />
+        </div>
+        <p className="text-xs text-muted">{tr("These are the only announcements and rules the AI waiter will repeat.")}</p>
       </Card>
       <Panel title="Published versions">
         {!data?.data.length ? <p className="text-sm text-muted">{tr("Nothing published yet. Guests get the standard settings.")}</p> : (

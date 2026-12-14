@@ -9,6 +9,7 @@ import { useCart } from "../cart";
 import { useMenu } from "../data";
 import { FoodVisual } from "../FoodVisual";
 import { BillRows, RoundButton, useTableLabel, priceLabel } from "../parts";
+import { Marks, WasPrice } from "../marks";
 
 const TAGS: Tag[] = ["vegetarian", "halal", "spicy", "gluten-free"];
 
@@ -272,6 +273,8 @@ function DishCard({ item, compact, onOpen, onAdd }: { item: MenuItem; compact: b
         <p className="line-clamp-2 text-xs leading-relaxed text-muted">{item.description}</p>
         <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           <span className="df-price text-base text-primary">{priceLabel(item)}</span>
+          <WasPrice item={item} />
+          <Marks item={item} />
           {!item.available && <Badge tone="danger">{tr("Sold out")}</Badge>}
           {item.tags.includes("spicy") && <Badge tone="warning">{tr("Spicy")}</Badge>}
           {item.tags.includes("vegetarian") && <Badge tone="success">{tr("Veg")}</Badge>}

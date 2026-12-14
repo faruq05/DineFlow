@@ -32,3 +32,9 @@ Base path `/api/v1`, JSON. The full endpoint list with roles is [openapi.json](o
 
 ## Main diner flow
 `GET /t/{token}` → `GET /t/{token}/menu` → `POST /t/{token}/guests` → cart calls → `POST /t/{token}/otp` → `POST /t/{token}/otp/verify` → `POST /t/{token}/orders` → `GET /t/{token}/orders/{order}`
+
+## Offers and dish details
+
+Owner only. `GET /dashboard/offers` → `{data: {offers, dishes}}`; `POST /dashboard/offers` `{menu_item_id, percent_off (0–90), is_special, label?, starts_at, ends_at}` with times as `YYYY-MM-DDTHH:mm` in the restaurant's timezone; `DELETE /dashboard/offers/{id}`. A running offer lowers the dish price (and each size, never add-ons) in the menu, cart, quote and order.
+
+Dishes also take `ingredients[]`, `spice_level` (none|mild|medium|hot), `dietary[]`, `selling_point`, `is_recommended`, `popularity` (yes|no|null = from sales), `allergens_checked`. The guest menu adds `was`, `offer`, `special`, `popular`, `recommended` and those fields. AI settings add `announcements`, `policies`, `popular_top` (3) and `popular_min_orders` (30, orders in the last 30 days).

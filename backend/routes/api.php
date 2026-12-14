@@ -14,6 +14,7 @@ use App\Modules\Billing\Http\BillController;
 use App\Modules\Marketing\Http\MarketingController;
 use App\Modules\Marketing\Http\UnsubscribeController;
 use App\Modules\Menu\Http\MenuController;
+use App\Modules\Menu\Http\OfferController;
 use App\Modules\Operations\Http\OperationsController;
 use App\Modules\Operations\Http\ReportController;
 use App\Modules\Ordering\Http\DinerController;
@@ -100,6 +101,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('menu/items', [MenuController::class, 'storeItem']);
                 Route::post('menu/items/{item}', [MenuController::class, 'updateItem']); // POST for multipart uploads
                 Route::delete('menu/items/{item}', [MenuController::class, 'destroyItem']);
+                Route::get('offers', [OfferController::class, 'index']);
+                Route::post('offers', [OfferController::class, 'store']);
+                Route::delete('offers/{offer}', [OfferController::class, 'destroy']);
 
                 Route::get('payments', [BillController::class, 'payments']);
                 Route::post('payments/{payment}/refund', [BillController::class, 'refund']);

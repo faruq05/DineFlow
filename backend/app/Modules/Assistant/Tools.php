@@ -78,7 +78,7 @@ class Tools
             'price_minor' => $d['price'], 'price_text' => $currency.' '.number_format($d['price'] / 100, 2),
             'description' => $d['description'] !== '' ? $d['description'] : null,
             'tags' => $d['tags'], 'has_options' => $d['options'] !== [],
-        ];
+        ] + MenuContext::marks($d, $currency);
     }
 
     private function searchMenu(array $a, array $scope): array

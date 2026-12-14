@@ -39,6 +39,7 @@ final class ReplyBuilder
         private string $language,
         private int $quickMinutes,
         private ?Closure $emit = null,
+        private string $announcements = '',
     ) {}
 
     public function push(string $delta): void
@@ -100,7 +101,7 @@ final class ReplyBuilder
         if ($this->waiting) {
             return;
         }
-        $why = ReplyGuard::fault($sentence, ($this->amounts)(), $this->dishes, DishMentions::in($this->raw, $this->dishes), $this->quickMinutes);
+        $why = ReplyGuard::fault($sentence, ($this->amounts)(), $this->dishes, DishMentions::in($this->raw, $this->dishes), $this->quickMinutes, $this->announcements);
         if ($why === null) {
             $this->say($sentence);
         } else {

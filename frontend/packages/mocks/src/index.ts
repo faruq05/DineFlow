@@ -37,6 +37,16 @@ export interface MenuItem {
   options?: OptionGroup[];
   /** Names of the allergens the restaurant lists for this dish. */
   allergens?: string[];
+  /** The price before today's offer; `price` is what is charged. */
+  was?: number;
+  offer?: { percent: number; label: string | null };
+  special?: boolean;
+  popular?: boolean;
+  recommended?: boolean;
+  ingredients?: string[];
+  spiceLevel?: "none" | "mild" | "medium" | "hot";
+  dietary?: string[];
+  sellingPoint?: string;
 }
 
 /** Sizes ("base": the pick replaces the dish price) or add-ons ("add"), with how many a guest may pick. */

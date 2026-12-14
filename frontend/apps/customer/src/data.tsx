@@ -42,7 +42,8 @@ interface ApiMenu {
   categories: { name: string; name_bn: string | null; items: {
     id: string; name: string; name_bn: string | null; description: string; price: number; available: boolean; emoji: string | null;
     tags: string[]; image_url: string | null; calories: number | null; prep_minutes: number | null;
-    allergens: string[];
+    allergens: string[]; was?: number | null; offer?: { percent: number; label: string | null } | null;
+    special?: boolean; popular?: boolean; recommended?: boolean; ingredients?: string[]; spice_level?: MenuItem["spiceLevel"] | null; dietary?: string[]; selling_point?: string | null;
     options: { id: string; label: string; min: number; max: number | null; price_mode: "add" | "base"; choices: { id: string; label: string; price_minor: number }[] }[];
   }[] }[];
 }
@@ -59,6 +60,8 @@ function toMenu(data: ApiMenu): Pick<MenuData, "categories" | "menu"> {
     image: i.image_url ? i.image_url.replace(/^https?:\/\/[^/]+(?=\/storage\/)/, "") : undefined,
     calories: i.calories ?? undefined, prepMinutes: i.prep_minutes ?? undefined,
     allergens: i.allergens,
+    was: i.was ?? undefined, offer: i.offer ?? undefined, special: i.special, popular: i.popular, recommended: i.recommended,
+    ingredients: i.ingredients, spiceLevel: i.spice_level ?? undefined, dietary: i.dietary, sellingPoint: i.selling_point ?? undefined,
     options: i.options.map((o) => ({ id: o.id, label: o.label, min: o.min, max: o.max, priceMode: o.price_mode, choices: o.choices.map((ch) => ({ id: ch.id, label: ch.label, price: ch.price_minor })) })),
   }))),
   };

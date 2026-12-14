@@ -26,3 +26,7 @@ Every tenant table has `tenant_id` (not null, foreign key, indexed). Money colum
 | `guest_contacts` | Guest phone, consented email and last visit, for follow-up |
 | `service_requests` | "Call server" and "Ask for bill" | |
 | `expenses`, `stock_items` | Back office | API only, no screen yet |
+
+## Offers and dish details (2026-12-15)
+
+`menu_offers` (tenant_id, menu_item_id, label, percent_off, is_special, starts_at, ends_at). `menu_items` gained ingredients, spice_level, dietary, selling_point, is_recommended, popularity, allergens_checked. Popularity is computed from `order_items` when read (cached 10 minutes); nothing is stored.

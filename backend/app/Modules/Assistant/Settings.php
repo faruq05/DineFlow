@@ -15,10 +15,12 @@ final class Settings
     public const DEFAULTS = [
         'enabled' => true, 'name' => 'Chef AI', 'greeting' => '', 'preset' => 'friendly', 'tone' => 'friendly', 'length' => 'concise',
         'greeting_style' => 'warm', 'language' => 'auto', 'empathy' => 'standard', 'recommendations' => 'balanced', 'upsell' => 'gentle',
-        'custom_instructions' => '',
+        'custom_instructions' => '', 'announcements' => '', 'policies' => '', 'popular_top' => 3, 'popular_min_orders' => 30,
     ];
 
     public const INSTRUCTIONS_MAX = 1500;
+
+    public const ABOUT_MAX = 300;
 
     public const OPTIONS = [
         'preset' => ['friendly', 'professional', 'concierge', 'casual', 'traditional', 'custom'],
@@ -49,6 +51,10 @@ final class Settings
             'name' => ['required', 'string', 'max:40'],
             'greeting' => ['present', 'nullable', 'string', 'max:200'],
             'custom_instructions' => ['present', 'nullable', 'string', 'max:'.self::INSTRUCTIONS_MAX],
+            'announcements' => ['sometimes', 'nullable', 'string', 'max:'.self::ABOUT_MAX],
+            'policies' => ['sometimes', 'nullable', 'string', 'max:'.self::ABOUT_MAX],
+            'popular_top' => ['sometimes', 'integer', 'min:1', 'max:10'],
+            'popular_min_orders' => ['sometimes', 'integer', 'min:1', 'max:10000'],
         ];
         foreach (self::OPTIONS as $key => $values) {
             $rules[$key] = ['required', 'in:'.implode(',', $values)];
@@ -63,6 +69,10 @@ final class Settings
         $out = array_merge(self::DEFAULTS, array_intersect_key($stored ?? [], self::DEFAULTS));
         $out['greeting'] = (string) $out['greeting'];
         $out['custom_instructions'] = (string) $out['custom_instructions'];
+        $out['announcements'] = (string) $out['announcements'];
+        $out['policies'] = (string) $out['policies'];
+        $out['popular_top'] = (int) $out['popular_top'];
+        $out['popular_min_orders'] = (int) $out['popular_min_orders'];
         $out['enabled'] = (bool) $out['enabled'];
 
         return $out;

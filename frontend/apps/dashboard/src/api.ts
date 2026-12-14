@@ -36,6 +36,7 @@ export interface Dish {
   id: number; public_id: string; menu_category_id: number; name_en: string; name_bn: string | null; description_en: string | null;
   price_minor: number; emoji: string | null; tags: string[]; options: Option[]; allergens: string[]; allergen_names: string[]; calories: number | null; prep_minutes: number | null;
   is_available: boolean; image_url: string | null;
+  ingredients: string[]; spice_level: string | null; dietary: string[]; selling_point: string | null; is_recommended: boolean; popularity: "yes" | "no" | null; allergens_checked: boolean;
 }
 export interface Category { id: number; name_en: string; is_active: boolean; items: Dish[] }
 

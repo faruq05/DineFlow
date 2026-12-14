@@ -10,6 +10,7 @@ import { Platform } from "./pages/Platform";
 import { AiWaiter } from "./pages/AiWaiter";
 import { Kitchen, Pipeline } from "./pages/Board";
 import { Coupons } from "./pages/Coupons";
+import { Offers } from "./pages/Offers";
 import { Floor } from "./pages/Floor";
 import { History } from "./pages/History";
 import { MenuEditor } from "./pages/MenuEditor";
@@ -38,6 +39,7 @@ const NAV: { to: string; label: string; short?: string; icon: IconName; roles: R
   { to: "/history", label: tr("Order history"), icon: "clock", roles: FLOOR, group: "Manage" },
   { to: "/cancellations", label: tr("Cancel and refund"), icon: "undo", roles: FLOOR, group: "Manage" },
   { to: "/menu", label: tr("Menu editor"), short: tr("Menu"), icon: "book", roles: ALL, group: "Manage" },
+  { to: "/offers", label: tr("Offers"), icon: "spark", roles: OWNER, group: "Manage" },
   { to: "/coupons", label: tr("Coupons"), icon: "coin", roles: OWNER, group: "Manage" },
   { to: "/ai-waiter", label: tr("AI Waiter"), icon: "spark", roles: OWNER, group: "Manage" },
   { to: "/qr", label: tr("QR management"), icon: "qr", roles: OWNER, group: "Manage" },
@@ -215,6 +217,7 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
           <Route path="/bills" element={allow("/bills", <Cashier />)} />
           <Route path="/cancellations" element={allow("/cancellations", <Cancellations orders={orders} refresh={refresh} owner={role === "owner"} />)} />
           <Route path="/menu" element={<MenuEditor owner={role === "owner"} />} />
+          <Route path="/offers" element={allow("/offers", <Offers />)} />
           <Route path="/coupons" element={allow("/coupons", <Coupons />)} />
           <Route path="/ai-waiter" element={allow("/ai-waiter", <AiWaiter />)} />
           <Route path="/qr" element={allow("/qr", <QrTables owner />)} />

@@ -60,7 +60,7 @@ class TurnRunner
             'history' => $this->history($conversation),
             'message' => $message,
             'settings' => $config,
-            'context' => $this->facts($conversation, $memory, $language, $dishes) + ['menu' => MenuContext::for($dishes, $message, $memory, $tenant->currency)],
+            'context' => $this->about($this->facts($conversation, $memory, $language, $dishes), $config) + ['menu' => MenuContext::for($dishes, $message, $memory, $tenant->currency)],
         ];
         $this->guestMessage($conversation, $message);
 
@@ -83,7 +83,7 @@ class TurnRunner
                 return ['done' => $state['done'], 'waiting' => $waiting === null ? null : $this->cart->describe($waiting), 'ask' => $state['ask']];
             },
             fn () => $this->amounts($conversation, $dishes, $message),
-            $dishes, $language, (int) config('ai.quick_minutes'), $send,
+            $dishes, $language, (int) config('ai.quick_minutes'), $send, (string) ($config['announcements'] ?? ''),
         );
 
         $streamed = false;
@@ -246,9 +246,13 @@ class TurnRunner
         $price = array_column($dishes, 'price', 'id');
         foreach ($dishes as $d) {
             $out[] = $d['price'];
+            if ($d['was'] !== null) {
+                $out[] = $d['was'];
+            }
             foreach ($d['options'] as $option) {
                 foreach ($option['choices'] as $choice) {
                     $out[] = $choice['price_minor'];
+                    $out[] = $choice['was_minor'] ?? $choice['price_minor'];
                     $out[] = $d['price'] + $choice['price_minor'];
                 }
             }
@@ -263,5 +267,19 @@ class TurnRunner
         }
 
         return array_values(array_unique($out));
+    }
+
+    /**
+     * The owner's announcements and policies travel with the restaurant's own details.
+     *
+     * @param  array<string, mixed>  $facts
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private function about(array $facts, array $config): array
+    {
+        $facts['restaurant'] += array_filter(['announcements' => $config['announcements'] ?? '', 'policies' => $config['policies'] ?? '']);
+
+        return $facts;
     }
 }

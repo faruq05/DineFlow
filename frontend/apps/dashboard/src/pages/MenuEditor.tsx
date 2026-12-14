@@ -154,12 +154,21 @@ function OptionGroupEditor({ group, dishPrice, onChange, onRemove }: { group: Dr
   );
 }
 
+const DIETS = [
+  { value: "vegetarian", label: "Vegetarian" }, { value: "vegan", label: "Vegan" }, { value: "halal", label: "Halal" },
+  { value: "gluten-free", label: "Gluten-free" }, { value: "dairy-free", label: "Dairy-free" }, { value: "nut-free", label: "Nut-free" },
+];
+
 function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dish: Dish | null; categories: Category[]; defaultCategory: number; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState({
     name: dish?.name_en ?? "", price: dish ? String(dish.price_minor / 100) : "", category: String(dish?.menu_category_id ?? (defaultCategory || categories[0]?.id)),
     description: dish?.description_en ?? "", emoji: dish?.emoji ?? "", tags: dish?.tags.join(", ") ?? "",
     calories: dish?.calories?.toString() ?? "", prep: dish?.prep_minutes?.toString() ?? "",
+    ingredients: dish?.ingredients?.join(", ") ?? "", spice: dish?.spice_level ?? "", selling: dish?.selling_point ?? "", popularity: dish?.popularity ?? "",
   });
+  const [recommended, setRecommended] = useState(dish?.is_recommended ?? false);
+  const [checked, setChecked] = useState(dish?.allergens_checked ?? false);
+  const [dietary, setDietary] = useState<string[]>(dish?.dietary ?? []);
   const [groups, setGroups] = useState<DraftGroup[]>(() => toDraft(dish?.options ?? []));
   const [image, setImage] = useState<File | null>(null);
   const [settings] = useLoad<RestaurantSettings>("/dashboard/settings");
@@ -179,6 +188,9 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
       // Allergens removed from the restaurant's list are dropped from the dish.
       ...(settings && { allergens: allergens.filter((id) => known.some((a) => a.id === id)) }),
       calories: f.calories ? Number(f.calories) : null, prep_minutes: f.prep ? Number(f.prep) : null,
+      ingredients: f.ingredients.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 30),
+      spice_level: f.spice || null, dietary, selling_point: f.selling.trim() || null, popularity: f.popularity || null,
+      is_recommended: recommended, allergens_checked: checked,
     };
     const ok = await run(async () => {
       const saved = await api<{ data: Dish }>(dish ? `/dashboard/menu/items/${dish.id}` : "/dashboard/menu/items", { method: "POST", body });
@@ -226,6 +238,25 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
           </div>
           <p className="text-xs text-muted">{tr("Edit this list in Settings. Guests see only what you mark, so check with your kitchen.")}</p>
         </div>
+
+        <label className="flex items-center justify-between gap-2 text-sm">{tr("Allergens checked with the kitchen")}<Switch label={tr("Allergens checked with the kitchen")} checked={checked} onChange={setChecked} /></label>
+
+        <details className="border-t border-line pt-3">
+          <summary className="cursor-pointer text-sm font-medium">{tr("For guests and the AI waiter")}</summary>
+          <div className="mt-3 grid gap-3">
+            <Field label={tr("Ingredients")} hint={tr("Comma separated")} value={f.ingredients} onChange={set("ingredients")} />
+            <Select label={tr("Spice level")} value={f.spice} onChange={(v) => setF((s) => ({ ...s, spice: v }))}
+              options={[{ value: "", label: tr("Not set") }, { value: "none", label: tr("Not spicy") }, { value: "mild", label: tr("Mild") }, { value: "medium", label: tr("Medium") }, { value: "hot", label: tr("Hot") }]} />
+            <p className="text-sm font-medium">{tr("Suitable for")}</p>
+            <div className="flex flex-wrap gap-2">
+              {DIETS.map((d) => <Chip key={d.value} pressed={dietary.includes(d.value)} onClick={() => setDietary((l) => (l.includes(d.value) ? l.filter((x) => x !== d.value) : [...l, d.value]))}>{tr(d.label)}</Chip>)}
+            </div>
+            <Field label={tr("Selling point")} maxLength={200} placeholder={tr("Slow cooked for six hours")} value={f.selling} onChange={set("selling")} />
+            <label className="flex items-center justify-between gap-2 text-sm">{tr("We recommend this dish")}<Switch label={tr("We recommend this dish")} checked={recommended} onChange={setRecommended} /></label>
+            <Select label={tr("Shown as popular")} value={f.popularity} onChange={(v) => setF((s) => ({ ...s, popularity: v }))}
+              options={[{ value: "", label: tr("Decided by sales") }, { value: "yes", label: tr("Always") }, { value: "no", label: tr("Never") }]} />
+          </div>
+        </details>
 
         <div className="grid gap-3 border-t border-line pt-3">
           <p className="text-sm font-medium">{tr("Sizes and add-ons")}</p>
