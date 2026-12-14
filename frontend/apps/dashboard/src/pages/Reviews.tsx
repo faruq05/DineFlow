@@ -64,6 +64,7 @@ export function Reviews() {
                             </li>
                           ))}
                         </ul>
+                        {!!r.order.totals.discount && <p className="flex justify-between text-xs text-success"><span>{tr("Coupon discount")}</span><span className="df-price">−{formatMoney(r.order.totals.discount)}</span></p>}
                         {r.order.totals.charges.map((c) => <p key={`${c.name}-${c.rate_bps}`} className="flex justify-between text-xs text-muted"><span>{tr(c.name)} ({c.rate_bps / 100}%)</span><span className="df-price">{formatMoney(c.amount)}</span></p>)}
                         <p className="flex items-center justify-between gap-2 border-t border-line pt-1.5 font-bold">
                           <span className="flex items-center gap-2">{tr("Total")}<Badge tone={r.order.payment_status === "Paid" ? "success" : "warning"}>{tr(r.order.payment_status)}</Badge></span>

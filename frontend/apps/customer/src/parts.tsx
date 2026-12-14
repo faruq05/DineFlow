@@ -52,6 +52,7 @@ export function BillRows({ totals, format }: { totals: Totals; format: (n: numbe
   return (
     <dl className="grid gap-1.5">
       <Row k="Items subtotal" v={format(totals.subtotal)} />
+      {!!totals.discount && <Row k="Coupon discount" v={`−${format(totals.discount)}`} />}
       {totals.charges.map((c) => <Row key={c.name} k={`${tr(c.name)} (${c.rate_bps / 100}%)`} v={format(c.amount)} />)}
       <Row k="Total payable" v={format(totals.total)} strong />
     </dl>

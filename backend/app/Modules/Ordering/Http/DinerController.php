@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\BillingService;
 use App\Modules\Billing\PaymentGateway;
 use App\Modules\Customers\OtpService;
+use App\Modules\Marketing\Coupons;
 use App\Modules\Menu\PublicMenu;
 use App\Modules\Operations\Models\ServiceRequest;
 use App\Modules\Ordering\BillCalculator;
@@ -56,7 +57,7 @@ class DinerController extends Controller
     /** Server-side price preview for the cart. */
     public function quote(Request $request, CartPricer $pricer): JsonResponse
     {
-        $data = $request->validate(CartPricer::rules());
+        $data = $request->validate(CartPricer::rules() + ['coupon' => ['nullable', 'string', 'max:20']]);
         $tenant = $this->context->get();
         $lines = $pricer->price($data['lines']);
         $subtotal = array_sum(array_map(fn ($l) => $l['unit'] * $l['qty'], $lines));
@@ -64,7 +65,8 @@ class DinerController extends Controller
         return response()->json([
             'currency' => $tenant->currency,
             'lines' => array_map(fn ($l) => ['item_id' => $l['item']->public_id, 'qty' => $l['qty'], 'unit_price' => $l['unit']], $lines),
-            'totals' => BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges()),
+            'totals' => BillCalculator::totals($subtotal, $tenant->currency, $tenant->charges(),
+                empty($data['coupon']) ? 0 : Coupons::find($data['coupon'])->discountOn($subtotal)),
         ]);
     }
 
@@ -104,6 +106,9 @@ class DinerController extends Controller
             'verification_token' => ['required', 'string', 'max:100'],
             'cart_line_ids' => ['required', 'array', 'min:1', 'max:40'],
             'cart_line_ids.*' => ['string', 'max:30'],
+            'coupon' => ['nullable', 'string', 'max:20'],
+            'email' => ['nullable', 'required_if_accepted:consent', 'email', 'max:160'],
+            'consent' => ['sometimes', 'boolean'],
         ]);
         $guest = $request->attributes->get('tableGuest');
         abort_unless(

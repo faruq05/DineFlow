@@ -3,6 +3,7 @@
 namespace App\Modules\Billing;
 
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Marketing\Models\GuestContact;
 use App\Modules\Operations\Models\ServiceRequest;
 use App\Modules\Ordering\BillCalculator;
 use App\Modules\Ordering\Models\CartLine;
@@ -69,6 +70,8 @@ class BillingService
                 $order->update(['status' => OrderStatus::Completed]);
             }
             $session->update(['status' => 'closed', 'closed_at' => now()]);
+            // The visit ends here; follow-up days count from now.
+            GuestContact::query()->whereIn('phone', $orders->pluck('customer_phone')->filter())->update(['last_visit_at' => now()]);
             // The next guests start clean.
             CartLine::query()->where('dining_table_id', $session->dining_table_id)->delete();
             ServiceRequest::query()->where('dining_table_id', $session->dining_table_id)->where('status', 'open')
@@ -89,6 +92,7 @@ class BillingService
             'orders' => $orders->map(fn (Order $o) => OrderPayload::of($o))->values(),
             'totals' => [
                 'subtotal' => (int) $live->sum('subtotal_minor'),
+                'discount' => (int) $live->sum('discount_minor'),
                 'charges' => BillCalculator::combine($live->pluck('charges')),
                 'total' => (int) $live->sum('total_minor'),
             ],

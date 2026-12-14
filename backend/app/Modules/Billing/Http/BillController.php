@@ -40,6 +40,7 @@ class BillController extends Controller
                 'opened_at' => $s->created_at->toIso8601String(),
                 'totals' => [
                     'subtotal' => (int) $list->sum('subtotal_minor'),
+                    'discount' => (int) $list->sum('discount_minor'),
                     'charges' => BillCalculator::combine($list->pluck('charges')),
                     'total' => (int) $list->sum('total_minor'),
                     'due' => (int) $owing->sum('total_minor'),

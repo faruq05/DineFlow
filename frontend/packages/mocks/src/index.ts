@@ -140,7 +140,7 @@ export function formatMoney(minor: number, currency = restaurant.currency, local
 /** One tax or charge: a share of the food price, or of the price plus the charges above it. */
 export interface Charge { name: string; rate_bps: number; on: "food" | "running" }
 export interface ChargeLine { name: string; rate_bps: number; amount: number }
-export interface Totals { subtotal: number; charges: ChargeLine[]; total: number }
+export interface Totals { subtotal: number; discount?: number; charges: ChargeLine[]; total: number }
 
 /** Estimate only; the server works out the real bill. */
 export function estimateTotals(subtotal: number): Totals {

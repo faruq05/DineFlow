@@ -6,6 +6,8 @@ use App\Http\Middleware\SetTenantFromUser;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasswordResetController;
 use App\Modules\Billing\Http\BillController;
+use App\Modules\Marketing\Http\MarketingController;
+use App\Modules\Marketing\Http\UnsubscribeController;
 use App\Modules\Menu\Http\MenuController;
 use App\Modules\Operations\Http\OperationsController;
 use App\Modules\Operations\Http\ReportController;
@@ -20,6 +22,8 @@ use App\Modules\Tenancy\Http\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    Route::get('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'show'])->middleware('throttle:30,1,unsubscribe');
+    Route::post('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'stop'])->middleware('throttle:30,1,unsubscribe');
     Route::post('auth/signup', [AuthController::class, 'signup'])->middleware('throttle:10,1,auth');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,auth');
 
@@ -30,7 +34,7 @@ Route::prefix('v1')->group(function () {
     Route::prefix('t/{token}')->middleware(['throttle:600,1,diner', ResolveTableFromToken::class])->group(function () {
         Route::get('/', [DinerController::class, 'show']);
         Route::get('menu', [DinerController::class, 'menu']);
-        Route::post('quote', [DinerController::class, 'quote']);
+        Route::post('quote', [DinerController::class, 'quote'])->middleware('throttle:120,1,quote');
         Route::post('otp', [DinerController::class, 'sendOtp'])->middleware('throttle:20,1,otp');
         Route::post('otp/verify', [DinerController::class, 'verifyOtp'])->middleware(['throttle:30,1,otp-verify', ResolveTableGuest::class]);
         Route::post('guests', [GuestController::class, 'store'])->middleware('throttle:30,1,guest');
@@ -93,6 +97,11 @@ Route::prefix('v1')->group(function () {
                 Route::get('reports/daily', [ReportController::class, 'daily']);
                 Route::get('activity', [ReportController::class, 'activity']);
                 Route::get('reviews', [ReviewController::class, 'index']);
+                Route::get('marketing', [MarketingController::class, 'index']);
+                Route::post('coupons', [MarketingController::class, 'store']);
+                Route::delete('coupons/{coupon}', [MarketingController::class, 'destroy']);
+                Route::patch('follow-up', [MarketingController::class, 'updateFollowUp']);
+                Route::post('follow-up/send', [MarketingController::class, 'sendNow'])->middleware('throttle:10,1,follow-up');
                 Route::get('staff', [OperationsController::class, 'staff']);
                 Route::post('staff', [OperationsController::class, 'addStaff'])->middleware('throttle:20,1,staff');
                 Route::get('expenses', [OperationsController::class, 'expenses']);
