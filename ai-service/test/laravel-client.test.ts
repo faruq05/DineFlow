@@ -5,7 +5,7 @@ import { createLaravelClient } from '../src/tools/laravel.js';
 import { ReplayCache, verifyRequest } from '../src/auth/signing.js';
 
 const secret = 's'.repeat(40);
-const envelope = { tenant_id: 1, dining_table_id: 2, guest_id: 3, conversation_id: 'c', exp: 2_000_000_000 };
+const envelope = 'eyJ0IjoxfQ.0123456789abcdef0123456789abcdef';
 
 // A stand-in for Laravel's internal route: it only checks the signature the same way Laravel will.
 function fakeLaravel(reply: (path: string, parsed: any) => { status: number; body: unknown }) {
@@ -34,7 +34,7 @@ describe('Laravel tool client', () => {
     srv.close();
     expect(r).toEqual({ ok: true, data: [{ id: 'd1' }] });
     expect(seen.path).toBe('/internal/ai/tools/search_menu');
-    expect(seen.parsed.envelope.tenant_id).toBe(1);
+    expect(seen.parsed.envelope).toBe(envelope);
     expect(seen.parsed.arguments).toEqual({ query: 'biryani' });
   });
   it('returns a typed error from Laravel', async () => {

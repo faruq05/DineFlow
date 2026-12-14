@@ -33,8 +33,10 @@ describe('config guard', () => {
 });
 
 describe('envelope', () => {
-  const ok = { tenant_id: 1, dining_table_id: 2, guest_id: 3, conversation_id: 'c1', exp: 2_000_000_000 };
-  it('parses a valid envelope', () => expect(parseEnvelope(ok, 1_900_000_000).guest_id).toBe(3));
-  it('rejects an expired envelope', () => expect(() => parseEnvelope(ok, 2_000_000_001)).toThrow(/expired/));
-  it('rejects a missing field', () => expect(() => parseEnvelope({ ...ok, guest_id: undefined }, 1)).toThrow());
+  it('accepts an opaque signed string', () => expect(parseEnvelope('abc123_-.def456_-ghi789xyz')).toBe('abc123_-.def456_-ghi789xyz'));
+  it('rejects an object, a short string and odd characters', () => {
+    expect(() => parseEnvelope({ tenant_id: 1 })).toThrow();
+    expect(() => parseEnvelope('short')).toThrow();
+    expect(() => parseEnvelope('has spaces and ><script> chars 123456')).toThrow();
+  });
 });

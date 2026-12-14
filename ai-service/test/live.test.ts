@@ -7,7 +7,7 @@ import { buildTools } from '../src/tools/definitions.js';
 import { runTurn } from '../src/agent.js';
 
 const live = process.env.AI_LIVE_TESTS === '1' && !!(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY);
-const envelope = { tenant_id: 1, dining_table_id: 1, guest_id: 1, conversation_id: 'live', exp: 2_000_000_000 };
+const envelope = 'eyJ0IjoxfQ.0123456789abcdef0123456789abcdef';
 
 describe.skipIf(!live)('live model', () => {
   const provider = () => createProvider(loadConfig({ ...process.env, AI_INTERNAL_SECRET: 'l'.repeat(32) }));

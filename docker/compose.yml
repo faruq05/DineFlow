@@ -115,7 +115,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       AI_INTERNAL_SECRET: ${AI_INTERNAL_SECRET:-}
-      LARAVEL_INTERNAL_URL: http://nginx
+      LARAVEL_INTERNAL_URL: http://nginx:8081
     expose: [ "3000" ]
     read_only: true
     restart: unless-stopped
