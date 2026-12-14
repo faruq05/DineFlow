@@ -15,6 +15,12 @@ export interface AiConfig {
   port: number;
   turnTimeoutMs: number;
   toolTimeoutMs: number;
+  /** How long one model call may stay silent before it is abandoned. */
+  callTimeoutMs: number;
+  /** A second provider used when the first stalls, is out of quota or is down. */
+  fallbackProvider?: ProviderName;
+  /** Optional more capable model of the main provider, used for involved messages only. */
+  strongModel?: string;
 }
 
 // CANDIDATE free-tier models, not confirmed ones (checked 2026-12-14).
@@ -41,6 +47,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
     throw new Error(`AI_PROVIDER must be gemini or groq, got "${provider}"`);
   }
 
+  const fallback = (env.AI_FALLBACK_PROVIDER || undefined) as ProviderName | undefined;
+  if (fallback && fallback !== 'gemini' && fallback !== 'groq') {
+    throw new Error(`AI_FALLBACK_PROVIDER must be gemini or groq, got "${fallback}"`);
+  }
+
   const internalSecret = env.AI_INTERNAL_SECRET ?? '';
   if (internalSecret.length < 32) {
     throw new Error('AI_INTERNAL_SECRET must be at least 32 characters');
@@ -62,13 +73,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
     port: Number(env.AI_PORT ?? 3000),
     turnTimeoutMs: Number(env.AI_TURN_TIMEOUT_MS ?? 28000),
     toolTimeoutMs: Number(env.AI_TOOL_TIMEOUT_MS ?? 5000),
+    callTimeoutMs: Number(env.AI_CALL_TIMEOUT_MS || 7000),
+    fallbackProvider: fallback === provider ? undefined : fallback,
+    strongModel: env.AI_STRONG_MODEL || undefined,
   };
 
   assertModelAllowed(config, provider, provider === 'gemini' ? config.geminiModel : config.groqModel);
   return config;
 }
 
-// Refuse paid models unless AI_ALLOW_PAID=true. Never switches provider on its own.
+// Refuse paid models unless AI_ALLOW_PAID=true. The fallback provider is held to the same list.
 export function assertModelAllowed(config: AiConfig, provider: ProviderName, model: string): void {
   if (config.allowPaid) return;
   if (!config.freeModels[provider].includes(model)) {

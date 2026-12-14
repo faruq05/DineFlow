@@ -139,7 +139,7 @@ it('cannot see another restaurant\'s dishes, even by id', function () {
 /** The tool can only propose; this is what the guest's tap on Confirm does. */
 function proposeAndConfirm(array $s, array $scope, array $items): TestResponse
 {
-    toolCall('propose_cart_change', ['items' => $items], $scope['envelope'])->assertOk();
+    toolCall('change_cart', ['items' => $items], $scope['envelope'])->assertOk();
     $pending = DB::table('assistant_conversations')->where('id', $scope['conversation']->id)->value('pending');
 
     return test()->postJson("/api/v1/t/{$s['token']}/assistant/actions/".json_decode($pending, true)['id'], ['decision' => 'confirm'], $scope['headers']);
@@ -151,7 +151,7 @@ it('writes nothing to the cart until the guest confirms, whatever the model clai
     $other = aiScope($s);
 
     toolCall('add_to_cart', ['item_id' => $s['tea'], 'qty' => 1, 'guest_confirmed' => true], $scope['envelope'])->assertStatus(404);
-    toolCall('propose_cart_change', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]], 'guest_confirmed' => true], $scope['envelope'])->assertOk();
+    toolCall('change_cart', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]], 'guest_confirmed' => true], $scope['envelope'])->assertOk();
     expect(DB::table('table_cart_lines')->count())->toBe(0);
 
     proposeAndConfirm($s, $scope, [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]])->assertOk()->assertJsonPath('status', 'done')->assertJsonPath('cart_changed', true);
@@ -167,7 +167,7 @@ it('writes nothing to the cart until the guest confirms, whatever the model clai
 it('validates proposed changes with the same rules as the cart API', function () {
     $s = dinerSetup();
     $scope = aiScope($s);
-    $propose = fn (array $item) => toolCall('propose_cart_change', ['items' => [$item]], $scope['envelope']);
+    $propose = fn (array $item) => toolCall('change_cart', ['items' => [$item]], $scope['envelope']);
 
     // The burger needs a patty choice; an unknown choice and a missing one are both refused.
     $propose(['action' => 'add', 'item_id' => $s['burger'], 'qty' => 1])->assertStatus(422)->assertJsonPath('error', 'invalid');
@@ -246,16 +246,10 @@ it('keeps each guest\'s conversation private', function () {
     $this->getJson("/api/v1/t/{$s['token']}/assistant/messages", $two)->assertOk()->assertJsonCount(0, 'messages');
 });
 
-it('builds cards from the menu for the dishes the AI showed, not from the model\'s words', function () {
+it('builds cards from the menu for the dishes the reply names, never from the model\'s words', function () {
     $s = dinerSetup();
     $guest = guestAt($s['token']);
-    // The fake service runs the show_items tool the way Node would, then answers.
-    Http::fake(['ai.test/*' => function ($request) use ($s) {
-        $scope = AiEnvelope::open(json_decode($request->body(), true)['envelope'], app(TenantContext::class));
-        app(Tools::class)->run('show_items', ['item_ids' => [$s['tea']]], $scope);
-
-        return Http::response(['text' => 'Try the tea for 1 taka.', 'toolCalls' => [], 'usage' => []]);
-    }]);
+    fakeAiReply('Try the Tea. We also make a lovely Dragon Soup.');
 
     $reply = $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'something to drink'], $guest)->assertOk();
     $reply->assertJsonPath('message.cards.0.id', $s['tea'])->assertJsonPath('message.cards.0.price', 3333);

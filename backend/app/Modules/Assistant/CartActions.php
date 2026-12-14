@@ -3,6 +3,7 @@
 namespace App\Modules\Assistant;
 
 use App\Modules\Assistant\Models\AssistantConversation;
+use App\Modules\Assistant\Models\AssistantMessage;
 use App\Modules\Ordering\CartPricer;
 use App\Modules\Ordering\Guests\TableGuest;
 use App\Modules\Ordering\Models\CartLine;
@@ -13,8 +14,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The AI can only propose cart changes. They happen when the guest confirms (a button, or an exact
- * yes), and only here. Playground conversations use a test cart kept on the conversation itself.
+ * Every cart change the AI waiter makes happens here. An order in the guest's own words (OrderIntent)
+ * is applied at once; removals, reductions and unclear messages wait for the guest to confirm.
+ * Playground conversations use a test cart kept on the conversation itself.
  */
 final class CartActions
 {
@@ -104,6 +106,61 @@ final class CartActions
         return ['ok' => true, 'pending' => $pending];
     }
 
+    /**
+     * Applies a change the guest asked for, or keeps it for them to confirm.
+     *
+     * @param  list<mixed>  $items
+     * @param  list<array<string, mixed>>  $dishes
+     * @return array{ok: true, applied: bool, what: string}|array{ok: false, error: string, reason: string, ask?: list<string>}
+     */
+    public function change(AssistantConversation $c, array $items, array $dishes, string $message, ?TableGuest $guest): array
+    {
+        $proposed = $this->propose($c, $items, $dishes, $message);
+        if (! $proposed['ok']) {
+            return $proposed;
+        }
+        $pending = $proposed['pending'];
+        $last = AssistantMessage::query()->where('conversation_id', $c->id)->where('role', 'assistant')->orderByDesc('id')->first();
+        $choices = self::pointsAtOneOfSeveral($last, $dishes, $message);
+        if ($choices !== [] && array_filter($pending['changes'], fn ($x) => $x['op'] === 'add') !== []) {
+            $c->update(['pending' => null]);
+
+            return ['ok' => false, 'error' => 'ambiguous', 'reason' => 'The app is asking the guest which dish they mean. Add nothing.', 'ask' => $choices];
+        }
+        // Naming a dish in answer to "which one?" is the order.
+        $answered = ($last->events['asked_which'] ?? false) && DishMentions::in($message, $dishes) !== [] && ! str_contains($message, '?');
+        $increases = array_filter($pending['changes'], fn ($x) => $x['op'] === 'add' || $x['qty'] > $x['from']);
+        if (count($increases) !== count($pending['changes']) || ! ($answered || OrderIntent::isOrder($message))) {
+            return ['ok' => true, 'applied' => false, 'what' => $this->describe($pending)];
+        }
+        $done = $this->resolve($c, $pending['id'], true, $guest, $c->memory['language'] ?? 'en');
+        if ($done['status'] !== 'done') {
+            return ['ok' => false, 'error' => 'invalid', 'reason' => $done['text']];
+        }
+
+        return ['ok' => true, 'applied' => true, 'what' => $this->describe($pending, true)];
+    }
+
+    /**
+     * When the guest names no dish, only "that" or "it", and the last suggestions were several: their
+     * names. Otherwise empty.
+     *
+     * @param  list<array<string, mixed>>  $dishes
+     * @return list<string>
+     */
+    private static function pointsAtOneOfSeveral(?AssistantMessage $last, array $dishes, string $message): array
+    {
+        if (preg_match('/\b(that|it|this|oita|oi ta|eta|ota|sheta)\b|ওটা|এটা|সেটা/iu', $message) !== 1
+            || preg_match('/\b(all|both|those|them)\b|সব|দুটোই/iu', $message) === 1
+            || array_filter(MenuSearch::words($message), fn ($w) => array_filter($dishes, fn ($d) => in_array($w, MenuSearch::words($d['name']), true)) !== []) !== []) {
+            return [];
+        }
+        $ids = collect($last->blocks ?? [])->where('type', 'cards')->pluck('item_ids')->flatten()->all();
+        $names = array_values(array_intersect_key(array_column($dishes, 'name', 'id'), array_flip($ids)));
+
+        return count($names) > 1 ? $names : [];
+    }
+
     /** "three items", "3 dishes": how many different dishes the guest asked for, if they said. */
     private static function askedCount(string $message): ?int
     {
@@ -116,16 +173,17 @@ final class CartActions
     }
 
     /** @param array<string, mixed> $pending */
-    public function describe(array $pending): string
+    public function describe(array $pending, bool $done = false): string
     {
         $currency = $this->context->get()->currency;
-        $parts = array_map(function (array $x) use ($currency) {
+        [$add, $change, $remove] = $done ? ['added', 'changed', 'removed'] : ['add', 'change', 'remove'];
+        $parts = array_map(function (array $x) use ($currency, $add, $change, $remove) {
             if ($x['op'] === 'set') {
-                return $x['qty'] === 0 ? "remove {$x['name']}" : "change {$x['name']} from {$x['from']} to {$x['qty']}";
+                return $x['qty'] === 0 ? "$remove {$x['name']}" : "$change {$x['name']} from {$x['from']} to {$x['qty']}";
             }
             $labels = $x['labels'] === [] ? '' : ' ('.implode(', ', $x['labels']).')';
 
-            return "add {$x['qty']} × {$x['name']}$labels, $currency ".number_format($x['unit_minor'] * $x['qty'] / 100, 2);
+            return "$add {$x['qty']} × {$x['name']}$labels, $currency ".number_format($x['unit_minor'] * $x['qty'] / 100, 2);
         }, $pending['changes']);
 
         return implode('; ', $parts);
@@ -166,7 +224,7 @@ final class CartActions
             $row->save();
             $c->refresh();
 
-            return $result('done', Replies::get('done', $language, $this->describe($pending)), ! $row->isPlayground());
+            return $result('done', Replies::get('done', $language, $this->describe($pending, true)), ! $row->isPlayground());
         });
     }
 

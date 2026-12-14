@@ -1,4 +1,4 @@
-// The model can look things up, remember what the guest said and propose cart changes. It writes no cart.
+// The model can look things up, remember what the guest said and ask for cart changes. It writes no cart.
 import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
 import type { Envelope } from '../auth/envelope.js';
@@ -14,9 +14,6 @@ export const toolSchemas = {
   }),
   get_dish_details: z.object({ item_id: z.string().min(1).max(40) }),
   get_restaurant_allergens: z.object({ item_id: z.string().min(1).max(40).optional() }),
-  show_items: z.object({
-    item_ids: z.array(z.string().min(1).max(40)).min(1).max(4).describe('Ids from search_menu to show the guest as cards'),
-  }),
   get_my_cart: z.object({}),
   update_memory: z.object({
     add_likes: z.array(z.string().max(40)).max(5).optional(),
@@ -31,14 +28,14 @@ export const toolSchemas = {
     open_question: z.string().max(160).optional().describe('A guest request still unanswered; empty string clears it'),
   }),
   // Lists, not maps: Gemini rejects the schema a map produces.
-  propose_cart_change: z.object({
+  change_cart: z.object({
     items: z.array(z.object({
       action: z.enum(['add', 'set_quantity']),
       item_id: z.string().max(40).optional().describe('For add: the dish id'),
       line_id: z.string().max(40).optional().describe('For set_quantity: the cart line id from get_my_cart'),
       qty: z.number().int().min(0).max(20).describe('For set_quantity, the new total; 0 removes the line'),
       choices: z.array(z.object({ option_id: z.string().max(40), choice_ids: z.array(z.string().max(40)).max(10) })).max(10).optional()
-        .describe('Chosen choice ids for each option, using the ids get_dish_details lists'),
+        .describe('Chosen choice ids for each option, using the ids from the menu or get_dish_details'),
     })).min(1).max(10),
   }),
 } as const;
@@ -47,10 +44,9 @@ const descriptions: Record<keyof typeof toolSchemas, string> = {
   search_menu: "Search this restaurant's available dishes. Returns at most 8 results with server prices.",
   get_dish_details: 'Details of one dish: description, options, price, availability. Missing fields are null: say "not recorded".',
   get_restaurant_allergens: 'Recorded allergens for a dish, or the restaurant list. An empty list means "not recorded", never "none".',
-  show_items: 'Show up to 4 dishes to the guest as cards with photo, server price and an add button. Use ids from search_menu only.',
   get_my_cart: "This guest's own cart lines with their line ids.",
   update_memory: 'Remember what the guest just told you about their tastes or mood. Only what they actually said.',
-  propose_cart_change: 'Ask the guest to confirm a cart change (add, change quantity or remove). It does not change the cart.',
+  change_cart: "Add, change the quantity of, or remove dishes in this guest's cart. The app applies a clear order at once, asks the guest about anything else, and tells them the result.",
 };
 
 type Choice = { option_id: string; choice_ids: string[] };

@@ -118,7 +118,7 @@ it('refuses a proposal when the guest asked for a different number of dishes', f
     Cache::put('ai:turn:turn-x', ['shown' => [], 'message' => 'pick three items as you suggested and add to cart']);
     $envelope = AiEnvelope::issue($scope['conversation'], 'turn-x');
 
-    toolCall('propose_cart_change', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]]], $envelope)
+    toolCall('change_cart', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]]], $envelope)
         ->assertStatus(422)->assertJsonPath('error', 'count_mismatch');
 });
 
@@ -135,14 +135,14 @@ it('applies a proposal on a typed yes without calling the model, and drops it on
     $guest = guestAt($s['token']);
     Http::fake(['ai.test/*' => function ($request) use ($s) {
         $scope = AiEnvelope::open(json_decode($request->body(), true)['envelope'], app(TenantContext::class));
-        app(Tools::class)->run('propose_cart_change', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]]], $scope);
+        app(Tools::class)->run('change_cart', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]]], $scope);
 
         return Http::response(['text' => 'I have added it to your cart!', 'toolCalls' => [], 'usage' => []]);
     }]);
     $say = fn (string $m) => $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => $m], $guest)->assertOk();
 
     // The model's false claim is never shown: the server asks for confirmation instead.
-    $first = $say('add two teas');
+    $first = $say('two teas');
     expect($first->json('message.text'))->toContain('Please confirm')->not->toContain('I have added')
         ->and($first->json('message.action.id'))->not->toBeNull()
         ->and(DB::table('table_cart_lines')->count())->toBe(0);
@@ -152,7 +152,7 @@ it('applies a proposal on a typed yes without calling the model, and drops it on
     expect((int) DB::table('table_cart_lines')->sum('qty'))->toBe(2);
 
     // A second yes has nothing left to apply.
-    $say('add two teas');
+    $say('two teas');
     $old = json_decode((string) DB::table('assistant_conversations')->value('pending'), true)['id'];
     Http::swap(new Factory);
     said($s, $guest, 'actually, what desserts are there?');
@@ -167,9 +167,9 @@ it('makes it two by setting the quantity, and cannot touch another guest\'s prop
     proposeAndConfirm($s, $mine, [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]])->assertOk();
     $line = toolCall('get_my_cart', [], $mine['envelope'])->assertOk()->json('data.lines.0.line_id');
     toolCall('get_my_cart', [], $other['envelope'])->assertOk()->assertJsonCount(0, 'data.lines');
-    toolCall('propose_cart_change', ['items' => [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 0]]], $other['envelope'])->assertStatus(422);
+    toolCall('change_cart', ['items' => [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 0]]], $other['envelope'])->assertStatus(422);
 
-    toolCall('propose_cart_change', ['items' => [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 2]]], $mine['envelope'])->assertOk();
+    toolCall('change_cart', ['items' => [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 2]]], $mine['envelope'])->assertOk();
     $pending = json_decode((string) DB::table('assistant_conversations')->where('id', $mine['conversation']->id)->value('pending'), true)['id'];
     $this->postJson("/api/v1/t/{$s['token']}/assistant/actions/$pending", ['decision' => 'confirm'], $other['headers'])->assertOk()->assertJsonPath('status', 'expired');
     $this->postJson("/api/v1/t/{$s['token']}/assistant/actions/$pending", ['decision' => 'confirm'], $mine['headers'])->assertOk()->assertJsonPath('status', 'done');

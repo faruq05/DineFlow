@@ -1,7 +1,7 @@
 import { getLang, tr } from "@dineflow/i18n";
-import type { AssistantBlock, AssistantQuickStart, AssistantReply } from "@dineflow/ui";
+import type { AssistantBlock, AssistantQuickStart, AssistantReply, AssistantRespondOptions } from "@dineflow/ui";
 import type { MenuItem } from "@dineflow/mocks";
-import { ApiError, api } from "../api";
+import { ApiError, api, apiStream } from "../api";
 import { ConfirmCard, ItemsCard } from "./cards";
 
 /**
@@ -54,12 +54,21 @@ export function failureReply(error: unknown, prompt: string): AssistantReply {
 }
 
 export function liveRespond(token: string, onOpenItem: (i: MenuItem) => void, onCartChanged: () => void) {
-  return async (prompt: string): Promise<AssistantReply> => {
+  return async (prompt: string, { signal, onText }: AssistantRespondOptions = {}): Promise<AssistantReply> => {
+    let text = "";
     try {
-      const r = await api<Posted>(`/t/${token}/assistant/messages`, { method: "POST", body: { message: prompt, locale: getLang() } });
+      const r = await apiStream<Posted>(
+        `/t/${token}/assistant/messages`,
+        { message: prompt, locale: getLang() },
+        (delta) => { text += delta; onText?.(text); },
+        signal,
+      );
       if (r.cart_changed) onCartChanged();
       return { blocks: blocksFor(r.message, onOpenItem, decider(token, onCartChanged)) };
     } catch (e) {
+      // The reply was cut off, but the server may already have changed the cart.
+      onCartChanged();
+      if (signal?.aborted) return { blocks: [{ type: "text", text: tr("Stopped. Check your cart if you asked for a change.") }] };
       return failureReply(e, prompt);
     }
   };

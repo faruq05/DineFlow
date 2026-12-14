@@ -3,7 +3,9 @@
 namespace App\Support\Ai;
 
 use App\Http\Middleware\VerifyInternalAi;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -23,14 +25,8 @@ class AiClient
         if (! config('ai.enabled') || strlen((string) config('ai.secret')) < 32 || $this->breaker->isOpen()) {
             return ['ok' => false, 'kind' => 'unavailable'];
         }
-        $path = '/internal/ai/summarize';
-        $ts = (string) time();
-        $id = (string) Str::uuid();
-        $body = json_encode($payload);
         try {
-            $res = Http::timeout((int) config('ai.turn_timeout_seconds'))->connectTimeout(3)
-                ->withHeaders(['X-Dineflow-Timestamp' => $ts, 'X-Dineflow-Request-Id' => $id, 'X-Dineflow-Signature' => VerifyInternalAi::sign((string) config('ai.secret'), 'POST', $path, $ts, $id, $body)])
-                ->withBody($body, 'application/json')->post(rtrim((string) config('ai.url'), '/').$path);
+            $res = $this->post('/internal/ai/summarize', (string) json_encode($payload));
         } catch (ConnectionException) {
             return ['ok' => false, 'kind' => 'timeout'];
         }
@@ -43,7 +39,7 @@ class AiClient
 
     /**
      * @param  array<string, mixed>  $payload
-     * @return array{ok: true, text: string, usage: array<string, mixed>, tool_calls: list<array<string, mixed>>}|array{ok: false, kind: string, detail?: string}
+     * @return array{ok: true, text: string, usage: array<string, mixed>, tool_calls: list<array<string, mixed>>, timing: array<string, mixed>}|array{ok: false, kind: string, detail?: string}
      */
     public function turn(array $payload): array
     {
@@ -54,19 +50,11 @@ class AiClient
             return ['ok' => false, 'kind' => 'breaker_open'];
         }
 
-        $body = json_encode($payload);
+        $body = (string) json_encode($payload);
         // One retry, only when the connection itself failed. Timeouts and quota errors are not retried.
         for ($attempt = 1; ; $attempt++) {
-            $path = '/internal/ai/turn';
-            $ts = (string) time();
-            $id = (string) Str::uuid();
             try {
-                $res = Http::timeout((int) config('ai.turn_timeout_seconds'))->connectTimeout(3)
-                    ->withHeaders([
-                        'X-Dineflow-Timestamp' => $ts,
-                        'X-Dineflow-Request-Id' => $id,
-                        'X-Dineflow-Signature' => VerifyInternalAi::sign((string) config('ai.secret'), 'POST', $path, $ts, $id, $body),
-                    ])->withBody($body, 'application/json')->post(rtrim((string) config('ai.url'), '/').$path);
+                $res = $this->post('/internal/ai/turn', $body);
             } catch (ConnectionException $e) {
                 if ($attempt === 1 && ! str_contains($e->getMessage(), 'timed out')) {
                     continue;
@@ -79,7 +67,7 @@ class AiClient
             if ($res->successful() && is_string($res->json('text'))) {
                 $this->breaker->success();
 
-                return ['ok' => true, 'text' => $res->json('text'), 'usage' => (array) $res->json('usage', []), 'tool_calls' => (array) $res->json('toolCalls', [])];
+                return ['ok' => true, 'text' => $res->json('text'), 'usage' => (array) $res->json('usage', []), 'tool_calls' => (array) $res->json('toolCalls', []), 'timing' => (array) $res->json('timing', [])];
             }
 
             $this->breaker->failure();
@@ -87,5 +75,80 @@ class AiClient
 
             return ['ok' => false, 'kind' => $kind === 'quota' ? 'quota' : ($res->status() === 503 ? 'unavailable' : 'error'), 'detail' => (string) $res->json('detail')];
         }
+    }
+
+    /**
+     * A turn whose text arrives as the model writes it. Each piece goes to $onDelta, which returns
+     * false when nobody is waiting any more; closing the connection then stops the model too.
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  \Closure(string): bool  $onDelta
+     * @return array{ok: true, text: string, usage: array<string, mixed>, tool_calls: list<array<string, mixed>>, timing: array<string, mixed>}|array{ok: false, kind: string, detail?: string}
+     */
+    public function stream(array $payload, \Closure $onDelta): array
+    {
+        if (! config('ai.enabled') || strlen((string) config('ai.secret')) < 32) {
+            return ['ok' => false, 'kind' => 'unavailable'];
+        }
+        if ($this->breaker->isOpen()) {
+            return ['ok' => false, 'kind' => 'breaker_open'];
+        }
+        $limit = (int) config('ai.turn_timeout_seconds');
+        $deadline = microtime(true) + $limit;
+        try {
+            $res = $this->post('/internal/ai/turn', (string) json_encode($payload + ['stream' => true]), ['stream' => true, 'read_timeout' => $limit]);
+            if (! $res->successful()) {
+                $this->breaker->failure();
+
+                return ['ok' => false, 'kind' => $res->json('kind') === 'quota' ? 'quota' : 'error', 'detail' => (string) $res->json('detail')];
+            }
+            $body = $res->toPsrResponse()->getBody();
+            while (! $body->eof() && microtime(true) < $deadline) {
+                $line = json_decode(Utils::readLine($body), true);
+                if (! is_array($line)) {
+                    continue;
+                }
+                if ($line['t'] === 'delta' || $line['t'] === 'tool') {
+                    if (! $onDelta($line['t'] === 'delta' ? (string) $line['text'] : '')) {
+                        $body->close();
+
+                        return ['ok' => false, 'kind' => 'cancelled'];
+                    }
+
+                    continue;
+                }
+                if ($line['t'] === 'done') {
+                    $this->breaker->success();
+
+                    return ['ok' => true, 'text' => (string) $line['text'], 'usage' => (array) ($line['usage'] ?? []), 'tool_calls' => (array) ($line['toolCalls'] ?? []), 'timing' => (array) ($line['timing'] ?? [])];
+                }
+                $this->breaker->failure();
+                $kind = (string) ($line['kind'] ?? '');
+
+                return ['ok' => false, 'kind' => $kind === 'quota' ? 'quota' : 'unavailable', 'detail' => (string) ($line['detail'] ?? '')];
+            }
+        } catch (ConnectionException|\RuntimeException $e) {
+            $this->breaker->failure();
+
+            return ['ok' => false, 'kind' => str_contains($e->getMessage(), 'timed out') ? 'timeout' : 'unavailable'];
+        }
+        // The connection ended without "done": the reply is incomplete and must not count.
+        $this->breaker->failure();
+
+        return ['ok' => false, 'kind' => microtime(true) < $deadline ? 'error' : 'timeout', 'detail' => 'the reply stopped before it was complete'];
+    }
+
+    /** @param array<string, mixed> $options */
+    private function post(string $path, string $body, array $options = []): Response
+    {
+        $ts = (string) time();
+        $id = (string) Str::uuid();
+
+        return Http::timeout((int) config('ai.turn_timeout_seconds'))->connectTimeout(3)->withOptions($options)
+            ->withHeaders([
+                'X-Dineflow-Timestamp' => $ts,
+                'X-Dineflow-Request-Id' => $id,
+                'X-Dineflow-Signature' => VerifyInternalAi::sign((string) config('ai.secret'), 'POST', $path, $ts, $id, $body),
+            ])->withBody($body, 'application/json')->post(rtrim((string) config('ai.url'), '/').$path);
     }
 }

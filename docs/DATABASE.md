@@ -15,7 +15,7 @@ Every tenant table has `tenant_id` (not null, foreign key, indexed). Money colum
 | `assistant_configs`, `assistant_config_versions` | Per-restaurant AI settings: draft and published versions | |
 | `assistant_access_logs` | Who listed, viewed or deleted guest chats | |
 | `assistant_messages` | Guest and assistant messages; `blocks` hold dish ids only, cards are rebuilt from the menu | |
-| `assistant_usage` | One row per model call: provider, model, tokens, latency, status, tool results, corrections, playground and summary flags | |
+| `assistant_usage` | One row per model call: provider, model, tokens, latency, status, tool results, corrections, playground and summary flags, time to first sentence, provider time, model calls, stalled calls, fallback used | |
 | `table_cart_lines` | The shared cart before ordering; `guest_id` is the owner | |
 | `orders`, `order_items` | Orders, with names, prices and `charges` lines copied at order time (older tax/service columns are no longer written) | order number unique per tenant |
 | `order_status_logs` | Who changed an order's status | |

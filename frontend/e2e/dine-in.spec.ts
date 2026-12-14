@@ -110,6 +110,8 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await diner.getByRole("button", { name: "Back to my order" }).click();
     for (const number of ["#1001", "#1002"]) await expect(diner.getByRole("listitem").filter({ hasText: number }).first()).toBeVisible(); // the guest's history
     await diner.getByRole("button", { name: "Pay with cash" }).click();
+    // Tracking has a rating button too: wait for the cash screen, or a late reply moves the page.
+    await expect(diner.getByRole("heading", { name: "Your order has been received!" })).toBeVisible();
     await diner.getByRole("button", { name: "Rate your meal" }).click();
     await diner.getByRole("radio", { name: "5 of 5 stars" }).click();
     await diner.getByLabel("Tell us about it (optional)").fill("Lovely food");

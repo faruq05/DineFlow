@@ -112,6 +112,11 @@ services:
       AI_ALLOW_PAID: ${AI_ALLOW_PAID:-false}
       AI_GEMINI_MODEL: ${AI_GEMINI_MODEL:-gemini-3.5-flash-lite}
       AI_GROQ_MODEL: ${AI_GROQ_MODEL:-openai/gpt-oss-20b}
+      # A second free provider for when the first stalls or is out of quota. Empty turns it off.
+      AI_FALLBACK_PROVIDER: ${AI_FALLBACK_PROVIDER-groq}
+      AI_CALL_TIMEOUT_MS: ${AI_CALL_TIMEOUT_MS:-7000}
+      # Optional stronger model of the main provider for involved messages only.
+      AI_STRONG_MODEL: ${AI_STRONG_MODEL:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       AI_INTERNAL_SECRET: ${AI_INTERNAL_SECRET:-}

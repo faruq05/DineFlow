@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { loadConfig } from './config/env.js';
 import { ReplayCache, verifyRequest } from './auth/signing.js';
 import { parseEnvelope } from './auth/envelope.js';
-import { createProvider, ProviderUnavailable } from './providers/index.js';
+import { createProviders, isInvolved, ProviderUnavailable } from './providers/index.js';
 import { createLaravelClient } from './tools/laravel.js';
 import { buildTools } from './tools/definitions.js';
 import { runTurn, summarize } from './agent.js';
@@ -17,6 +17,7 @@ const TurnBody = z.object({
   message: z.string().min(1).max(1000),
   settings: Settings.prefault({}),
   context: Context.prefault({}),
+  stream: z.boolean().default(false),
 });
 
 const SummarizeBody = z.object({
@@ -45,10 +46,20 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
-function within<T>(ms: number, work: Promise<T>): Promise<T> {
+function within<T>(ms: number, work: (signal: AbortSignal) => Promise<T>, gone = new AbortController()): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new ProviderUnavailable('turn timed out', 'upstream')), ms); });
-  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+  const late = new Promise<never>((_, rej) => {
+    timer = setTimeout(() => { rej(new ProviderUnavailable('turn timed out', 'upstream')); gone.abort(); }, ms);
+  });
+  return Promise.race([work(gone.signal), late]).finally(() => clearTimeout(timer));
+}
+
+/** The error body Laravel gets: the reason goes to the owner's error list, with keys removed. */
+function failure(err: unknown) {
+  console.error(`turn failed: ${describeError(err)}`);
+  if (err instanceof ProviderUnavailable) return { status: 503, body: { error: 'unavailable', kind: err.kind, detail: describeError(err.detail ?? err.message).slice(0, 280) } };
+  if (err instanceof z.ZodError || err instanceof SyntaxError) return { status: 422, body: { error: 'invalid' } };
+  return { status: 500, body: { error: 'internal' } };
 }
 
 export function createApp(env: NodeJS.ProcessEnv = process.env) {
@@ -73,23 +84,33 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
     try {
       if (path === '/internal/ai/summarize') {
         const part = SummarizeBody.parse(JSON.parse(raw));
-        return send(res, 200, await within(config.turnTimeoutMs, summarize(createProvider(config), part.previous, part.messages)));
+        return send(res, 200, await within(config.turnTimeoutMs, () => summarize(createProviders(config), part.previous, part.messages, config.callTimeoutMs)));
       }
       const body = TurnBody.parse(JSON.parse(raw));
       const envelope = parseEnvelope(body.envelope);
-      const provider = createProvider(config);
-      const out = await within(config.turnTimeoutMs, runTurn(provider, buildTools(envelope, callTool), {
-        restaurantName: body.restaurant_name, history: body.history, message: body.message, settings: body.settings, context: body.context,
-      }));
-      return send(res, 200, out);
-    } catch (err) {
-      console.error(`turn failed: ${describeError(err)}`);
-      // The reason goes to Laravel for the owner's error list, with keys removed.
-      if (err instanceof ProviderUnavailable) {
-        return send(res, 503, { error: 'unavailable', kind: err.kind, detail: describeError(err.detail ?? err.message).slice(0, 280) });
+      const providers = createProviders(config, isInvolved(body.message));
+      const input = { restaurantName: body.restaurant_name, history: body.history, message: body.message, settings: body.settings, context: body.context };
+      // Laravel closing the connection means the guest left or cancelled: stop paying for the answer.
+      const gone = new AbortController();
+      res.on('close', () => { if (!res.writableEnded) gone.abort(); });
+      const run = (onText?: (delta: string) => void, onTool?: (name: string) => void) =>
+        within(config.turnTimeoutMs, (signal) => runTurn(providers, buildTools(envelope, callTool), input, { callTimeoutMs: config.callTimeoutMs, onText, onTool, signal }), gone);
+
+      if (!body.stream) return send(res, 200, await run());
+
+      // One JSON object per line: pieces of text, then "done" or "error".
+      res.writeHead(200, { 'content-type': 'application/x-ndjson', 'x-accel-buffering': 'no' });
+      const line = (data: object) => { if (!res.destroyed) res.write(`${JSON.stringify(data)}\n`); };
+      try {
+        const out = await run((delta) => line({ t: 'delta', text: delta }), (name) => line({ t: 'tool', name }));
+        line({ t: 'done', ...out });
+      } catch (err) {
+        line({ t: 'error', ...failure(err).body });
       }
-      if (err instanceof z.ZodError || err instanceof SyntaxError) return send(res, 422, { error: 'invalid' });
-      return send(res, 500, { error: 'internal' });
+      return res.end();
+    } catch (err) {
+      const { status, body } = failure(err);
+      return send(res, status, body);
     }
   });
 }

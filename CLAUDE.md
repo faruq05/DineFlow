@@ -49,6 +49,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Order board and after the meal (2026-12-14):** one board (Submitted, Accepted, Preparing, Ready, Served) with drag to the next step and a details panel; the counter cannot settle until everything is served; cash confirmation, one review per order (`order_reviews`) and thank-you screens.
 
 - **AI Waiter control center (2026-12-14, Phase 2, on `dev`):** memory, summaries and references; model only proposes cart changes (guest confirms); reply checks; typo/Banglish search; owner "AI Waiter" page (behaviour, instructions, versions, playground, chats, usage); 30-day purge; dashboard keyword mock removed. Laravel is the source of truth for all of it (`Modules/Assistant`); the prompt is `ai-service/src/prompt`. Tests: 142 backend, 30 ai-service, 4 Playwright.
+- **AI waiter behaviour, speed, streaming (2026-12-15, on `dev`):** a clear order is added at once (`OrderIntent`, `CartActions::change`); removals still ask. Cards for every dish a reply names. Matching dishes are sent with the message. `ReplyGuard` checks each sentence against menu data. Replies stream (Node NDJSON → Laravel SSE → React, with Stop). Optional Groq fallback and stronger model (`AI_FALLBACK_PROVIDER`, `AI_STRONG_MODEL`). Tests: 191 backend, 38 ai-service, 4 Playwright.
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
@@ -59,7 +60,8 @@ Read this file at session start; open other docs only for the current task. Upda
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
 - [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
 
-- [ ] AI replies take 1 to 15 s on the Gemini free tier; soft claims ("quick", "light") are not checked
+- [ ] AI replies: usually 2 to 8 s on the free tier, sometimes 15 s (targets were 2 to 5 s); Groq reports no token counts when streaming
+- [ ] AI admin additions waiting for Omor (`docs/AI_WAITER_UPDATE_PLAN.md` §5): ingredients, spice level, recommended/special/offers, popularity, policies
 
 ## 4. Errors faced (open)
 - Host port 5432 is used by native Windows PostgreSQL (14, 19). Docker Postgres is on 5433. Don't stop those services without asking.
@@ -83,7 +85,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - **AI waiter "not available"** (2026-12-14), three causes in turn: migration not run on the dev DB; nginx still on its old config (after changing `docker/nginx/default.conf`: `docker compose -f docker/compose.yml restart nginx`); Gemini 400 on tool schemas (no `.positive()` or `z.record` in tool inputs). The real reason is in `logs ai`.
 - A stuck `docker compose build` ran >30 min; killed, rebuilt with `--progress=plain` (done in <1 min).
 
-- AI turns timing out: free-tier calls sometimes stall 15 s; `agent.ts` abandons a call after 9 s and retries once. After editing `ai-service/`, rebuild: `docker compose -f docker/compose.yml --profile ai up -d --build ai`.
+- AI turns timing out: free-tier calls sometimes stall 15 s; `agent.ts` abandons a silent call after 7 s (`AI_CALL_TIMEOUT_MS`) and hands over to the fallback, or retries once. After editing `ai-service/`, rebuild: `docker compose -f docker/compose.yml --profile ai up -d --build ai`.
 
 ## Dev env (Docker, Windows + Docker Desktop + WSL 2)
 Secrets: `docker/.env` (`DB_PASSWORD`) and `backend/.env` (gitignored); copy from `docker/.env.example`.

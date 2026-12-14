@@ -17,13 +17,13 @@ describe('tool definitions', () => {
   it('sends cart choices to Laravel as a map of option id to choice ids', async () => {
     let sent: unknown;
     const tools = buildTools(envelope, async (_name, args) => { sent = args; return { ok: true, data: {} }; });
-    const propose = tools.find((t) => t.name === 'propose_cart_change')!;
-    await propose.invoke({ items: [{ action: 'add', item_id: 'd1', qty: 1, choices: [{ option_id: 'size', choice_ids: ['large'] }] }] });
+    const change = tools.find((t) => t.name === 'change_cart')!;
+    await change.invoke({ items: [{ action: 'add', item_id: 'd1', qty: 1, choices: [{ option_id: 'size', choice_ids: ['large'] }] }] });
     expect(sent).toEqual({ items: [{ action: 'add', item_id: 'd1', qty: 1, choices: { size: ['large'] } }] });
   });
 
-  it('offers no tool that writes a cart', () => {
-    expect(Object.keys(toolSchemas)).not.toContain('add_to_cart');
+  it('has one cart tool, and Laravel decides what it does', () => {
+    expect(Object.keys(toolSchemas).filter((n) => n.includes('cart'))).toEqual(['get_my_cart', 'change_cart']);
   });
 });
 

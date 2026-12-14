@@ -7,7 +7,11 @@ final class Replies
 {
     private const TEXT = [
         'confirm' => ['en' => 'Please confirm: :what. Tap Confirm or reply "yes".', 'bn' => 'অনুগ্রহ করে নিশ্চিত করুন: :what। Confirm চাপুন অথবা "হ্যাঁ" লিখুন।', 'banglish' => 'Please confirm korun: :what. Confirm chapun othoba "haa" likhun.'],
-        'done' => ['en' => 'Your cart is updated (:what).', 'bn' => 'আপনার কার্ট আপডেট হয়েছে (:what)।', 'banglish' => 'Apnar cart update hoyeche (:what).'],
+        'ask_staff' => ['en' => 'I cannot guarantee that for allergies. Please ask a member of staff.', 'bn' => 'অ্যালার্জির ব্যাপারে আমি নিশ্চয়তা দিতে পারি না। অনুগ্রহ করে কর্মীদের জিজ্ঞেস করুন।', 'banglish' => 'Allergy-r byapare ami guarantee dite pari na. Please staff-ke jigesh korun.'],
+        'no_offers' => ['en' => 'I have no specials or offers recorded. Please ask a member of staff.', 'bn' => 'আমার কাছে কোনো বিশেষ পদ বা অফারের তথ্য নেই। অনুগ্রহ করে কর্মীদের জিজ্ঞেস করুন।', 'banglish' => 'Amar kache kono special ba offer-er tothyo nei. Please staff-ke jigesh korun.'],
+        'not_recorded' => ['en' => 'The restaurant has not recorded that, so I cannot say. Please ask a member of staff.', 'bn' => 'রেস্তোরাঁ এই তথ্যটি লিখে রাখেনি, তাই আমি বলতে পারছি না। অনুগ্রহ করে কর্মীদের জিজ্ঞেস করুন।', 'banglish' => 'Restaurant ei tothyo likhe rakheni, tai ami bolte parchi na. Please staff-ke jigesh korun.'],
+        'which' => ['en' => 'Which one would you like: :what?', 'bn' => 'কোনটি নেবেন: :what?', 'banglish' => 'Konta niben: :what?'],
+        'done' => ['en' => 'Your cart is updated: :what.', 'bn' => 'আপনার কার্ট আপডেট হয়েছে (:what)।', 'banglish' => 'Apnar cart update hoyeche (:what).'],
         'cancelled' => ['en' => 'Okay, I have not changed your cart.', 'bn' => 'ঠিক আছে, আপনার কার্টে কোনো পরিবর্তন করিনি।', 'banglish' => 'Thik ache, apnar cart-e kono poriborton korini.'],
         'expired' => ['en' => 'That request has expired, so your cart is unchanged. Tell me again what you would like.', 'bn' => 'অনুরোধটির সময় শেষ, তাই কার্ট অপরিবর্তিত আছে। আবার বলুন কী নেবেন।', 'banglish' => 'Request-tar somoy sesh, tai cart agar motoi ache. Abar bolun ki niben.'],
         'failed' => ['en' => 'I could not change your cart: :what Your cart is unchanged.', 'bn' => 'কার্ট পরিবর্তন করা যায়নি: :what আপনার কার্ট অপরিবর্তিত আছে।', 'banglish' => 'Cart change kora jayni: :what Apnar cart agar motoi ache.'],

@@ -28,7 +28,13 @@ class UsageController extends Controller
             return [
                 'turns' => $set->count(),
                 'ok' => $ok->count(),
-                'failed' => $set->where('status', '!=', 'ok')->count(),
+                'failed' => $set->whereNotIn('status', ['ok', 'cancelled'])->count(),
+                'cancelled' => $set->where('status', 'cancelled')->count(),
+                'timeouts' => (int) $set->sum('timeouts'),
+                'fallbacks' => $set->where('fallback', true)->count(),
+                'avg_first_reply_ms' => (int) round((float) $ok->whereNotNull('ttft_ms')->avg('ttft_ms')),
+                'avg_provider_ms' => (int) round((float) $ok->whereNotNull('provider_ms')->avg('provider_ms')),
+                'avg_model_calls' => round((float) $ok->where('model_calls', '>', 0)->avg('model_calls'), 1),
                 'input_tokens' => (int) $set->sum('input_tokens'),
                 'output_tokens' => (int) $set->sum('output_tokens'),
                 'avg_latency_ms' => (int) round((float) $ok->avg('latency_ms')),
@@ -47,8 +53,8 @@ class UsageController extends Controller
             'messages' => AssistantMessage::query()->whereIn('conversation_id', $guests)->where('role', 'guest')->count(),
             'by_model' => $rows->where('status', 'ok')->groupBy(fn ($r) => ($r->provider ?? '?').' / '.($r->model ?? '?'))
                 ->map(fn ($set, $key) => ['model' => $key] + $summary($set))->values(),
-            'failures' => $rows->where('status', '!=', 'ok')->groupBy('status')->map->count(),
-            'recent_errors' => $all->where('status', '!=', 'ok')->take(10)->map(fn ($r) => [
+            'failures' => $rows->whereNotIn('status', ['ok', 'cancelled'])->groupBy('status')->map->count(),
+            'recent_errors' => $all->whereNotIn('status', ['ok', 'cancelled'])->take(10)->map(fn ($r) => [
                 'at' => $r->created_at->toIso8601String(), 'status' => $r->status, 'detail' => $r->error_detail, 'test' => $r->is_test, 'purpose' => $r->purpose,
             ])->values(),
             'other_calls' => [

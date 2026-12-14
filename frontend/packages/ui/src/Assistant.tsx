@@ -7,7 +7,7 @@ import { cx } from "./cx";
 import { Icon } from "./Icon";
 import { clampPos, useDrag, type Pos } from "./useDrag";
 
-interface Turn { id: number; ask: string; understood?: string[]; blocks: AssistantBlock[] | null }
+interface Turn { id: number; ask: string; understood?: string[]; blocks: AssistantBlock[] | null; partial?: string }
 
 const ORB = 60;
 const panelSize = () => ({ w: Math.min(384, window.innerWidth - 16), h: Math.min(600, window.innerHeight - 16) });
@@ -106,6 +106,7 @@ function Panel({ title, note, greeting, quickStarts, respond, loadHistory, place
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = turns.some((t) => t.blocks === null);
+  const stop = useRef<AbortController | null>(null);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
   useEffect(() => {
@@ -118,7 +119,7 @@ function Panel({ title, note, greeting, quickStarts, respond, loadHistory, place
     // Load once when the panel opens; a new loadHistory function must not reload it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { const el = scroller.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [turns]);
+  useEffect(() => { const el = scroller.current; if (el) el.scrollTo?.({ top: el.scrollHeight, behavior: "smooth" }); }, [turns]);
 
   async function ask(text: string) {
     const prompt = text.trim();
@@ -126,11 +127,13 @@ function Panel({ title, note, greeting, quickStarts, respond, loadHistory, place
     const id = nextId.current++;
     setDraft("");
     setTurns((t) => [...t, { id, ask: prompt, blocks: null }]);
-    const [reply] = await Promise.all([
-      Promise.resolve().then(() => respond(prompt)).catch((): AssistantReply => ({ blocks: [{ type: "text", text: tr("Something went wrong. Please try again.") }] })),
-      new Promise((r) => setTimeout(r, 500)),
-    ]);
-    setTurns((t) => t.map((x) => (x.id === id ? { ...x, blocks: reply.blocks, understood: reply.understood } : x)));
+    const controller = new AbortController();
+    stop.current = controller;
+    const onText = (partial: string) => setTurns((t) => t.map((x) => (x.id === id && x.blocks === null ? { ...x, partial } : x)));
+    const reply = await Promise.resolve()
+      .then(() => respond(prompt, { signal: controller.signal, onText }))
+      .catch((): AssistantReply => ({ blocks: [{ type: "text", text: tr("Something went wrong. Please try again.") }] }));
+    setTurns((t) => t.map((x) => (x.id === id ? { ...x, blocks: reply.blocks, understood: reply.understood, partial: undefined } : x)));
   }
 
   const asked = useRef<number | null>(null);
@@ -193,9 +196,13 @@ function Panel({ title, note, greeting, quickStarts, respond, loadHistory, place
                 )}
               </div>
               {t.blocks === null ? (
-                <p className="df-glass-inner flex w-fit gap-1.5 rounded-full px-4 py-3" aria-label={tr("Thinking")}>
-                  {[0, 1, 2].map((i) => <span key={i} className="size-2 rounded-full bg-primary" style={{ animation: `df-dot 1s ${i * 0.15}s infinite` }} />)}
-                </p>
+                t.partial ? (
+                  <p className="df-glass-inner max-w-[92%] rounded-lg rounded-bl-sm px-4 py-3 text-sm" aria-busy="true">{t.partial}<span aria-hidden className="ml-1 inline-block size-2 rounded-full bg-primary align-middle" style={{ animation: "df-dot 1s infinite" }} /></p>
+                ) : (
+                  <p className="df-glass-inner flex w-fit gap-1.5 rounded-full px-4 py-3" aria-label={tr("Thinking")}>
+                    {[0, 1, 2].map((i) => <span key={i} className="size-2 rounded-full bg-primary" style={{ animation: `df-dot 1s ${i * 0.15}s infinite` }} />)}
+                  </p>
+                )
               ) : t.blocks.map((b, i) => <BlockView key={i} block={b} onAsk={ask} onAct={(a) => act(t.id, a)} />)}
             </li>
           ))}
@@ -216,7 +223,9 @@ function Panel({ title, note, greeting, quickStarts, respond, loadHistory, place
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(draft); }} className="flex items-center gap-2">
           <input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={tr("Ask the assistant")} placeholder={placeholder}
             className="df-glass-inner h-11 min-w-0 flex-1 rounded-full px-4 text-sm placeholder:text-muted focus:border-primary" />
-          <Button type="submit" size="icon" aria-label={tr("Send")} disabled={!draft.trim() || busy}><Icon name="send" size={18} /></Button>
+          {busy
+            ? <Button type="button" size="icon" variant="outline" aria-label={tr("Stop")} onClick={() => stop.current?.abort()}><Icon name="close" size={18} /></Button>
+            : <Button type="submit" size="icon" aria-label={tr("Send")} disabled={!draft.trim()}><Icon name="send" size={18} /></Button>}
         </form>
       </footer>
     </section>

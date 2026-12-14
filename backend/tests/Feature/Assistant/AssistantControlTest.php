@@ -76,9 +76,9 @@ it('tests the draft in the playground without touching any cart, table or order'
     Http::fake(['ai.test/*' => function ($request) use (&$sent, $s) {
         $sent = json_decode($request->body(), true);
         $scope = AiEnvelope::open($sent['envelope'], app(TenantContext::class));
-        app(Tools::class)->run('propose_cart_change', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]]], $scope);
+        app(Tools::class)->run('change_cart', ['items' => [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]]], $scope);
 
-        return Http::response(['text' => 'ok', 'toolCalls' => [['name' => 'propose_cart_change', 'ok' => true]], 'usage' => ['inputTokens' => 9]]);
+        return Http::response(['text' => 'ok', 'toolCalls' => [['name' => 'change_cart', 'ok' => true]], 'usage' => ['inputTokens' => 9]]);
     }]);
     $base = '/api/v1/dashboard/assistant/playground/conversations';
     $id = $this->postJson($base, [], $s['h'])->assertCreated()->json('id');

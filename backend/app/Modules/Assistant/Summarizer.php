@@ -17,9 +17,9 @@ use Illuminate\Support\Str;
  */
 class Summarizer
 {
-    private const KEEP = 14;
+    private const KEEP = 10;
 
-    private const WHEN_OVER = 22;
+    private const WHEN_OVER = 16;
 
     public function __construct(private TenantContext $context, private AiClient $ai) {}
 

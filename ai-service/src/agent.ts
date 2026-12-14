@@ -1,24 +1,110 @@
 // One turn of the waiter. The model may call tools (max 5 rounds). It never computes prices, taxes or
-// availability and cannot change a cart: those stay in Laravel.
-import { AIMessage, HumanMessage, SystemMessage, ToolMessage, type BaseMessage } from '@langchain/core/messages';
+// availability and never writes a cart itself: those stay in Laravel.
+import { AIMessage, HumanMessage, SystemMessage, ToolMessage, type AIMessageChunk, type BaseMessage } from '@langchain/core/messages';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import type { AiProvider } from './providers/index.js';
-import { classifyError } from './providers/index.js';
+import { classifyError, isQuota, isResting, rest } from './providers/index.js';
 import { buildPrompt, SUMMARY_PROMPT, type Context, type Settings } from './prompt/index.js';
 
 export const MAX_TOOL_ROUNDS = 5;
 // A free-tier call sometimes stalls for 15 s or more while the next one answers in under a second.
-export const CALL_TIMEOUT_MS = 9000;
+export const CALL_TIMEOUT_MS = 7000;
 
-/** One model call, abandoned and tried once more if it stalls. */
-async function ask(model: Pick<AiProvider['chat'], 'invoke'>, messages: BaseMessage[], timeoutMs: number): Promise<AIMessage> {
-  for (let attempt = 1; ; attempt++) {
-    const signal = AbortSignal.timeout(timeoutMs);
-    try {
-      return (await model.invoke(messages, { signal })) as AIMessage;
-    } catch (err) {
-      if (attempt > 1 || !signal.aborted) throw err;
-      console.error(`model call stalled for ${timeoutMs} ms; trying once more`);
+export interface RunOptions {
+  /** How long a model call may stay silent: before its first piece, and between pieces. */
+  callTimeoutMs?: number;
+  /** Set to stream: called with each piece of text as the model writes it. */
+  onText?: (delta: string) => void;
+  /** Called after each tool has run, so what it did can be shown before the model speaks again. */
+  onTool?: (name: string) => void;
+  /** Aborted when nobody is waiting for the answer any more. */
+  signal?: AbortSignal;
+}
+
+export interface Timing { providerMs: number; modelCalls: number; timeouts: number; fallback: boolean }
+
+interface Candidate { provider: AiProvider; model: Pick<AiProvider['chat'], 'invoke' | 'stream'> }
+
+/** Rejects as soon as the signal does, whether or not the client library listens to it. */
+function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(new Error('aborted'));
+    if (signal.aborted) return stop();
+    signal.addEventListener('abort', stop, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+  });
+}
+
+/** Gemini writes replies as lists of parts, which Groq refuses: give it plain text and the tool calls. */
+function messagesFor(provider: AiProvider, messages: BaseMessage[]): BaseMessage[] {
+  if (provider.name !== 'groq') return messages;
+  return messages.map((m) => (m instanceof AIMessage && typeof m.content !== 'string'
+    ? new AIMessage({ content: contentText(m), tool_calls: m.tool_calls })
+    : m));
+}
+
+/**
+ * One model call. A stalled or failing model hands over to the next one; with only one, a stall is
+ * tried once more. Once text has reached the guest nothing is retried: it would be said twice.
+ */
+async function ask(candidates: Candidate[], state: { at: number }, messages: BaseMessage[], timing: Timing, options: RunOptions): Promise<{ reply: AIMessage; used: AiProvider }> {
+  const limit = options.callTimeoutMs ?? CALL_TIMEOUT_MS;
+  for (let i = state.at; ; i++) {
+    const { provider, model } = candidates[i]!;
+    const last = i === candidates.length - 1;
+    if (!last && isResting(provider)) continue;
+    const tries = candidates.length === 1 ? 2 : 1;
+    const input = messagesFor(provider, messages);
+    for (let attempt = 1; attempt <= tries; attempt++) {
+      const stall = new AbortController();
+      let timer = setTimeout(() => stall.abort(), limit);
+      const signal = options.signal ? AbortSignal.any([stall.signal, options.signal]) : stall.signal;
+      const started = Date.now();
+      let spoke = false;
+      timing.modelCalls++;
+      try {
+        let reply: AIMessage;
+        if (!options.onText) {
+          reply = (await abortable(model.invoke(input, { signal }), signal)) as AIMessage;
+        } else {
+          const stream = await abortable(model.stream(input, { signal }), signal);
+          const chunks = stream[Symbol.asyncIterator]();
+          let all: AIMessageChunk | undefined;
+          for (;;) {
+            const next = await abortable(chunks.next(), signal);
+            if (next.done) break;
+            clearTimeout(timer);
+            timer = setTimeout(() => stall.abort(), limit);
+            const chunk = next.value as AIMessageChunk;
+            all = all ? all.concat(chunk) : chunk;
+            const text = contentText(chunk);
+            if (text) {
+              spoke = true;
+              options.onText(text);
+            }
+          }
+          if (!all) throw new Error('empty reply');
+          reply = all;
+        }
+        state.at = i;
+        if (provider.fallback) timing.fallback = true;
+        return { reply, used: provider };
+      } catch (err) {
+        if (spoke || options.signal?.aborted) throw err;
+        const quota = isQuota(err instanceof Error ? err.message : String(err));
+        if (quota) rest(provider);
+        if (stall.signal.aborted) {
+          timing.timeouts++;
+          console.error(`${provider.model} was silent for ${limit} ms`);
+          if (attempt < tries) continue;
+        }
+        if (last) throw err;
+        console.error(`handing over from ${provider.model}`);
+        break;
+      } finally {
+        clearTimeout(timer);
+        timing.providerMs += Date.now() - started;
+      }
     }
   }
 }
@@ -34,24 +120,39 @@ export interface TurnInput {
 /** What one tool call did, for monitoring and the owner's playground. */
 export interface ToolCallRecord { name: string; ok: boolean; args: string; result: string }
 export interface Usage { provider: string; model: string; inputTokens: number; outputTokens: number }
-export interface TurnOutput { text: string; toolCalls: ToolCallRecord[]; usage: Usage }
+export interface TurnOutput { text: string; toolCalls: ToolCallRecord[]; usage: Usage; timing: Timing }
 
 const clip = (s: string) => (s.length > 600 ? `${s.slice(0, 600)}…` : s);
 
-export async function runTurn(provider: AiProvider, tools: StructuredToolInterface[], input: TurnInput, callTimeoutMs = CALL_TIMEOUT_MS): Promise<TurnOutput> {
-  const model = provider.chat.bindTools?.(tools) ?? provider.chat;
+export async function runTurn(providers: AiProvider | AiProvider[], tools: StructuredToolInterface[], input: TurnInput, options: RunOptions = {}): Promise<TurnOutput> {
+  const list = Array.isArray(providers) ? providers : [providers];
+  const candidates: Candidate[] = list.map((provider) => ({ provider, model: (provider.chat.bindTools?.(tools) ?? provider.chat) as Candidate['model'] }));
   const messages: BaseMessage[] = [
     new SystemMessage(buildPrompt(input.restaurantName, input.settings, input.context)),
     ...input.history.map((h) => (h.role === 'guest' ? new HumanMessage(h.text) : new AIMessage(h.text))),
     new HumanMessage(input.message),
   ];
   const toolCalls: ToolCallRecord[] = [];
-  const usage: Usage = { provider: provider.name, model: provider.model, inputTokens: 0, outputTokens: 0 };
+  const usage: Usage = { provider: list[0]!.name, model: list[0]!.model, inputTokens: 0, outputTokens: 0 };
+  const timing: Timing = { providerMs: 0, modelCalls: 0, timeouts: 0, fallback: false };
+  const state = { at: 0 };
   let said = '';
+  let streamed = '';
+  let newRound = false;
+  // Text from a later round starts on a new line, so two sentences never run together.
+  const onText = options.onText && ((delta: string) => {
+    const piece = newRound && streamed ? `\n${delta}` : delta;
+    newRound = false;
+    streamed += piece;
+    options.onText!(piece);
+  });
 
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-      const reply = await ask(model, messages, callTimeoutMs);
+      newRound = true;
+      const { reply, used } = await ask(candidates, state, messages, timing, { ...options, onText });
+      usage.provider = used.name;
+      usage.model = used.model;
       usage.inputTokens += reply.usage_metadata?.input_tokens ?? 0;
       usage.outputTokens += reply.usage_metadata?.output_tokens ?? 0;
       messages.push(reply);
@@ -59,14 +160,14 @@ export async function runTurn(provider: AiProvider, tools: StructuredToolInterfa
       said = contentText(reply).trim() || said;
 
       const calls = reply.tool_calls ?? [];
-      if (calls.length === 0) return { text: said, toolCalls, usage };
+      if (calls.length === 0) return { text: onText ? streamed.trim() : said, toolCalls, usage, timing };
       if (round === MAX_TOOL_ROUNDS) break;
 
       for (const call of calls) {
         const t = tools.find((x) => x.name === call.name);
         let out = JSON.stringify({ ok: false, error: 'invalid' });
         let ok = false;
-        if (t) {
+        if (t && !options.signal?.aborted) {
           try {
             out = String(await t.invoke(call.args));
             ok = JSON.parse(out).ok === true;
@@ -75,6 +176,7 @@ export async function runTurn(provider: AiProvider, tools: StructuredToolInterfa
           }
         }
         toolCalls.push({ name: call.name, ok, args: clip(JSON.stringify(call.args)), result: clip(out) });
+        options.onTool?.(call.name);
         messages.push(new ToolMessage({ content: out, tool_call_id: call.id ?? call.name }));
       }
     }
@@ -84,15 +186,16 @@ export async function runTurn(provider: AiProvider, tools: StructuredToolInterfa
   throw classifyError(new Error('too many tool rounds'));
 }
 
-export async function summarize(provider: AiProvider, previous: string, messages: TurnInput['history']): Promise<{ text: string; usage: Usage }> {
+export async function summarize(providers: AiProvider | AiProvider[], previous: string, messages: TurnInput['history'], callTimeoutMs = CALL_TIMEOUT_MS): Promise<{ text: string; usage: Usage }> {
+  const list = Array.isArray(providers) ? providers : [providers];
   try {
-    const reply = await ask(provider.chat, [
+    const { reply, used } = await ask(list.map((provider) => ({ provider, model: provider.chat })), { at: 0 }, [
       new SystemMessage(SUMMARY_PROMPT),
       new HumanMessage(JSON.stringify({ previous_summary: previous, messages })),
-    ], CALL_TIMEOUT_MS);
+    ], { providerMs: 0, modelCalls: 0, timeouts: 0, fallback: false }, { callTimeoutMs });
     return {
       text: contentText(reply).trim(),
-      usage: { provider: provider.name, model: provider.model, inputTokens: reply.usage_metadata?.input_tokens ?? 0, outputTokens: reply.usage_metadata?.output_tokens ?? 0 },
+      usage: { provider: used.name, model: used.model, inputTokens: reply.usage_metadata?.input_tokens ?? 0, outputTokens: reply.usage_metadata?.output_tokens ?? 0 },
     };
   } catch (err) {
     throw classifyError(err);

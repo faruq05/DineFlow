@@ -16,5 +16,5 @@ export { cx } from "./cx";
 export { LangSwitch } from "./LangSwitch";
 export { Icon, type IconName } from "./Icon";
 export { Assistant } from "./Assistant";
-export type { AssistantBlock, AssistantAction, AssistantHistory, AssistantItem, AssistantReply, AssistantRespond, AssistantQuickStart } from "./assistantTypes";
+export type { AssistantBlock, AssistantAction, AssistantHistory, AssistantItem, AssistantReply, AssistantRespond, AssistantRespondOptions, AssistantQuickStart } from "./assistantTypes";
 export { StateScreen } from "./StateScreen";

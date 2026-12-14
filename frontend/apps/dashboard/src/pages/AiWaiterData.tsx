@@ -208,7 +208,7 @@ export function Conversations() {
 
 // ---- usage ----
 
-interface Sum { turns: number; ok: number; failed: number; input_tokens: number; output_tokens: number; avg_latency_ms: number; p95_latency_ms: number; tool_ok: number; tool_failed: number; replies_corrected: number }
+interface Sum { turns: number; ok: number; failed: number; input_tokens: number; output_tokens: number; avg_latency_ms: number; p95_latency_ms: number; tool_ok: number; tool_failed: number; replies_corrected: number; cancelled: number; timeouts: number; fallbacks: number; avg_first_reply_ms: number; avg_provider_ms: number; avg_model_calls: number }
 export interface UsageData {
   today: Sum; last_30_days: Sum; conversations: number; messages: number;
   by_model: (Sum & { model: string })[]; failures: Record<string, number>;
@@ -241,6 +241,11 @@ export function Usage() {
           )}
           <dl className="mt-4 grid gap-1 border-t border-line pt-3 text-sm">
             <div className="flex justify-between gap-3"><dt>{tr("Guest messages, 30 days")}</dt><dd>{data.messages}</dd></div>
+            <div className="flex justify-between gap-3"><dt>{tr("First words appear after")}</dt><dd>{m.avg_first_reply_ms ? seconds(m.avg_first_reply_ms) : "–"}</dd></div>
+            <div className="flex justify-between gap-3"><dt>{tr("Model calls per reply")}</dt><dd title={tr("Average time spent in the AI provider: {0}", seconds(m.avg_provider_ms))}>{m.avg_model_calls}</dd></div>
+            <div className="flex justify-between gap-3"><dt>{tr("Stalled calls, 30 days")}</dt><dd>{m.timeouts}</dd></div>
+            <div className="flex justify-between gap-3"><dt>{tr("Answered by the fallback provider")}</dt><dd>{m.fallbacks}</dd></div>
+            <div className="flex justify-between gap-3"><dt>{tr("Stopped by the guest")}</dt><dd>{m.cancelled}</dd></div>
             <div className="flex justify-between gap-3"><dt>{tr("Playground")}</dt><dd className="text-muted">{calls(data.other_calls.playground)}</dd></div>
             <div className="flex justify-between gap-3"><dt>{tr("Chat summaries")}</dt><dd className="text-muted">{calls(data.other_calls.summaries)}</dd></div>
           </dl>

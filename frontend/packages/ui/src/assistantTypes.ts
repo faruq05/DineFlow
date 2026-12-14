@@ -43,4 +43,11 @@ export interface AssistantQuickStart {
 export type AssistantHistory = () => Promise<{ ask: string; blocks: AssistantBlock[] }[]>;
 
 /** The only contract with the "brain": the app supplies a real AI answer for each request. */
-export type AssistantRespond = (prompt: string) => AssistantReply | Promise<AssistantReply>;
+export type AssistantRespond = (prompt: string, options?: AssistantRespondOptions) => AssistantReply | Promise<AssistantReply>;
+
+export interface AssistantRespondOptions {
+  /** Aborted when the person presses Stop. */
+  signal?: AbortSignal;
+  /** Call with all the text so far to show a reply while it is still being written. */
+  onText?: (soFar: string) => void;
+}

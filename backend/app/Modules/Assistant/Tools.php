@@ -4,18 +4,19 @@ namespace App\Modules\Assistant;
 
 use App\Modules\Assistant\Models\AssistantConversation;
 use App\Modules\Menu\PublicMenu;
+use App\Modules\Ordering\Guests\TableGuest;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Cache;
 
 /**
  * What the AI may ask Laravel to do. Each tool runs inside the envelope's tenant and conversation.
- * Prices, availability, allergens and ownership always come from here, never from the model, and no
- * tool changes a cart: it can only propose a change for the guest to confirm (CartActions).
+ * Prices, availability, allergens and ownership always come from here, never from the model. The one
+ * tool that touches the cart goes through CartActions, which decides whether to apply or to ask.
  * Returns [http status, body]; body is {data} or {error} with a typed error code.
  */
 class Tools
 {
-    public const NAMES = ['search_menu', 'get_dish_details', 'get_restaurant_allergens', 'show_items', 'get_my_cart', 'update_memory', 'propose_cart_change'];
+    public const NAMES = ['search_menu', 'get_dish_details', 'get_restaurant_allergens', 'get_my_cart', 'update_memory', 'change_cart'];
 
     public function __construct(private TenantContext $context, private PublicMenu $menu, private CartActions $cart) {}
 
@@ -30,10 +31,9 @@ class Tools
             'search_menu' => $this->searchMenu($args, $scope),
             'get_dish_details' => $this->dishDetails($args),
             'get_restaurant_allergens' => $this->allergens($args),
-            'show_items' => $this->showItems($args, $scope),
             'get_my_cart' => [200, ['data' => ['lines' => $this->cart->lines($scope['conversation'], $this->dishes())]]],
             'update_memory' => $this->updateMemory($args, $scope),
-            'propose_cart_change' => $this->propose($args, $scope),
+            'change_cart' => $this->changeCart($args, $scope),
             default => [404, ['error' => 'not_found']],
         };
     }
@@ -41,13 +41,18 @@ class Tools
     /** Keeps what the guest wrote this turn, for checks the model must not be able to skip. */
     public static function startTurn(string $turn, string $message): void
     {
-        Cache::put('ai:turn:'.$turn, ['shown' => [], 'message' => $message], 300);
+        Cache::put('ai:turn:'.$turn, ['message' => $message, 'done' => [], 'seen' => [], 'ask' => []], 300);
     }
 
-    /** @return array{shown: list<string>, message: string} */
-    public static function turnEvents(string $turn): array
+    /** @return array{message: string, done: list<string>, seen: array<string, array{0: int, 1: array<string, mixed>}>, ask: list<string>} */
+    public static function turnState(string $turn): array
     {
-        return Cache::pull('ai:turn:'.$turn, ['shown' => [], 'message' => '']);
+        return Cache::get('ai:turn:'.$turn, ['message' => '', 'done' => [], 'seen' => [], 'ask' => []]);
+    }
+
+    public static function endTurn(string $turn): void
+    {
+        Cache::forget('ai:turn:'.$turn);
     }
 
     /** @return list<array<string, mixed>> every dish of this restaurant, with its category */
@@ -146,26 +151,6 @@ class Tools
         return [200, ['data' => ['restaurant_allergen_list' => $names]]];
     }
 
-    private function showItems(array $a, array $scope): array
-    {
-        $ids = [];
-        foreach (array_slice((array) ($a['item_ids'] ?? []), 0, 4) as $id) {
-            $d = $this->find((string) $id);
-            if ($d !== null && $d['available']) {
-                $ids[] = $d['id'];
-            }
-        }
-        if ($ids === []) {
-            return [404, ['error' => 'not_found']];
-        }
-        $key = 'ai:turn:'.$scope['turn'];
-        $events = Cache::get($key, ['shown' => [], 'message' => '']);
-        $events['shown'] = array_values(array_unique([...$events['shown'], ...$ids]));
-        Cache::put($key, $events, 300);
-
-        return [200, ['data' => ['shown' => $ids]]];
-    }
-
     private function updateMemory(array $a, array $scope): array
     {
         $conversation = $scope['conversation'];
@@ -178,14 +163,34 @@ class Tools
         return [200, ['data' => ['saved' => true]]];
     }
 
-    private function propose(array $a, array $scope): array
+    private function changeCart(array $a, array $scope): array
     {
-        $message = Cache::get('ai:turn:'.$scope['turn'], ['message' => ''])['message'];
-        $result = $this->cart->propose($scope['conversation'], array_values((array) ($a['items'] ?? [])), $this->dishes(), $message);
+        $items = array_values((array) ($a['items'] ?? []));
+        $state = self::turnState($scope['turn']);
+        // The same change asked for twice in one turn happens once.
+        $key = md5((string) json_encode($items));
+        if (isset($state['seen'][$key])) {
+            return $state['seen'][$key];
+        }
+        $conversation = $scope['conversation'];
+        $guest = $conversation->guest_id ? TableGuest::query()->find($conversation->guest_id) : null;
+        $result = $this->cart->change($conversation, $items, $this->dishes(), $state['message'], $guest);
         if (! $result['ok']) {
+            if (isset($result['ask'])) {
+                Cache::put('ai:turn:'.$scope['turn'], ['ask' => $result['ask']] + $state, 300);
+            }
+
             return [422, ['error' => $result['error'], 'reason' => $result['reason']]];
         }
+        $answer = [200, ['data' => $result['applied']
+            ? ['applied' => $result['what'], 'note' => 'Done. The app tells the guest. Do not ask them to confirm.']
+            : ['waiting_for_confirmation' => $result['what'], 'note' => 'Nothing is changed yet. The app asks the guest to confirm.']]];
+        if ($result['applied']) {
+            $state['done'][] = $result['what'];
+        }
+        $state['seen'][$key] = $answer;
+        Cache::put('ai:turn:'.$scope['turn'], $state, 300);
 
-        return [200, ['data' => ['waiting_for_confirmation' => $this->cart->describe($result['pending']), 'note' => 'Nothing is changed yet. The app asks the guest to confirm.']]];
+        return $answer;
     }
 }

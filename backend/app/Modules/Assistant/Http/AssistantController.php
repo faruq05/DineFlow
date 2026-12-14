@@ -10,8 +10,10 @@ use App\Modules\Assistant\Models\AssistantMessage;
 use App\Modules\Assistant\Models\AssistantUsage;
 use App\Modules\Assistant\Settings;
 use App\Modules\Assistant\TurnRunner;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The guest's chat with the AI waiter. The guest and table come from the QR token and guest token,
@@ -41,7 +43,7 @@ class AssistantController extends Controller
         return response()->json(['messages' => $this->payload->list($conversation, $messages)]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request): JsonResponse|StreamedResponse
     {
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:1000'], 'locale' => ['sometimes', 'in:en,bn']]);
         $guest = $request->attributes->get('tableGuest');
@@ -64,7 +66,11 @@ class AssistantController extends Controller
         $conversation = $this->current($request) ?? AssistantConversation::create([
             'dining_table_id' => $table->id, 'guest_id' => $guest->id, 'locale' => $data['locale'] ?? 'en', 'last_active_at' => now(),
         ]);
-        $result = $this->turns->run($conversation, $data['message'], $data['locale'] ?? $conversation->locale, $config, $version, $guest);
+        $locale = $data['locale'] ?? $conversation->locale;
+        if (str_contains((string) $request->header('Accept'), 'text/event-stream')) {
+            return $this->stream(fn (\Closure $emit) => $this->turns->run($conversation, $data['message'], $locale, $config, $version, $guest, $emit), $conversation);
+        }
+        $result = $this->turns->run($conversation, $data['message'], $locale, $config, $version, $guest);
         if (! $result['ok']) {
             return $this->unavailable($result['kind']);
         }
@@ -86,6 +92,54 @@ class AssistantController extends Controller
         ]);
 
         return response()->json(['status' => $result['status'], 'message' => $this->payload->one($conversation, $reply), 'cart_changed' => $result['cart_changed']]);
+    }
+
+    /**
+     * "delta" events carry checked sentences as they are ready; one "done" (the saved message) or
+     * "error" event ends the stream. A stream that ends without either is incomplete.
+     */
+    private function stream(\Closure $run, AssistantConversation $conversation): StreamedResponse
+    {
+        $context = app(TenantContext::class);
+        $restaurant = $context->get();
+
+        return response()->stream(function () use ($run, $conversation, $context, $restaurant) {
+            // A guest who leaves must not cut a cart change in half; the turn ends by itself.
+            ignore_user_abort(true);
+            $send = function (string $event, array $data): void {
+                echo "event: $event\ndata: ".json_encode($data, JSON_UNESCAPED_UNICODE)."\n\n";
+                $this->flush();
+            };
+            $context->runAs($restaurant, function () use ($run, $conversation, $send) {
+                try {
+                    $result = $run(function (string $text) use ($send): void {
+                        if ($text === '') {
+                            echo ":\n\n";
+                            $this->flush();
+
+                            return;
+                        }
+                        $send('delta', ['text' => $text]);
+                    });
+                } catch (\Throwable $e) {
+                    report($e);
+                    $result = ['ok' => false, 'kind' => 'error'];
+                }
+                $result['ok']
+                    ? $send('done', ['message' => $this->payload->one($conversation, $result['reply']), 'cart_changed' => $result['cart_changed']])
+                    : $send('error', ['kind' => $result['kind'], 'message' => self::UNAVAILABLE]);
+            });
+        }, 200, ['Content-Type' => 'text/event-stream', 'Cache-Control' => 'no-cache, no-transform', 'X-Accel-Buffering' => 'no']);
+    }
+
+    private function flush(): void
+    {
+        if (! app()->runningUnitTests()) {
+            if (ob_get_level() > 0) {
+                ob_flush();
+            }
+            flush();
+        }
     }
 
     private function unavailable(string $kind): JsonResponse

@@ -28,6 +28,9 @@ return [
     // A conversation goes quiet after this many hours.
     'conversation_hours' => 3,
 
+    // A dish may be called quick only when its recorded preparation time is at most this.
+    'quick_minutes' => (int) env('AI_QUICK_MINUTES', 15),
+
     // Guest chats are deleted this many days after their last message (dineflow:assistant-purge).
     'retention_days' => 30,
 ];

@@ -18,7 +18,10 @@
 			max_size 10MB
 		}
 		root * /var/www/backend/public
-		php_fastcgi app:9000
+		php_fastcgi app:9000 {
+			# Send the AI waiter's streamed reply on at once.
+			flush_interval -1
+		}
 	}
 }
 

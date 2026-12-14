@@ -6,7 +6,12 @@ const h = vi.hoisted(() => ({
   impl: (async () => ({})) as (...a: unknown[]) => Promise<unknown>,
   Err: class ApiError extends Error { constructor(public status: number, message: string) { super(message); } },
 }));
-vi.mock("../api", () => ({ api: (...a: unknown[]) => { h.calls.push(a); return h.impl(...a); }, ApiError: h.Err }));
+vi.mock("../api", () => ({
+  api: (...a: unknown[]) => { h.calls.push(a); return h.impl(...a); },
+  // (path, body, onDelta, signal)
+  apiStream: (...a: unknown[]) => { h.calls.push(a.slice(0, 2)); return h.impl(...a); },
+  ApiError: h.Err,
+}));
 vi.mock("./cards", () => ({ ItemsCard: () => null, ConfirmCard: () => null }));
 
 import { blocksFor, decider, liveHistory, liveRespond } from "./live";
@@ -23,8 +28,29 @@ describe("live assistant client", () => {
     answer({ message: msg(2, "assistant", "Try the tea.", [{ id: "d1" }]), cart_changed: false });
     const reply = await liveRespond("tok", open, () => {})("Do you have tea?");
 
-    expect(h.calls[0]).toEqual(["/t/tok/assistant/messages", { method: "POST", body: { message: "Do you have tea?", locale: "en" } }]);
+    expect(h.calls[0]).toEqual(["/t/tok/assistant/messages", { message: "Do you have tea?", locale: "en" }]);
     expect(reply.blocks.map((b) => b.type)).toEqual(["text", "custom"]);
+  });
+
+  it("shows the reply as it arrives, one growing text", async () => {
+    h.impl = async (...a) => {
+      const delta = a[2] as (t: string) => void;
+      delta("Try the tea.");
+      delta(" It is hot.");
+      return { message: msg(2, "assistant", "Try the tea. It is hot."), cart_changed: false };
+    };
+    const seen: string[] = [];
+    await liveRespond("tok", open, () => {})("tea?", { onText: (t) => seen.push(t) });
+    expect(seen).toEqual(["Try the tea.", "Try the tea. It is hot."]);
+  });
+
+  it("does not present a stopped reply as an answer", async () => {
+    const stop = new AbortController();
+    h.impl = async (...a) => { (a[2] as (t: string) => void)("Try the"); stop.abort(); throw new Error("aborted"); };
+    const refresh = vi.fn();
+    const reply = await liveRespond("tok", open, refresh)("tea?", { signal: stop.signal });
+    expect(reply.blocks).toEqual([{ type: "text", text: expect.stringContaining("Stopped") }]);
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("refreshes the cart when the assistant changed it", async () => {
