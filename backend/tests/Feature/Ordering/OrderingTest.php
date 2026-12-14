@@ -120,7 +120,8 @@ it('creates one order for a repeated Idempotency-Key and rejects the key for a d
     $other = guestWithCart($s);
     $changed = array_merge(orderBody($other, verifyPhone($s['token'], $other['guest'], '01812345678')), ['phone' => '01812345678']);
     $changed['cart_line_ids'] = array_slice($other['ids'], 0, 1);
-    $this->postJson($url, $changed, $key)->assertStatus(409);
+    // Sent as the other guest, whose phone is the one verified on $changed.
+    $this->postJson($url, $changed, $other['guest'] + ['Idempotency-Key' => 'key-00000002'])->assertStatus(409);
 
     $this->getJson('/api/v1/dashboard/orders', $s['h'])->assertJsonCount(1, 'data');
 });

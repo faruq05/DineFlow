@@ -77,7 +77,7 @@ it('places an order from the guest\'s own lines only, and leaves tablemates\' li
         ->assertJsonCount(2, 'order.items');
     expect($res->json('order.id'))->not->toBeNull();
     expect(CartLine::query()->whereIn('public_id', $theirIds)->count())->toBe(2)
-        ->and(count(cartOf($s, $theirs)))->toBe(2);
+        ->and(count(cartOf($s, $theirs['guest'])))->toBe(2);
 });
 
 it('ignores items sent in the body and orders what the guest has in the cart', function () {
