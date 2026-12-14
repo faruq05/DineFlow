@@ -100,7 +100,7 @@ class TurnRunner
         if ($conversation->isPlayground()) {
             $meta += ['context' => $payload, 'model' => $usage, 'raw_text' => $result['text'], 'latency_ms' => $latency];
         }
-        $reply = $this->reply($conversation, $text, $shown === [] ? null : [['type' => 'cards', 'item_ids' => $shown]], $meta);
+        $reply = $this->reply($conversation, $text, $shown === [] || $conversation->pending !== null ? null : [['type' => 'cards', 'item_ids' => $shown]], $meta);
 
         $this->summarizer->later($conversation);
 

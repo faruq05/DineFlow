@@ -7,7 +7,7 @@ final class Replies
 {
     private const TEXT = [
         'confirm' => ['en' => 'Please confirm: :what. Tap Confirm or reply "yes".', 'bn' => 'অনুগ্রহ করে নিশ্চিত করুন: :what। Confirm চাপুন অথবা "হ্যাঁ" লিখুন।', 'banglish' => 'Please confirm korun: :what. Confirm chapun othoba "haa" likhun.'],
-        'done' => ['en' => 'Done: :what. Your cart is updated.', 'bn' => 'হয়ে গেছে: :what। আপনার কার্ট আপডেট হয়েছে।', 'banglish' => 'Hoye geche: :what. Apnar cart update hoyeche.'],
+        'done' => ['en' => 'Your cart is updated (:what).', 'bn' => 'আপনার কার্ট আপডেট হয়েছে (:what)।', 'banglish' => 'Apnar cart update hoyeche (:what).'],
         'cancelled' => ['en' => 'Okay, I have not changed your cart.', 'bn' => 'ঠিক আছে, আপনার কার্টে কোনো পরিবর্তন করিনি।', 'banglish' => 'Thik ache, apnar cart-e kono poriborton korini.'],
         'expired' => ['en' => 'That request has expired, so your cart is unchanged. Tell me again what you would like.', 'bn' => 'অনুরোধটির সময় শেষ, তাই কার্ট অপরিবর্তিত আছে। আবার বলুন কী নেবেন।', 'banglish' => 'Request-tar somoy sesh, tai cart agar motoi ache. Abar bolun ki niben.'],
         'failed' => ['en' => 'I could not change your cart: :what Your cart is unchanged.', 'bn' => 'কার্ট পরিবর্তন করা যায়নি: :what আপনার কার্ট অপরিবর্তিত আছে।', 'banglish' => 'Cart change kora jayni: :what Apnar cart agar motoi ache.'],

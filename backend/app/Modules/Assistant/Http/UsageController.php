@@ -44,7 +44,7 @@ class UsageController extends Controller
             'today' => $summary($today),
             'last_30_days' => $summary($rows),
             'conversations' => $guests->count(),
-            'messages' => AssistantMessage::query()->whereIn('conversation_id', $guests)->count(),
+            'messages' => AssistantMessage::query()->whereIn('conversation_id', $guests)->where('role', 'guest')->count(),
             'by_model' => $rows->where('status', 'ok')->groupBy(fn ($r) => ($r->provider ?? '?').' / '.($r->model ?? '?'))
                 ->map(fn ($set, $key) => ['model' => $key] + $summary($set))->values(),
             'failures' => $rows->where('status', '!=', 'ok')->groupBy('status')->map->count(),
