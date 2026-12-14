@@ -4,6 +4,7 @@ namespace App\Modules\Ordering\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Models\Payment;
+use App\Modules\Marketing\Models\Coupon;
 use App\Modules\Ordering\CartPricer;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\OrderStatusLog;
@@ -76,6 +77,8 @@ class StaffOrderController extends Controller
                     $model->payment_status = 'Unpaid';
                 }
                 $model->cancel_reason = $data['reason'] ?? null;
+                // A cancelled order gives its coupon back.
+                Coupon::query()->where('used_order_id', $model->id)->update(['used_order_id' => null, 'used_at' => null]);
             }
 
             OrderStatusLog::create([

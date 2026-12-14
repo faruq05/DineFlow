@@ -55,6 +55,7 @@ export function OrderDetails({ order, dishes, next, busy, onMove, onClose }: {
 
           <dl className="grid gap-1 rounded-md bg-low p-3">
             <div className="flex justify-between"><dt>{tr("Subtotal")}</dt><dd className="df-price">{formatMoney(order.totals.subtotal)}</dd></div>
+            {!!order.totals.discount && <div className="flex justify-between text-success"><dt>{tr("Coupon discount")}</dt><dd className="df-price">−{formatMoney(order.totals.discount)}</dd></div>}
             {order.totals.charges.map((c) => (
               <div key={`${c.name}-${c.rate_bps}`} className="flex justify-between text-muted"><dt>{tr(c.name)} ({c.rate_bps / 100}%)</dt><dd className="df-price">{formatMoney(c.amount)}</dd></div>
             ))}

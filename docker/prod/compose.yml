@@ -39,6 +39,10 @@ services:
     <<: *app
     command: sh -c "php artisan package:discover && exec php artisan queue:work --tries=3 --sleep=1"
 
+  scheduler:
+    <<: *app
+    command: sh -c "php artisan package:discover && exec php artisan schedule:work"
+
   web:
     build: { context: ../.., dockerfile: docker/prod/Dockerfile, target: web }
     image: dineflow-web:prod

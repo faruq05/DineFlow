@@ -1,6 +1,6 @@
 import { tr } from "@dineflow/i18n";
-import { useRef, useState } from "react";
-import { formatMoney } from "@dineflow/mocks";
+import { useEffect, useRef, useState } from "react";
+import { formatMoney, type Totals } from "@dineflow/mocks";
 import { Button, Field, Icon, cx, useToast } from "@dineflow/ui";
 import { api, ApiError, newKey, store } from "../api";
 import { useCart } from "../cart";
@@ -27,22 +27,46 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
   const [sent, setSent] = useState<{ phone: string; mock?: string } | null>(null);
   const [verified, setVerified] = useState<{ phone: string; token: string } | null>(kept);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<{ name?: string; phone?: string; form?: string }>({});
+  const [coupon, setCoupon] = useState("");
+  const [applied, setApplied] = useState<{ code: string; totals: Totals } | null>(null);
+  const [couponErr, setCouponErr] = useState("");
+  const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [err, setErr] = useState<{ name?: string; phone?: string; email?: string; form?: string }>({});
   const attempt = useRef<{ sig: string; key: string }>(undefined);
   const digits = phone.replace(/[\s-]/g, "").replace(/^\+?88(?=01)/, "");
   const codeNeeded = sent?.phone === digits && verified?.phone !== digits;
   const lines = cart.lines.filter((l) => l.available);
   const step = verified?.phone === digits ? 2 : codeNeeded ? 1 : 0;
+  // The server prices the coupon; a changed basket makes the shown figure stale, so it is checked again.
+  const basket = JSON.stringify(lines.map((l) => [l.item.id, l.qty, l.choices]));
+  useEffect(() => { setApplied(null); }, [basket]);
+
+  async function applyCoupon() {
+    const code = coupon.trim().toUpperCase();
+    setCouponErr("");
+    if (!code) return;
+    try {
+      const r = await api<{ totals: Totals }>(`/t/${token}/quote`, { method: "POST", body: { coupon: code, lines: lines.map((l) => ({ item_id: l.item.id, qty: l.qty, choices: l.choices })) } });
+      setApplied({ code, totals: r.totals });
+    } catch (x) {
+      setApplied(null);
+      setCouponErr((x as Error).message);
+    }
+  }
 
   async function submit(verification: string) {
     const payload = lines.map((l) => ({ item_id: l.item.id, qty: l.qty, choices: l.choices, note: l.note || null }));
     const ids = lines.map((l) => l.key);
-    const sig = JSON.stringify([payload, ids, digits]);
+    const sig = JSON.stringify([payload, ids, digits, applied?.code]);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newKey() };
     const r = await api<{ order: DinerOrder; track_token: string }>(`/t/${token}/orders`, {
       method: "POST",
       headers: { "Idempotency-Key": attempt.current.key },
-      body: { name: name.trim(), phone: digits, verification_token: verification, lines: payload, cart_line_ids: ids },
+      body: {
+        name: name.trim(), phone: digits, verification_token: verification, lines: payload, cart_line_ids: ids,
+        coupon: applied?.code, email: consent ? email.trim() : undefined, consent,
+      },
     });
     orders.addOrder(r.order, r.track_token);
     attempt.current = undefined;
@@ -55,6 +79,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
     const e: typeof err = {};
     if (!name.trim()) e.name = tr("Please enter your name");
     if (!/^01[3-9]\d{8}$/.test(digits)) e.phone = tr("Enter a valid Bangladesh mobile number");
+    if (consent && !/^\S+@\S+\.\S+$/.test(email.trim())) e.email = tr("Enter your email, or untick the offers box");
     setErr(e);
     if (Object.keys(e).length) return;
     setBusy(true); // locks the button against double submit
@@ -102,6 +127,11 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
           <Field label={tr("Full name")} autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={err.name} />
           <Field label={tr("Mobile number")} inputMode="tel" autoComplete="tel" placeholder={tr("01XXXXXXXXX")} value={phone} onChange={(e) => setPhone(e.target.value)} error={err.phone}
             hint={tr("We check your number with a one-time code.")} />
+          <Field label={tr("Email (optional)")} type="email" autoComplete="email" maxLength={160} value={email} onChange={(e) => setEmail(e.target.value)} error={err.email} />
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            {tr("Email me offers and coupons from this restaurant. I can stop them any time.")}
+          </label>
           {codeNeeded && (
             <Field label={tr("6-digit code")} inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)}
               hint={sent?.mock ? tr("Test mode: no SMS is sent. Your code is {0}.", sent.mock) : tr("Check your messages.")} />
@@ -123,7 +153,14 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
                 </li>
               ))}
             </ul>
-            <BillRows totals={cart.totals} format={formatMoney} />
+            <BillRows totals={applied?.totals ?? cart.totals} format={formatMoney} />
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1"><Field label={tr("Coupon code")} maxLength={20} autoCapitalize="characters" value={coupon}
+                onChange={(e) => { setCoupon(e.target.value); setApplied(null); setCouponErr(""); }} error={couponErr || undefined} /></div>
+              <Button type="button" variant="outline" disabled={!coupon.trim() || lines.length === 0} onClick={() => void applyCoupon()}>{tr("Apply")}</Button>
+            </div>
+            {applied && <p role="status" className="text-sm text-success">{tr("Coupon {0} applied", applied.code)}</p>}
+            {coupon.trim() && !applied && !couponErr && <p className="text-xs text-muted">{tr("Tap Apply to use this code.")}</p>}
           </section>
           {err.form && <p role="alert" className="text-sm text-danger">{err.form}</p>}
           <div className="hidden lg:block"><Button size="lg" block loading={busy} disabled={lines.length === 0} onClick={go}>{label}</Button></div>

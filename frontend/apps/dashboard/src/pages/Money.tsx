@@ -88,6 +88,7 @@ export function Cashier() {
             </ul>
             <dl className="grid gap-1.5 rounded-md bg-low p-4 sm:w-full sm:max-w-md sm:justify-self-end">
               <Row k="Subtotal" v={formatMoney(picked.totals.subtotal)} />
+              {!!picked.totals.discount && <Row k="Coupon discount" v={`−${formatMoney(picked.totals.discount)}`} />}
               {picked.totals.charges.map((c) => <Row key={`${c.name}-${c.rate_bps}`} k={`${tr(c.name)} (${c.rate_bps / 100}%)`} v={formatMoney(c.amount)} />)}
               <Row k="Total" v={formatMoney(picked.totals.total)} strong />
               {picked.totals.due !== picked.totals.total && <Row k="Already paid" v={formatMoney(picked.totals.total - picked.totals.due)} />}
