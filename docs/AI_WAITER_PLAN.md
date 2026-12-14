@@ -38,12 +38,71 @@ Rules this must keep: `CLAUDE.md` §6 (backend-only prices and totals, tenant fr
 
 Approved stack: LangChain (orchestration, prompts, tool calling), Gemini API (primary), Groq API (alternative), PostgreSQL, backend tools. LangGraph is future work, not MVP.
 
-**Open point, needs the owner's choice:** LangChain's maintained libraries are Python and JavaScript. Our backend is PHP/Laravel, and every tool reads or writes Laravel's database under tenant context. Options:
+**Decided (owner, 2026-12-14): option A, a Node.js sidecar using LangChain.js.** Option B (Laravel calling Gemini directly) is not used.
 
-- **A. LangChain.js sidecar (recommended).** A small Node service (TypeScript, same language as the frontend) runs the LangChain agent. Each tool is an HTTP call from the sidecar back to Laravel's internal tool API, authenticated with a shared internal secret and the table token. Laravel stays the only place that touches data, prices and tenants. Cost: one more container and one more hop.
-- **B. Laravel calls Gemini/Groq directly.** A PHP `AiProvider` interface with `GeminiDriver` and `GroqDriver`; the tool loop is ours. No extra service. LangChain is adopted later, when LangGraph-style flows are needed. Cost: we write the tool-calling loop ourselves.
+### 2.1 Service boundary
 
-Either way: providers sit behind one interface, so no Gemini-specific logic reaches ordering code, and switching provider is configuration.
+```
+Guest phone ──HTTPS──▶ Laravel (t/{token}/assistant/messages, throttled, tenant from QR token)
+                           │  1. stores guest message, builds context request
+                           │  2. POST /internal/ai/turn  (HMAC-signed, §2.3)
+                           ▼
+                     ai service (Node.js, LangChain.js)
+                           │  LLM call via AiProvider (Gemini / Groq)
+                           │  tool call ──▶ POST /internal/ai/tools/{name}  (HMAC-signed)
+                           ▼                      │
+                     Laravel runs the tool        │  returns data or error only
+                     (tenant + diner from token)  │
+                           ▲──────────────────────┘
+                           │  3. Node returns text + tool results + blocks
+                           ▼
+                     Laravel validates the reply, saves messages, returns to the phone
+```
+
+Responsibilities:
+- **Laravel (single source of truth):** authentication, tenants, menu, options, allergens, cart and its ownership rules, orders, bill, payments, usage logs, caps and the rule that `add_to_cart` needs a direct order or confirmation. Laravel also validates the final reply before the guest sees it.
+- **ai service (Node.js, TypeScript):** prompts, LangChain agent, model providers, tool schemas, language handling. It holds no business state beyond the request it is serving. It never opens a PostgreSQL connection and never copies Laravel logic such as pricing, billing or ownership.
+- **Frontend:** talks only to Laravel. It never calls the ai service or a model.
+
+### 2.2 Internal API contract
+
+- `POST /internal/ai/turn` (Node calls Laravel for tools only; Laravel calls Node for turns). Body: conversation id, locale, last N turns, the guest's text, a cart snapshot id, the diner key and table token it is acting for. Response: text, blocks and tool results.
+- `POST /internal/ai/tools/{name}` (Node → Laravel). Body: tool arguments. Laravel resolves tenant and diner from the signed envelope, never from arguments. Responses are JSON data or a typed error (`not_found`, `unavailable`, `not_allowed`, `invalid`). Tool errors are returned to the model as results, so it can report them honestly.
+- Timeouts: Laravel → Node 20 s per turn; Node → Laravel 5 s per tool. Each tool call is one request. At most 5 tool rounds per turn.
+
+### 2.3 Authentication between services
+
+- A shared secret per environment (`AI_INTERNAL_SECRET`, 32+ random bytes) is set in `.env` / Docker secrets for both services. It never reaches the frontend or the image layers.
+- Each internal request is signed with HMAC-SHA256 over method, path, timestamp and a SHA-256 of the body. Laravel and Node both reject signatures older than 60 seconds and keep a short replay cache of request ids. Comparison uses constant-time equality.
+- The internal routes are not on the public `/api` group and are reachable only on the Docker network. Nginx must not proxy `/internal`.
+- The tenant and diner come from a signed envelope created by Laravel for each turn: `{tenant_id, dining_table_id, diner_key, conversation_id, exp}`. Node passes the envelope back unchanged. Laravel rejects an envelope that has expired or whose conversation does not belong to it.
+
+### 2.4 Provider switching without code change
+
+- The ai service has one `AiProvider` interface with `GeminiProvider` and `GroqProvider` (and `OpenAiProvider` later). Providers are chosen by `AI_PROVIDER` and model names are env values read in one config module.
+- Free-only in development: `AI_ALLOW_PAID=false` makes the service refuse paid model names. When the quota is used up, the service returns `unavailable` and does not switch provider on its own. Switching to Groq is a deliberate config change, which also keeps the free-quota story clear.
+- Usage (tokens, estimated cost, status) is reported back to Laravel in each turn's response and stored in `assistant_usage`, so Laravel owns caps and billing data.
+
+### 2.5 LangGraph later, without restructuring Laravel
+
+- Laravel depends only on the turn and tool contracts above, never on LangChain internals. Node's agent is one module behind a `runTurn()` function. A later LangGraph graph replaces that module's internals; the contract stays.
+- Keep tools as plain functions with typed schemas in `ai-service/src/tools/`, so they can become graph nodes unchanged.
+
+### 2.6 Failure isolation (decision: AI failures never compromise operations)
+
+- Restaurant operations (menu, cart, ordering, board, billing, payments) never call the ai service. The chat is the only path that does, so an outage cannot block ordering.
+- The ai service is a separate container with its own health check. Laravel keeps a circuit breaker: after repeated failures or timeouts it stops calling for 60 s and the chat shows "assistant unavailable, ask staff or use the menu".
+- Node crashes or quota errors do not corrupt cart state: cart changes happen only through Laravel tool calls, which commit or fail atomically.
+- The ai service's container has no database credentials, so it cannot write to PostgreSQL at all.
+
+### 2.7 Docker Compose
+
+- New service `ai` in `docker/compose.yml` (dev) and `docker/prod/compose.yml` (pilot): built from `ai-service/` with a Node 22 image, non-root user, read-only filesystem, `expose` only (no published port), on the internal network with `app`.
+- `app` gets `AI_INTERNAL_URL=http://ai:3000` and the shared secret. `ai` gets the provider keys (`GEMINI_API_KEY`, `GROQ_API_KEY`), `AI_PROVIDER`, `AI_INTERNAL_SECRET` and `LARAVEL_INTERNAL_URL=http://nginx` (or `app`). Keys are never in the Laravel image or the frontend bundle.
+- Local keys go in `docker/.env` (gitignored), copied from `docker/.env.example` with empty values.
+- The `queue` worker does not need the ai service.
+
+Keep it light: one Node container, no new broker, no extra database, no new orchestration tool.
 
 ## 3. Database (all `tenant_id` NOT NULL + FK + index)
 
@@ -132,8 +191,8 @@ interface AiProvider {
 }
 ```
 
-- Drivers: `GeminiDriver` (primary), `GroqDriver` (alternative), `OpenAiDriver` (later, commercial). Under option A (§2), these live in the sidecar; under option B, in Laravel.
-- Config: `AI_DRIVER`, model names and keys in `config/ai.php` only (never `env()` elsewhere). Keys stay on the backend.
+- Drivers: `GeminiProvider` (primary), `GroqProvider` (alternative), `OpenAiProvider` (later, commercial). They live in the Node ai service (§2.4), behind one `AiProvider` interface.
+- Config: `AI_PROVIDER`, model names and keys read in one config module of the ai service, and in `config/ai.php` on Laravel for caps only. Keys stay on the backend services.
 - **Free-only in development.** `AI_ALLOW_PAID=false` is enforced in code. Paid model names are refused unless that flag is true.
 - **No silent fallback between providers.** If the free quota is used up, the gateway returns a clear "temporarily unavailable" response, and logs status `quota`. It does not switch to a paid model or another provider on its own.
 - Commercial switch: change `AI_DRIVER`, model and `AI_ALLOW_PAID` by configuration. No business-logic change.
@@ -170,7 +229,7 @@ Phases (no mock stage; each phase runs on real Gemini free tier):
 | Phase | Scope | Exit check |
 |---|---|---|
 | **0. Fix first (≈2 days)** | Cart ownership (§4) with tests; allergen completeness indicator | Cross-diner tests pass; existing suites green |
-| **A. Gateway and read-only assistant (≈1.5 wk)** | Gateway + Gemini driver (+ sidecar if option A); read tools (§5); `POST assistant/messages`; chat UI on server; keyword engine removed; usage logs and quota handling | Live test: menu questions, allergen limits, Banglish and English replies; tenant isolation tests |
+| **A. Sidecar, internal API and read-only assistant (≈2 wk)** | `ai-service/` (Node, LangChain.js) with `GeminiProvider`; signed internal routes and envelope (§2.3); Compose service (§2.7); read tools (§5); `POST assistant/messages`; circuit breaker; chat UI on server; keyword engine removed; usage logs and quota handling | Live test: menu questions, allergen limits, Banglish and English replies; ai service down → ordering still works; tenant isolation and signature tests |
 | **B. Cart control (≈1.5 wk)** | Cart tools with ownership; confirm guard for suggestions; kitchen-note flow; shared cart view; undo of own last change | Live test: conversations 1 and 3 from the brief; failing-cart honesty test |
 | **C. Offers, combos, specials, billing (≈1.5 wk)** | Combos, specials, offers; discount step before charges; `bill_snapshot` at close; bill tools | Conversation 2 works; billing regression tests; snapshot tests |
 | **D. Groq, caps, pilot prep (≈1 wk)** | Groq driver as alternative; caps; dashboard AI settings; allergen warnings; hardening (injection, prompt leak, rate limits) | Driver switch by config only; caps enforced; pilot dry run |
@@ -185,7 +244,7 @@ Total about 5–6 weeks. Live LLM tests need the Gemini key, so they run locally
 
 ## 11. Decisions still needed from the owner
 
-1. **Where LangChain runs** (§2): option A, a Node sidecar (recommended), or option B, direct calls from Laravel with LangChain later. A decision card is posted.
+1. ~~Where LangChain runs~~ **Decided 2026-12-14: Node.js sidecar with LangChain.js (§2).**
 2. **Live-test key in CI:** may a Gemini key be stored as a GitHub secret for a manual or nightly live-test job? (Needs your account.)
 3. **Free-tier data terms:** accept Gemini and Groq free-tier data-use terms for test data only, until real guests use the pilot? Or pay for a tier with stronger terms earlier?
 4. **Charge base confirmation:** do the pilot restaurants' charge rules (service on food, duty on food, VAT on running) stay as configured, with discounts reducing the food base?
