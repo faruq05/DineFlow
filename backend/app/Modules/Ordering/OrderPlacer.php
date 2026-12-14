@@ -22,15 +22,18 @@ class OrderPlacer
     public function __construct(private CartPricer $pricer) {}
 
     /**
-     * @param  array{name: string, phone: string, lines: list<array<string, mixed>>, cart_line_ids?: list<string>}  $data
+     * @param  array{name: string, phone: string, lines?: list<array<string, mixed>>, cart_line_ids?: list<string>}  $data
      * @param  ?int  $staffId  set when a waiter takes the order
+     * @param  ?int  $guestId  set when a guest orders: the order is built only from that guest's own cart lines
      * @return array{order: Order, replayed: bool}
      */
-    public function place(Tenant $tenant, DiningTable $table, string $key, array $data, ?int $staffId = null): array
+    public function place(Tenant $tenant, DiningTable $table, string $key, array $data, ?int $staffId = null, ?int $guestId = null): array
     {
-        $hash = hash('sha256', json_encode([$table->id, $data['phone'], $data['lines']]));
+        $hash = $guestId === null
+            ? hash('sha256', json_encode([$table->id, $data['phone'], $data['lines']]))
+            : hash('sha256', json_encode([$table->id, $data['phone'], $guestId, array_values(array_unique($data['cart_line_ids'] ?? []))]));
 
-        return DB::transaction(function () use ($tenant, $table, $key, $data, $hash, $staffId) {
+        return DB::transaction(function () use ($tenant, $table, $key, $data, $hash, $staffId, $guestId) {
             Tenant::query()->whereKey($tenant->id)->lockForUpdate()->first();
 
             $existing = Idempotency::replay(Order::query(), $key, fn (Order $o) => $o->request_hash === $hash, 'This order key was already used for a different order.');
@@ -41,6 +44,15 @@ class OrderPlacer
             // Shared cart: if a tablemate already ordered or removed these lines, stop.
             $cartIds = array_values(array_unique($data['cart_line_ids'] ?? []));
             $cart = CartLine::query()->where('dining_table_id', $table->id)->whereIn('public_id', $cartIds);
+            if ($guestId !== null) {
+                // A guest orders only lines they own. The lines sent by the client are not trusted.
+                $cart->where('guest_id', $guestId);
+                $owned = (clone $cart)->get();
+                abort_if($cartIds === [] || $owned->count() !== count($cartIds), 409, 'The table cart changed. Please check it and try again.');
+                $data['lines'] = $owned->map(fn (CartLine $l) => [
+                    'item_id' => $l->item_public_id, 'qty' => $l->qty, 'choices' => $l->choices ?? [], 'note' => $l->note,
+                ])->values()->all();
+            }
             abort_if($cartIds !== [] && (clone $cart)->count() !== count($cartIds), 409, 'The table cart changed. Please check it and try again.');
 
             $lines = $this->pricer->price($data['lines']);

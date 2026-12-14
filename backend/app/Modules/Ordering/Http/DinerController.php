@@ -80,28 +80,39 @@ class DinerController extends Controller
         ], fn ($v) => $v !== null), 201);
     }
 
+    /** Verifies the phone and records it on this guest, so the guest can place orders. */
     public function verifyOtp(Request $request, OtpService $otp): JsonResponse
     {
         $this->normalisePhone($request);
         $data = $request->validate(['phone' => self::PHONE, 'code' => ['required', 'digits:6']]);
+        $token = $otp->verify($data['phone'], $data['code']);
 
-        return response()->json(['verification_token' => $otp->verify($data['phone'], $data['code'])]);
+        $guest = $request->attributes->get('tableGuest');
+        $guest->forceFill(['verified_phone' => $data['phone'], 'verified_at' => now()])->save();
+
+        return response()->json(['verification_token' => $token]);
     }
 
     public function placeOrder(Request $request, OtpService $otp, OrderPlacer $placer): JsonResponse
     {
         $this->normalisePhone($request);
         $key = Idempotency::key($request);
-        $data = $request->validate(CartPricer::rules() + [
+        // Items come from the guest's own cart lines (cart_line_ids), never from the body's `lines`.
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'phone' => self::PHONE,
             'verification_token' => ['required', 'string', 'max:100'],
-            'cart_line_ids' => ['sometimes', 'array', 'max:40'],
+            'cart_line_ids' => ['required', 'array', 'min:1', 'max:40'],
             'cart_line_ids.*' => ['string', 'max:30'],
         ]);
-        abort_unless($otp->isVerified($data['phone'], $data['verification_token']), 403, 'Please verify your phone number first.');
+        $guest = $request->attributes->get('tableGuest');
+        abort_unless(
+            $guest->isVerifiedFor($data['phone']) && $otp->isVerified($data['phone'], $data['verification_token']),
+            403,
+            'Please verify your phone number first.',
+        );
 
-        $result = $placer->place($this->context->get(), $request->attributes->get('diningTable'), $key, $data);
+        $result = $placer->place($this->context->get(), $request->attributes->get('diningTable'), $key, $data, null, $guest->id);
 
         return response()->json([
             'order' => OrderPayload::of($result['order']->load(['items', 'statusLogs', 'review'])),

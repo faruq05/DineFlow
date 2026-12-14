@@ -38,33 +38,48 @@ function dinerSetup(string $restaurant = 'Urban Plate'): array
     return ['h' => $h, 'token' => $token, 'burger' => $items['Burger']['id'], 'tea' => $items['Tea']['id']];
 }
 
-function verifyPhone(string $token, string $phone = '01712345678'): string
+function verifyPhone(string $token, array $guest, string $phone = '01712345678'): string
 {
     $code = test()->postJson("/api/v1/t/$token/otp", ['phone' => $phone])->assertCreated()->json('mock_code');
 
-    return test()->postJson("/api/v1/t/$token/otp/verify", ['phone' => $phone, 'code' => $code])
+    return test()->postJson("/api/v1/t/$token/otp/verify", ['phone' => $phone, 'code' => $code], $guest)
         ->assertOk()->json('verification_token');
 }
 
-function orderBody(array $s, string $verification): array
+/** A new guest at the table, with its own token. */
+function guestAt(string $token): array
+{
+    return ['X-Guest-Token' => test()->postJson("/api/v1/t/$token/guests")->assertCreated()->json('guest_token')];
+}
+
+/** Adds a burger (double) and a tea to this guest's cart. Returns the guest headers and the line ids. */
+function guestWithCart(array $s): array
+{
+    $guest = guestAt($s['token']);
+    test()->postJson("/api/v1/t/{$s['token']}/cart", ['item_id' => $s['burger'], 'qty' => 2, 'choices' => ['patty' => ['double']], 'note' => 'no onion'], $guest)->assertCreated();
+    $lines = test()->postJson("/api/v1/t/{$s['token']}/cart", ['item_id' => $s['tea'], 'qty' => 1], $guest)->assertCreated()->json('lines');
+
+    return ['guest' => $guest, 'ids' => array_column($lines, 'id')];
+}
+
+function orderBody(array $cart, string $verification): array
 {
     return [
         'name' => 'Rafi',
         'phone' => '01712345678',
         'verification_token' => $verification,
-        'lines' => [
-            ['item_id' => $s['burger'], 'qty' => 2, 'choices' => ['patty' => ['double']], 'note' => 'no onion', 'price' => 1],
-            ['item_id' => $s['tea'], 'qty' => 1],
-        ],
-        'total_minor' => 1,
+        'cart_line_ids' => $cart['ids'],
     ];
 }
 
 it('prices an order on the server, snapshots it and ignores client prices', function () {
     $s = dinerSetup();
-    $v = verifyPhone($s['token']);
+    $cart = guestWithCart($s);
+    $v = verifyPhone($s['token'], $cart['guest']);
 
-    $res = $this->postJson("/api/v1/t/{$s['token']}/orders", orderBody($s, $v), ['Idempotency-Key' => 'key-00000001'])
+    // Client-sent lines and prices are ignored: the order is the guest's own cart.
+    $body = orderBody($cart, $v) + ['lines' => [['item_id' => $s['tea'], 'qty' => 99, 'price' => 1]], 'total_minor' => 1];
+    $res = $this->postJson("/api/v1/t/{$s['token']}/orders", $body, $cart['guest'] + ['Idempotency-Key' => 'key-00000001'])
         ->assertCreated()
         ->assertJsonPath('order.status', 'New')
         ->assertJsonPath('order.payment_status', 'Unpaid')
@@ -82,7 +97,6 @@ it('prices an order on the server, snapshots it and ignores client prices', func
         ->assertOk()->assertJsonPath('order.status', 'New');
     $this->getJson("/api/v1/t/{$s['token']}/orders/$id", ['X-Track-Token' => 'wrong'])->assertNotFound();
 
-    // A later price change does not touch the placed order.
     $this->getJson('/api/v1/dashboard/orders', $s['h'])->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.customer.phone', '01712345678')
@@ -91,54 +105,57 @@ it('prices an order on the server, snapshots it and ignores client prices', func
 
 it('creates one order for a repeated Idempotency-Key and rejects the key for a different cart', function () {
     $s = dinerSetup();
-    $v = verifyPhone($s['token']);
+    $cart = guestWithCart($s);
+    $v = verifyPhone($s['token'], $cart['guest']);
     $url = "/api/v1/t/{$s['token']}/orders";
-    $key = ['Idempotency-Key' => 'key-00000002'];
+    $key = $cart['guest'] + ['Idempotency-Key' => 'key-00000002'];
 
-    $first = $this->postJson($url, orderBody($s, $v), $key)->assertCreated();
-    $again = $this->postJson($url, orderBody($s, $v), $key)->assertOk();
+    $first = $this->postJson($url, orderBody($cart, $v), $key)->assertCreated();
+    $again = $this->postJson($url, orderBody($cart, $v), $key)->assertOk();
     expect($again->json('order.id'))->toBe($first->json('order.id'))
         ->and($again->json('track_token'))->toBe($first->json('track_token'));
 
-    $changed = orderBody($s, $v);
-    $changed['lines'][1]['qty'] = 3;
+    $other = guestWithCart($s);
+    $changed = orderBody($other, verifyPhone($s['token'], $other['guest']));
+    $changed['cart_line_ids'] = array_slice($other['ids'], 0, 1);
     $this->postJson($url, $changed, $key)->assertStatus(409);
 
     $this->getJson('/api/v1/dashboard/orders', $s['h'])->assertJsonCount(1, 'data');
 });
 
-it('needs a verified phone, a key and a valid cart', function () {
+it('needs a verified phone, an idempotency key and a valid cart', function () {
     $s = dinerSetup();
+    $cart = guestWithCart($s);
     $url = "/api/v1/t/{$s['token']}/orders";
 
-    $this->postJson($url, orderBody($s, 'made-up'), ['Idempotency-Key' => 'key-00000003'])->assertForbidden();
+    $this->postJson($url, orderBody($cart, 'made-up'), $cart['guest'] + ['Idempotency-Key' => 'key-00000003'])->assertForbidden();
 
-    $v = verifyPhone($s['token']);
-    $this->postJson($url, orderBody($s, $v))->assertStatus(422);
+    $v = verifyPhone($s['token'], $cart['guest']);
+    $this->postJson($url, orderBody($cart, $v), $cart['guest'])->assertStatus(422);
 
-    $noChoice = orderBody($s, $v);
-    unset($noChoice['lines'][0]['choices']);
-    $this->postJson($url, $noChoice, ['Idempotency-Key' => 'key-00000004'])->assertStatus(422)
-        ->assertJsonValidationErrorFor('lines.0.choices');
+    $this->postJson($url, orderBody(['ids' => []], $v), $cart['guest'] + ['Idempotency-Key' => 'key-00000004'])
+        ->assertStatus(422)->assertJsonValidationErrorFor('cart_line_ids');
 
     $this->getJson('/api/v1/dashboard/orders', $s['h'])->assertJsonCount(0, 'data');
 });
 
 it('rejects a wrong OTP code and a quick resend', function () {
     $s = dinerSetup();
+    $guest = guestAt($s['token']);
     $url = "/api/v1/t/{$s['token']}/otp";
     $code = $this->postJson($url, ['phone' => '+8801712345678'])->assertCreated()->json('mock_code');
     $this->postJson($url, ['phone' => '01712345678'])->assertStatus(422);
 
     $wrong = $code === '000000' ? '111111' : '000000';
-    $this->postJson("$url/verify", ['phone' => '01712345678', 'code' => $wrong])->assertStatus(422);
-    $this->postJson("$url/verify", ['phone' => '01712345678', 'code' => $code])->assertOk();
+    $this->postJson("$url/verify", ['phone' => '01712345678', 'code' => $wrong], $guest)->assertStatus(422);
+    $this->postJson("$url/verify", ['phone' => '01712345678', 'code' => $code], $guest)->assertOk();
 });
 
 it('moves an order only along the state machine', function () {
     $s = dinerSetup();
-    $v = verifyPhone($s['token']);
-    $id = $this->postJson("/api/v1/t/{$s['token']}/orders", orderBody($s, $v), ['Idempotency-Key' => 'key-00000005'])
+    $cart = guestWithCart($s);
+    $v = verifyPhone($s['token'], $cart['guest']);
+    $id = $this->postJson("/api/v1/t/{$s['token']}/orders", orderBody($cart, $v), $cart['guest'] + ['Idempotency-Key' => 'key-00000005'])
         ->json('order.id');
     $url = "/api/v1/dashboard/orders/$id/status";
 
@@ -153,8 +170,9 @@ it('moves an order only along the state machine', function () {
 it('cross-tenant: another restaurant cannot see, move, track or order these things', function () {
     $a = dinerSetup('Alpha Grill');
     $b = dinerSetup('Beta Kitchen');
-    $v = verifyPhone($a['token']);
-    $res = $this->postJson("/api/v1/t/{$a['token']}/orders", orderBody($a, $v), ['Idempotency-Key' => 'key-00000006'])
+    $cart = guestWithCart($a);
+    $v = verifyPhone($a['token'], $cart['guest']);
+    $res = $this->postJson("/api/v1/t/{$a['token']}/orders", orderBody($cart, $v), $cart['guest'] + ['Idempotency-Key' => 'key-00000006'])
         ->assertCreated();
     $id = $res->json('order.id');
 
@@ -162,11 +180,11 @@ it('cross-tenant: another restaurant cannot see, move, track or order these thin
     $this->patchJson("/api/v1/dashboard/orders/$id/status", ['status' => 'Accepted'], $b['h'])->assertNotFound();
     $this->getJson("/api/v1/t/{$b['token']}/orders/$id", ['X-Track-Token' => $res->json('track_token')])->assertNotFound();
 
-    // A's dish and A's phone proof mean nothing at B's table.
+    // A's guest token means nothing at B's table, and A's dish means nothing there either.
     $this->postJson("/api/v1/t/{$b['token']}/quote", ['lines' => [['item_id' => $a['tea'], 'qty' => 1]]])
         ->assertStatus(422);
-    $this->postJson("/api/v1/t/{$b['token']}/orders", orderBody($b, $v), ['Idempotency-Key' => 'key-00000007'])
-        ->assertForbidden();
+    $this->postJson("/api/v1/t/{$b['token']}/orders", orderBody($cart, $v), $cart['guest'] + ['Idempotency-Key' => 'key-00000007'])
+        ->assertStatus(401);
 
     // The owner of the data still can.
     $this->patchJson("/api/v1/dashboard/orders/$id/status", ['status' => 'Accepted'], $a['h'])->assertOk();
