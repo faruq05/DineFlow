@@ -65,7 +65,7 @@ Nothing here is built yet. Organised so the Menu Editor stays light:
 3. **AI Waiter settings tab, new "About the restaurant" block:** announcements, policies and terms (short fields, 300 characters each), popularity thresholds. The existing free-text instructions stay.
 4. **Popularity:** computed nightly-free, on read, from `order_items` of the last 30 days (cached 1 hour). No new table.
 
-**Open decision: do offers change what the guest is charged?** If the AI says "20% off", the bill must match. Recommended: an active offer lowers the price in `PublicMenu` (the one place prices are read), so the menu, cart, order and bill all agree, and the original price is shown struck through. That touches money rules, so it needs your yes. Without it, offers can only be shown, never promised.
+**Decision (Omor, 2026-12-14): yes, an active offer lowers the charged price.** Question was: do offers change what the guest is charged? If the AI says "20% off", the bill must match. Recommended: an active offer lowers the price in `PublicMenu` (the one place prices are read), so the menu, cart, order and bill all agree, and the original price is shown struck through. That touches money rules, so it needs your yes. Without it, offers can only be shown, never promised.
 
 ## 5. Implementation plan
 
