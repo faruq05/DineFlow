@@ -1,11 +1,37 @@
 import { priceLabel } from "../parts";
 import { tr } from "@dineflow/i18n";
-import { useState } from "react";
+import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Icon, useToast } from "@dineflow/ui";
 import type { MenuItem } from "@dineflow/mocks";
 import { FoodVisual } from "../FoodVisual";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
+
+/**
+ * Lets a mouse drag the row sideways, as a finger does on a phone. Touch already scrolls natively.
+ * A drag does not count as a click, so releasing over a button after dragging adds nothing.
+ */
+function useMouseDragScroll() {
+  const el = useRef<HTMLUListElement>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const onPointerDown = (e: ReactPointerEvent<HTMLUListElement>) => {
+    if (e.pointerType !== "mouse" || !el.current) return;
+    drag.current = { x: e.clientX, left: el.current.scrollLeft, moved: false };
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLUListElement>) => {
+    const d = drag.current;
+    if (!d || !el.current) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 5) return;
+    d.moved = true;
+    el.current.scrollLeft = d.left - dx;
+  };
+  const end = () => { if (drag.current) window.setTimeout(() => { drag.current = null; }, 0); };
+  const onClickCapture = (e: ReactMouseEvent) => {
+    if (drag.current?.moved) { e.preventDefault(); e.stopPropagation(); }
+  };
+  return { el, handlers: { onPointerDown, onPointerMove, onPointerUp: end, onPointerLeave: end, onClickCapture } };
+}
 
 /** Dish cards in the chat. They read prices and availability from the menu, never from the assistant. */
 
@@ -15,10 +41,11 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
   const toast = useToast();
   const [added, setAdded] = useState<Set<string>>(new Set());
   const items = ids.map((id) => menu.find((m) => m.id === id)).filter((m): m is MenuItem => !!m);
+  const row = useMouseDragScroll();
   return (
     <div className="grid gap-2">
       <p className="px-1 text-xs font-medium uppercase tracking-wide text-muted">{title}</p>
-      <ul className="no-scrollbar -mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-1">
+      <ul ref={row.el} {...row.handlers} className="-mx-4 flex cursor-grab scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-2 select-none active:cursor-grabbing">
         {items.map((it) => {
           const needsChoice = it.options?.some((o) => o.min > 0);
           return (
