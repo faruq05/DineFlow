@@ -44,6 +44,22 @@ jobs:
       - run: php vendor/bin/phpstan analyse --no-progress --memory-limit=1G
       - run: php vendor/bin/pest
 
+  ai-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ai-service/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

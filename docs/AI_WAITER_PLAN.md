@@ -1,6 +1,8 @@
-# AI Waiter: Architecture Plan (revised 2026-12-14 with owner decisions, nothing built yet)
+# AI Waiter: Architecture Plan (revised 2026-12-14 with owner decisions)
 
-Status: plan only. Branch `dev` (checked at `52bce96`). Spec: owner's "DineFlow AI" brief, plus the owner's **AI Waiter Architecture & Implementation Decisions** (8 decisions, 2026-12-14).
+**Build status (2026-12-14):** Phase 0 (guest tokens) is on `dev`. Phase A part 1 is built: the `ai-service/` sidecar (config guard, signed requests, envelope, Gemini and Groq providers through LangChain.js, three read-only tools, `POST /internal/ai/turn`, Compose profile `ai`). Not built yet: the Laravel side (`/internal/ai/tools/*`, `POST t/{token}/assistant/messages`, usage tables, circuit breaker) and the chat UI. See `ai-service/README.md`.
+
+Spec status when written: plan only. Branch `dev` (checked at `52bce96`). Spec: owner's "DineFlow AI" brief, plus the owner's **AI Waiter Architecture & Implementation Decisions** (8 decisions, 2026-12-14).
 Rules this must keep: `CLAUDE.md` §6 (backend-only prices and totals, tenant from QR token, external services behind interfaces, no secrets in frontend).
 
 **Superseded by the owner's decisions:** the earlier draft's mock provider, keyword fallback and "AI deferred" framing. There is **no Mock AI at any stage**. `CLAUDE.md` §1 and §3 must be updated to match at session end.
@@ -75,7 +77,7 @@ Responsibilities:
 - A shared secret per environment (`AI_INTERNAL_SECRET`, 32+ random bytes) is set in `.env` / Docker secrets for both services. It never reaches the frontend or the image layers.
 - Each internal request is signed with HMAC-SHA256 over method, path, timestamp and a SHA-256 of the body. Laravel and Node both reject signatures older than 60 seconds and keep a short replay cache of request ids. Comparison uses constant-time equality.
 - The internal routes are not on the public `/api` group and are reachable only on the Docker network. Nginx must not proxy `/internal`.
-- The tenant and diner come from a signed envelope created by Laravel for each turn: `{tenant_id, dining_table_id, diner_key, conversation_id, exp}`. Node passes the envelope back unchanged. Laravel rejects an envelope that has expired or whose conversation does not belong to it.
+- The tenant and diner come from a signed envelope created by Laravel for each turn: `{tenant_id, dining_table_id, guest_id, conversation_id, exp}` (`guest_id` is the server-issued guest from §4; the earlier `diner_key` no longer exists). Node passes the envelope back unchanged. Laravel rejects an envelope that has expired or whose conversation does not belong to it.
 
 ### 2.4 Provider switching without code change
 
