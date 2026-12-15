@@ -1,7 +1,7 @@
 import { priceLabel } from "../parts";
 import { tr } from "@dineflow/i18n";
 import { useState } from "react";
-import { Button, Icon, useToast } from "@dineflow/ui";
+import { Button, Icon, cx, useDragScroll, useToast } from "@dineflow/ui";
 import type { MenuItem } from "@dineflow/mocks";
 import { FoodVisual } from "../FoodVisual";
 import { useCart } from "../cart";
@@ -14,11 +14,21 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
   const { menu } = useMenu();
   const toast = useToast();
   const [added, setAdded] = useState<Set<string>>(new Set());
+  const row = useDragScroll<HTMLUListElement>();
+  const by = (dir: 1 | -1) => row.ref.current?.scrollBy?.({ left: dir * 176, behavior: "smooth" });
   const items = ids.map((id) => menu.find((m) => m.id === id)).filter((m): m is MenuItem => !!m);
   return (
     <div className="grid gap-2">
-      <p className="px-1 text-xs font-medium uppercase tracking-wide text-muted">{title}</p>
-      <ul className="no-scrollbar -mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-1">
+      <div className="flex items-center justify-between px-1">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">{title}</p>
+        {items.length > 1 && (
+          <span className="flex gap-1">
+            <Button size="icon" variant="ghost" className="size-7" aria-label={tr("Previous dishes")} onClick={() => by(-1)}><Icon name="chevron" size={14} className="rotate-180" /></Button>
+            <Button size="icon" variant="ghost" className="size-7" aria-label={tr("More dishes")} onClick={() => by(1)}><Icon name="chevron" size={14} /></Button>
+          </span>
+        )}
+      </div>
+      <ul ref={row.ref} {...row.props} className={cx("no-scrollbar -mx-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 pb-1", row.dragging ? "cursor-grabbing select-none" : "cursor-grab snap-x")}>
         {items.map((it) => {
           const needsChoice = it.options?.some((o) => o.min > 0);
           return (

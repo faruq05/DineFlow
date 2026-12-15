@@ -6,6 +6,7 @@ import { Button } from "./Button";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
 import { clampPos, useDrag, type Pos } from "./useDrag";
+import { useDragScroll } from "./useDragScroll";
 
 interface Turn { id: number; ask: string; understood?: string[]; blocks: AssistantBlock[] | null; partial?: string }
 
@@ -114,6 +115,7 @@ function Panel({ shown, title, note, greeting, intro, quickStarts, respond, load
   const [draft, setDraft] = useState("");
   const nextId = useRef(1);
   const scroller = useRef<HTMLDivElement>(null);
+  const quick = useDragScroll<HTMLDivElement>();
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = turns.some((t) => t.blocks === null);
   const stop = useRef<AbortController | null>(null);
@@ -222,7 +224,7 @@ function Panel({ shown, title, note, greeting, intro, quickStarts, respond, load
 
       <footer className="relative border-t border-[var(--df-glass-line)] p-3">
         {turns.length > 0 && (
-          <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" role="group" aria-label={tr("Quick requests")}>
+          <div ref={quick.ref} {...quick.props} className={cx("no-scrollbar mb-2 flex gap-2 overflow-x-auto", quick.dragging ? "cursor-grabbing select-none" : "cursor-grab")} role="group" aria-label={tr("Quick requests")}>
             {quickStarts.slice(0, 4).map((q) => (
               <button key={q.prompt} type="button" onClick={() => ask(q.prompt)}
                 className="df-glass-inner inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition hover:-translate-y-0.5 hover:text-primary cursor-pointer">
