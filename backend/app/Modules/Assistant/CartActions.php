@@ -160,10 +160,31 @@ final class CartActions
             || array_filter(MenuSearch::words($message), fn ($w) => array_filter($dishes, fn ($d) => in_array($w, MenuSearch::words($d['name']), true)) !== []) !== []) {
             return [];
         }
-        $ids = collect($last->blocks ?? [])->where('type', 'cards')->pluck('item_ids')->flatten()->all();
-        $names = array_values(array_intersect_key(array_column($dishes, 'name', 'id'), array_flip($ids)));
+        $names = self::cardNames($last, $dishes);
 
         return count($names) > 1 ? $names : [];
+    }
+
+    /**
+     * The dishes on the cards under the last reply.
+     *
+     * @param  list<array<string, mixed>>  $dishes
+     * @return list<string>
+     */
+    public function justShown(AssistantConversation $c, array $dishes): array
+    {
+        return self::cardNames(AssistantMessage::query()->where('conversation_id', $c->id)->where('role', 'assistant')->orderByDesc('id')->first(), $dishes);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $dishes
+     * @return list<string>
+     */
+    private static function cardNames(?AssistantMessage $last, array $dishes): array
+    {
+        $ids = collect($last->blocks ?? [])->where('type', 'cards')->pluck('item_ids')->flatten()->all();
+
+        return array_values(array_intersect_key(array_column($dishes, 'name', 'id'), array_flip($ids)));
     }
 
     /** "three items", "3 dishes": how many different dishes the guest asked for, if they said. */

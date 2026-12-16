@@ -54,6 +54,17 @@ class TurnRunner
         $conversation->update(['memory' => $memory, 'pending' => null]);
 
         $dishes = $this->tools->dishes();
+        // "Ok then" after several dishes names none of them: ask, instead of leaving the model to guess.
+        $choices = Confirmation::classify($message) === 'yes' ? $this->cart->justShown($conversation, $dishes) : [];
+        if (count($choices) > 1) {
+            $this->guestMessage($conversation, $message);
+            $text = Replies::get('which', $language, implode(', ', $choices));
+            if ($emit !== null) {
+                $emit($text);
+            }
+
+            return ['ok' => true, 'reply' => $this->reply($conversation, $text, null, ['language' => $language, 'asked_which' => true]), 'cart_changed' => false];
+        }
         $payload = [
             'locale' => $locale,
             'restaurant_name' => $tenant->name,

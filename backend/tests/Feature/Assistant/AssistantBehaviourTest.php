@@ -253,3 +253,19 @@ it('adds any order the guest words their own way, never asking to confirm', func
     $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => $message], guestAt($s['token']))->assertOk()
         ->assertJsonPath('cart_changed', true)->assertJsonPath('message.action', null);
 })->with(['ok then a tea', 'a tea', 'yeahhhhh', 'tea for me', 'ekta cha', 'can i get a tea?']);
+
+it('asks which dish when "ok then" follows several', function () {
+    $s = dinerSetup();
+    $guest = guestAt($s['token']);
+    fakeAiReply('We have Burger and Tea.');
+    $say = fn (string $m) => $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => $m], $guest)->assertOk();
+
+    $say('what do you have?');
+    $reply = $say('ok then')->assertJsonPath('cart_changed', false)->assertJsonPath('message.action', null);
+    expect($reply->json('message.text'))->toStartWith('Which one would you like:')->toContain('Burger')->toContain('Tea');
+    Http::assertSentCount(1);
+
+    Http::swap(new Factory);
+    fakeAiAdds([['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]]);
+    $say('tea')->assertJsonPath('cart_changed', true);
+});
