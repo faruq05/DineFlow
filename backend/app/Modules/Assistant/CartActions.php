@@ -130,13 +130,11 @@ final class CartActions
         // Naming a dish in answer to "which one?" is the order.
         $answered = ($last->events['asked_which'] ?? false) && DishMentions::in($message, $dishes) !== [] && ! str_contains($message, '?');
         $increases = array_filter($pending['changes'], fn ($x) => $x['op'] === 'add' || $x['qty'] > $x['from']);
-        if (count($increases) !== count($pending['changes'])) {
-            return ['ok' => true, 'applied' => false, 'what' => $this->describe($pending)];
-        }
-        if (! $answered && OrderIntent::isHeld($message)) {
+        $reduces = count($increases) !== count($pending['changes']);
+        if ($reduces ? ! OrderIntent::isRemoval($message) : (! $answered && OrderIntent::isHeld($message))) {
             $c->update(['pending' => null]);
 
-            return ['ok' => false, 'error' => 'not_asked', 'reason' => 'The guest did not ask to add this. Add nothing and do not ask them to confirm; just answer what they said.'];
+            return ['ok' => false, 'error' => 'not_asked', 'reason' => 'The guest did not ask for this change. Change nothing and do not ask them to confirm; just answer what they said.'];
         }
         $done = $this->resolve($c, $pending['id'], true, $guest, $c->memory['language'] ?? 'en');
         if ($done['status'] !== 'done') {

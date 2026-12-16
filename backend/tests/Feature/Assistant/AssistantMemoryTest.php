@@ -130,7 +130,7 @@ it('reads only an exact yes or no', function () {
         ->and(Confirmation::classify('yes but make it three'))->toBeNull();
 });
 
-it('shows no Confirm button for adding, and takes a typed yes for a removal', function () {
+it('shows no Confirm button for adding, or removing', function () {
     $s = dinerSetup();
     $guest = guestAt($s['token']);
     $items = [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 2]];
@@ -150,28 +150,25 @@ it('shows no Confirm button for adding, and takes a typed yes for a removal', fu
     expect((int) DB::table('table_cart_lines')->sum('qty'))->toBe(2);
 
     $items = [['action' => 'set_quantity', 'line_id' => DB::table('table_cart_lines')->value('public_id'), 'qty' => 0]];
-    expect($say('remove the tea')->json('message.text'))->toContain('Please confirm');
-    $old = json_decode((string) DB::table('assistant_conversations')->value('pending'), true)['id'];
-    said($s, $guest, 'actually, what desserts are there?');
-    $this->postJson("/api/v1/t/{$s['token']}/assistant/actions/$old", ['decision' => 'confirm'], $guest)->assertOk()->assertJsonPath('status', 'expired');
-    expect((int) DB::table('table_cart_lines')->sum('qty'))->toBe(2);
+    // A question takes nothing out; asking for it does, at once.
+    $say('what is in the tea?')->assertJsonPath('cart_changed', false)->assertJsonPath('message.action', null);
+    $say('remove the tea')->assertJsonPath('cart_changed', true)->assertJsonPath('message.action', null);
+    expect(DB::table('table_cart_lines')->count())->toBe(0);
 });
 
-it('makes it two by setting the quantity, and cannot touch another guest\'s proposal or line', function () {
+it('makes it two by setting the quantity, and cannot touch another guest\'s line', function () {
     $s = dinerSetup();
     $mine = aiScope($s);
     $other = aiScope($s);
     orderedChange($mine, [['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]]);
     $line = toolCall('get_my_cart', [], $mine['envelope'])->assertOk()->json('data.lines.0.line_id');
     toolCall('get_my_cart', [], $other['envelope'])->assertOk()->assertJsonCount(0, 'data.lines');
-    toolCall('change_cart', ['items' => [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 0]]], $other['envelope'])->assertStatus(422);
+    Tools::startTurn($other['turn'], 'remove it');
+    toolCall('change_cart', ['items' => [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 0]]], $other['envelope'])->assertStatus(422)->assertJsonPath('error', 'not_found');
 
-    orderedChange($mine, [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 2]]); // more is added at once
+    orderedChange($mine, [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 2]], 'make it two');
     expect((int) DB::table('table_cart_lines')->sum('qty'))->toBe(2);
-    toolCall('change_cart', ['items' => [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 0]]], $mine['envelope'])->assertOk();
-    $pending = json_decode((string) DB::table('assistant_conversations')->where('id', $mine['conversation']->id)->value('pending'), true)['id'];
-    $this->postJson("/api/v1/t/{$s['token']}/assistant/actions/$pending", ['decision' => 'confirm'], $other['headers'])->assertOk()->assertJsonPath('status', 'expired');
-    $this->postJson("/api/v1/t/{$s['token']}/assistant/actions/$pending", ['decision' => 'confirm'], $mine['headers'])->assertOk()->assertJsonPath('status', 'done');
+    orderedChange($mine, [['action' => 'set_quantity', 'line_id' => $line, 'qty' => 0]], 'remove the tea');
     expect((int) DB::table('table_cart_lines')->sum('qty'))->toBe(0);
 });
 

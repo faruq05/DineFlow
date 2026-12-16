@@ -140,9 +140,9 @@ it('cannot see another restaurant\'s dishes, even by id', function () {
 
 /** The tool can only propose; this is what the guest's tap on Confirm does. */
 /** A change the guest's own message asked for. */
-function orderedChange(array $scope, array $items): TestResponse
+function orderedChange(array $scope, array $items, string $said = 'add it please'): TestResponse
 {
-    Tools::startTurn($scope['turn'], 'add it please');
+    Tools::startTurn($scope['turn'], $said);
 
     return toolCall('change_cart', ['items' => $items], $scope['envelope'])->assertOk();
 }

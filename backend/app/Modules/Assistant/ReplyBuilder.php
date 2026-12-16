@@ -91,14 +91,14 @@ final class ReplyBuilder
 
     private function take(string $sentence): void
     {
-        // The chat shows plain text: some models bold names with asterisks.
-        $sentence = str_replace('**', '', $sentence);
+        $sentence = self::plain($sentence);
         if ($sentence === '') {
             return;
         }
         $this->announce();
-        // While a change waits for the guest, only the server's question is shown.
-        if ($this->waiting) {
+        // While a question waits for the guest, only the server's is shown; and once the server has said
+        // what changed, the model's own retelling of the cart is left out.
+        if ($this->waiting || ($this->announced > 0 && preg_match('/^(your cart|apnar cart|আপনার কার্ট)/iu', $sentence) === 1)) {
             return;
         }
         $why = ReplyGuard::fault($sentence, ($this->amounts)(), $this->dishes, DishMentions::in($this->raw, $this->dishes), $this->quickMinutes, $this->announcements);
@@ -107,6 +107,14 @@ final class ReplyBuilder
         } else {
             $this->removed[] = $why;
         }
+    }
+
+    /** The chat shows plain text, but some models bold names or write them as links to the dish's code. */
+    public static function plain(string $sentence): string
+    {
+        $sentence = preg_replace('/\[([^\]]*)\]\([^)]*\)/u', '$1', str_replace('**', '', $sentence)) ?? $sentence;
+
+        return trim(preg_replace('/\s*[(\[](dish|item)(_id)?\s*:\s*[A-Za-z0-9]+[)\]]/iu', '', $sentence) ?? $sentence);
     }
 
     private function say(string $sentence): void

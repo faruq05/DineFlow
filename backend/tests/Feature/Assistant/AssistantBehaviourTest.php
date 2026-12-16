@@ -55,7 +55,7 @@ it('adds an ordered dish at once, with the server\'s own words and price', funct
         ->and((int) DB::table('table_cart_lines')->sum('qty'))->toBe(2); // the repeated tool call added nothing
 });
 
-it('adds nothing for a question, without a Confirm button, and asks before removing', function () {
+it('adds nothing for a question, and removes at once when asked, never with a Confirm button', function () {
     $s = dinerSetup();
     $guest = guestAt($s['token']);
     $say = fn (string $m) => $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => $m], $guest)->assertOk();
@@ -69,9 +69,9 @@ it('adds nothing for a question, without a Confirm button, and asks before remov
     Http::swap(new Factory);
     fakeAiAdds([['action' => 'set_quantity', 'line_id' => $line, 'qty' => 0]]);
     $remove = $say('please remove the tea');
-    $remove->assertJsonPath('cart_changed', false);
-    expect($remove->json('message.text'))->toContain('Please confirm')
-        ->and(DB::table('table_cart_lines')->count())->toBe(1);
+    $remove->assertJsonPath('cart_changed', true)->assertJsonPath('message.action', null);
+    expect($remove->json('message.text'))->not->toContain('Please confirm')
+        ->and(DB::table('table_cart_lines')->count())->toBe(0);
 });
 
 it('still tells the guest about an added dish when the model then fails', function () {
@@ -268,4 +268,21 @@ it('asks which dish when "ok then" follows several', function () {
     Http::swap(new Factory);
     fakeAiAdds([['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]]);
     $say('tea')->assertJsonPath('cart_changed', true);
+});
+
+it('tells a removal apart from a question about one', function (string $message, bool $removal) {
+    expect(OrderIntent::isRemoval($message))->toBe($removal);
+})->with([
+    ['remove the tea', true], ['can you take the burger off?', true], ['I don\'t want the tea', true], ['make it one', true],
+    ['cha bad dao', true], ['চা বাদ দিন', true], ['replace the tea with a coke', true], ['yes', true],
+    ['don\'t remove it', false], ['should I remove the tea?', false], ['what is in the tea?', false], ['add a tea', false],
+]);
+
+it('shows dish names as plain text, without links or codes', function () {
+    $s = dinerSetup();
+    fakeAiReply('Try the [Burger](dish:01M9Q6M7B30PH6TTN2WTW429PG) or the **Tea** (dish:01M9Q6M7SA8TQN6KFQY8EA0KMF).');
+
+    $reply = $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'lunch ideas?'], guestAt($s['token']))->assertOk();
+
+    expect($reply->json('message.text'))->toBe('Try the Burger or the Tea.');
 });
