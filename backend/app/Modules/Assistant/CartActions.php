@@ -65,6 +65,16 @@ final class CartActions
             $item = (array) $item;
             $qty = (int) ($item['qty'] ?? -1);
             $action = $item['action'] ?? null;
+            $note = trim(mb_substr((string) ($item['note'] ?? ''), 0, 200));
+            if ($action === 'note') {
+                $line = $lines[$item['line_id'] ?? ''] ?? null;
+                if ($line === null || $note === '') {
+                    return $fail('not_found', 'Give the cart line and the guest\'s request in their words.');
+                }
+                $changes[] = ['op' => 'note', 'line_id' => $line['line_id'], 'item_id' => $line['item_id'], 'name' => $line['name'], 'note' => $note];
+
+                continue;
+            }
             if ($action === 'set_quantity') {
                 $line = $lines[$item['line_id'] ?? ''] ?? null;
                 if ($line === null) {
@@ -93,7 +103,7 @@ final class CartActions
             } catch (ValidationException $e) {
                 return $fail('invalid', collect($e->errors())->flatten()->first().' Ask the guest.');
             }
-            $changes[] = ['op' => 'add', 'item_id' => $dish['id'], 'name' => $dish['name'], 'qty' => $qty, 'choices' => $choices, 'unit_minor' => $priced['unit'], 'labels' => array_column($priced['choices'], 'label')];
+            $changes[] = ['op' => 'add', 'item_id' => $dish['id'], 'name' => $dish['name'], 'qty' => $qty, 'choices' => $choices, 'note' => $note === '' ? null : $note, 'unit_minor' => $priced['unit'], 'labels' => array_column($priced['choices'], 'label')];
         }
         $asked = self::askedCount($message);
         $adds = count(array_unique(array_column(array_filter($changes, fn ($x) => $x['op'] === 'add'), 'item_id')));
@@ -129,9 +139,13 @@ final class CartActions
         }
         // Naming a dish in answer to "which one?" is the order.
         $answered = ($last->events['asked_which'] ?? false) && DishMentions::in($message, $dishes) !== [] && ! str_contains($message, '?');
-        $increases = array_filter($pending['changes'], fn ($x) => $x['op'] === 'add' || $x['qty'] > $x['from']);
-        $reduces = count($increases) !== count($pending['changes']);
-        if ($reduces ? ! OrderIntent::isRemoval($message) : (! $answered && OrderIntent::isHeld($message))) {
+        // A kitchen note changes no quantity; it only needs the guest not to have said no.
+        $quantities = array_filter($pending['changes'], fn ($x) => $x['op'] !== 'note');
+        $increases = array_filter($quantities, fn ($x) => $x['op'] === 'add' || $x['qty'] > $x['from']);
+        $reduces = count($increases) !== count($quantities);
+        $held = $quantities === [] ? Confirmation::classify($message) === 'no'
+            : ($reduces ? ! OrderIntent::isRemoval($message) : (! $answered && OrderIntent::isHeld($message)));
+        if ($held) {
             $c->update(['pending' => null]);
 
             return ['ok' => false, 'error' => 'not_asked', 'reason' => 'The guest did not ask for this change. Change nothing and do not ask them to confirm; just answer what they said.'];
@@ -202,12 +216,17 @@ final class CartActions
         $currency = $this->context->get()->currency;
         [$add, $change, $remove] = $done ? ['added', 'changed', 'removed'] : ['add', 'change', 'remove'];
         $parts = array_map(function (array $x) use ($currency, $add, $change, $remove) {
+            if ($x['op'] === 'note') {
+                return "kitchen note “{$x['note']}” on {$x['name']} (the kitchen cannot promise it)";
+            }
             if ($x['op'] === 'set') {
                 return $x['qty'] === 0 ? "$remove {$x['name']}" : "$change {$x['name']} from {$x['from']} to {$x['qty']}";
             }
             $labels = $x['labels'] === [] ? '' : ' ('.implode(', ', $x['labels']).')';
 
-            return "$add {$x['qty']} × {$x['name']}$labels, $currency ".number_format($x['unit_minor'] * $x['qty'] / 100, 2);
+            $note = empty($x['note']) ? '' : ", kitchen note “{$x['note']}” (the kitchen cannot promise it)";
+
+            return "$add {$x['qty']} × {$x['name']}$labels, $currency ".number_format($x['unit_minor'] * $x['qty'] / 100, 2).$note;
         }, $pending['changes']);
 
         return implode('; ', $parts);
@@ -258,7 +277,7 @@ final class CartActions
         abort_if($guest === null || $guest->id !== $c->guest_id, 403);
         foreach ($changes as $x) {
             if ($x['op'] === 'add') {
-                $this->carts->add($c->dining_table_id, $guest, ['item_id' => $x['item_id'], 'qty' => $x['qty'], 'choices' => $x['choices'], 'note' => null]);
+                $this->carts->add($c->dining_table_id, $guest, ['item_id' => $x['item_id'], 'qty' => $x['qty'], 'choices' => $x['choices'], 'note' => $x['note'] ?? null]);
 
                 continue;
             }
@@ -266,7 +285,11 @@ final class CartActions
             if ($line === null) {
                 throw ValidationException::withMessages(['cart' => 'That item is no longer in your cart.']);
             }
-            $x['qty'] === 0 ? $line->delete() : $line->update(['qty' => $x['qty']]);
+            if ($x['op'] === 'note') {
+                $line->update(['note' => $x['note']]);
+            } else {
+                $x['qty'] === 0 ? $line->delete() : $line->update(['qty' => $x['qty']]);
+            }
         }
     }
 
@@ -291,7 +314,8 @@ final class CartActions
 
                 continue;
             }
-            $cart = array_map(fn ($l) => $l['line_id'] === $x['line_id'] ? ['qty' => $x['qty']] + $l : $l, $cart);
+            $set = $x['op'] === 'note' ? ['note' => $x['note']] : ['qty' => $x['qty']];
+            $cart = array_map(fn ($l) => $l['line_id'] === $x['line_id'] ? $set + $l : $l, $cart);
             $cart = array_filter($cart, fn ($l) => $l['qty'] > 0);
         }
         $c->test_cart = array_values($cart);

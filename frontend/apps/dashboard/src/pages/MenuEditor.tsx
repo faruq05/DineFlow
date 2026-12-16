@@ -14,7 +14,9 @@ export function MenuEditor({ owner }: { owner: boolean }) {
   const { run } = useAction();
   const categories = menu ?? [];
   const all = categories.flatMap((c) => c.items);
-  const shown = all.filter((d) => (!cat || d.menu_category_id === cat) && d.name_en.toLowerCase().includes(query.toLowerCase()));
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const missing = all.filter((d) => d.allergens_missing).length;
+  const shown = all.filter((d) => (!cat || d.menu_category_id === cat) && d.name_en.toLowerCase().includes(query.toLowerCase()) && (!onlyMissing || !missing || d.allergens_missing));
 
   async function addCategory() {
     const name = window.prompt(tr("Name of the new category"))?.trim();
@@ -62,6 +64,12 @@ export function MenuEditor({ owner }: { owner: boolean }) {
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("Filter dishes")} aria-label={tr("Filter dishes")}
           className="h-10 rounded-full border border-line bg-surface px-4 text-sm focus:border-primary" />
       </div>
+      {missing > 0 && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          <span>{tr("{0} dishes have no allergen information. Guests are told to ask staff. Mark the allergens, or tick “checked” if there are none.", missing)}</span>
+          <Button size="sm" variant="outline" onClick={() => setOnlyMissing((v) => !v)}>{onlyMissing ? tr("Show all dishes") : tr("Show these dishes")}</Button>
+        </div>
+      )}
       {owner && current && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {!current.is_active && <Badge tone="warning">{tr("Hidden from guests")}</Badge>}
@@ -84,6 +92,8 @@ export function MenuEditor({ owner }: { owner: boolean }) {
               <h2 className="truncate text-sm sm:text-base">{d.name_en}</h2>
               <p className="truncate text-xs text-muted">{categories.find((c) => c.id === d.menu_category_id)?.name_en}{d.options.length > 0 && tr(" · {0} options", d.options.length)}</p>
               <p className="df-price mt-1 text-base text-primary">{formatMoney(d.price_minor)}</p>
+              {d.allergens_missing && <Badge tone="warning">{tr("No allergen info")}</Badge>}
+              {d.combo_items.length > 0 && <Badge>{tr("Combo")}</Badge>}
             </div>
             {owner && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
@@ -94,7 +104,7 @@ export function MenuEditor({ owner }: { owner: boolean }) {
           </Card>
         ))}
       </div>
-      {editing && <DishForm dish={editing === "new" ? null : editing} categories={categories} defaultCategory={cat} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
+      {editing && <DishForm dishes={all} dish={editing === "new" ? null : editing} categories={categories} defaultCategory={cat} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
     </section>
   );
 }
@@ -159,7 +169,7 @@ const DIETS = [
   { value: "gluten-free", label: "Gluten-free" }, { value: "dairy-free", label: "Dairy-free" }, { value: "nut-free", label: "Nut-free" },
 ];
 
-function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dish: Dish | null; categories: Category[]; defaultCategory: number; onClose: () => void; onSaved: () => void }) {
+function DishForm({ dish, dishes, categories, defaultCategory, onClose, onSaved }: { dish: Dish | null; dishes: Dish[]; categories: Category[]; defaultCategory: number; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState({
     name: dish?.name_en ?? "", price: dish ? String(dish.price_minor / 100) : "", category: String(dish?.menu_category_id ?? (defaultCategory || categories[0]?.id)),
     description: dish?.description_en ?? "", emoji: dish?.emoji ?? "", tags: dish?.tags.join(", ") ?? "",
@@ -169,6 +179,9 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
   const [recommended, setRecommended] = useState(dish?.is_recommended ?? false);
   const [checked, setChecked] = useState(dish?.allergens_checked ?? false);
   const [dietary, setDietary] = useState<string[]>(dish?.dietary ?? []);
+  const [combo, setCombo] = useState(dish?.combo_items ?? []);
+  // Single dishes only: a combo cannot hold a combo, or itself.
+  const singles = dishes.filter((d) => d.id !== dish?.id && d.combo_items.length === 0);
   const [groups, setGroups] = useState<DraftGroup[]>(() => toDraft(dish?.options ?? []));
   const [image, setImage] = useState<File | null>(null);
   const [settings] = useLoad<RestaurantSettings>("/dashboard/settings");
@@ -190,7 +203,7 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
       calories: f.calories ? Number(f.calories) : null, prep_minutes: f.prep ? Number(f.prep) : null,
       ingredients: f.ingredients.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 30),
       spice_level: f.spice || null, dietary, selling_point: f.selling.trim() || null, popularity: f.popularity || null,
-      is_recommended: recommended, allergens_checked: checked,
+      is_recommended: recommended, allergens_checked: checked, combo_items: combo,
     };
     const ok = await run(async () => {
       const saved = await api<{ data: Dish }>(dish ? `/dashboard/menu/items/${dish.id}` : "/dashboard/menu/items", { method: "POST", body });
@@ -255,6 +268,22 @@ function DishForm({ dish, categories, defaultCategory, onClose, onSaved }: { dis
             <label className="flex items-center justify-between gap-2 text-sm">{tr("We recommend this dish")}<Switch label={tr("We recommend this dish")} checked={recommended} onChange={setRecommended} /></label>
             <Select label={tr("Shown as popular")} value={f.popularity} onChange={(v) => setF((s) => ({ ...s, popularity: v }))}
               options={[{ value: "", label: tr("Decided by sales") }, { value: "yes", label: tr("Always") }, { value: "no", label: tr("Never") }]} />
+          </div>
+        </details>
+
+        <details className="border-t border-line pt-3" open={combo.length > 0}>
+          <summary className="cursor-pointer text-sm font-medium">{tr("Combo meal")}</summary>
+          <div className="mt-3 grid gap-2">
+            <p className="text-xs text-muted">{tr("Choose the dishes in this meal. The price above is the price of the whole meal.")}</p>
+            {combo.map((part, i) => (
+              <div key={part.item_id} className="flex items-center gap-2 text-sm">
+                <span className="min-w-0 flex-1 truncate">{dishes.find((d) => d.id === part.item_id)?.name_en}</span>
+                <input type="number" min={1} max={10} aria-label={tr("Quantity")} value={part.qty} onChange={(e) => setCombo((l) => l.map((x, k) => (k === i ? { ...x, qty: Math.max(1, Number(e.target.value)) } : x)))} className="h-9 w-16 rounded-md border border-line bg-surface px-2" />
+                <Button type="button" size="icon" variant="ghost" aria-label={tr("Remove")} onClick={() => setCombo((l) => l.filter((_, k) => k !== i))}><Icon name="trash" size={16} /></Button>
+              </div>
+            ))}
+            <Select label={tr("Add a dish to the meal")} value="" onChange={(v) => v && setCombo((l) => [...l, { item_id: Number(v), qty: 1 }])}
+              options={[{ value: "", label: tr("Choose a dish") }, ...singles.filter((d) => !combo.some((x) => x.item_id === d.id)).map((d) => ({ value: String(d.id), label: d.name_en }))]} />
           </div>
         </details>
 

@@ -12,6 +12,8 @@
 | Real model run: QR, message, menu tool, add to cart, cart; Bangla and Banglish; quota; timeout | partly | Real calls: English, Bangla, Banglish, menu search, dish cards, add-to-cart call (the cart write itself was faked). Still open: QR to cart in the browser, quota, timeout |
 | Dashboard AI settings screen, usage panel UI, combos, specials, discounts, `bill_snapshot`, kitchen notes, Groq live run | no | |
 
+> Update 2026-12-17: specials, discounts, combos, `bill_snapshot` and kitchen notes are now built. A combo is a dish with `combo_items` rather than separate `combos` tables, and a note is added on the guest's request without a separate yes (the owner asked for no Confirm steps).
+
 Model IDs are configuration (`AI_GEMINI_MODEL`, `AI_GROQ_MODEL`, `AI_FREE_MODELS_*`). The defaults are candidates only: free-tier availability is not confirmed by the providers' public docs and must be checked in AI Studio and the Groq console.
 
 Spec status when written: plan only. Branch `dev` (checked at `52bce96`). Spec: owner's "DineFlow AI" brief, plus the owner's **AI Waiter Architecture & Implementation Decisions** (8 decisions, 2026-12-14).

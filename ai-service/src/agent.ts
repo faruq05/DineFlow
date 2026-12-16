@@ -9,6 +9,8 @@ import { buildPrompt, SUMMARY_PROMPT, type Context, type Settings } from './prom
 export const MAX_TOOL_ROUNDS = 5;
 // A free-tier call sometimes stalls for 15 s or more while the next one answers in under a second.
 export const CALL_TIMEOUT_MS = 7000;
+// With another model to hand over to, waiting that long is wasted: a healthy call starts in 1 to 2 s.
+export const HANDOVER_TIMEOUT_MS = 4000;
 
 export interface RunOptions {
   /** How long a model call may stay silent: before its first piece, and between pieces. */
@@ -48,10 +50,11 @@ function messagesFor(provider: AiProvider, messages: BaseMessage[]): BaseMessage
  * tried once more. Once text has reached the guest nothing is retried: it would be said twice.
  */
 async function ask(candidates: Candidate[], state: { at: number }, messages: BaseMessage[], timing: Timing, options: RunOptions): Promise<{ reply: AIMessage; used: AiProvider }> {
-  const limit = options.callTimeoutMs ?? CALL_TIMEOUT_MS;
+  const patient = options.callTimeoutMs ?? CALL_TIMEOUT_MS;
   for (let i = state.at; ; i++) {
     const { provider, model } = candidates[i]!;
     const last = i === candidates.length - 1;
+    const limit = last ? patient : Math.min(patient, HANDOVER_TIMEOUT_MS);
     if (!last && isResting(provider)) continue;
     const tries = candidates.length === 1 ? 2 : 1;
     const input = messagesFor(provider, messages);
@@ -163,6 +166,7 @@ export async function runTurn(providers: AiProvider | AiProvider[], tools: Struc
       if (calls.length === 0) return { text: onText ? streamed.trim() : said, toolCalls, usage, timing };
       if (round === MAX_TOOL_ROUNDS) break;
 
+      let applied = 0;
       for (const call of calls) {
         const t = tools.find((x) => x.name === call.name);
         let out = JSON.stringify({ ok: false, error: 'invalid' });
@@ -178,7 +182,11 @@ export async function runTurn(providers: AiProvider | AiProvider[], tools: Struc
         toolCalls.push({ name: call.name, ok, args: clip(JSON.stringify(call.args)), result: clip(out) });
         options.onTool?.(call.name);
         messages.push(new ToolMessage({ content: out, tool_call_id: call.id ?? call.name }));
+        if (call.name === 'change_cart' && ok && out.includes('"applied"')) applied++;
       }
+      // The app itself tells the guest what changed, so asking the model to say it again only costs
+      // time. A question in the same message still gets its answer.
+      if (applied === calls.length && !input.message.includes('?')) return { text: onText ? streamed.trim() : said, toolCalls, usage, timing };
     }
   } catch (err) {
     throw classifyError(err);

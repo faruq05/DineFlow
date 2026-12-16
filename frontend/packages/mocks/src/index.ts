@@ -47,6 +47,10 @@ export interface MenuItem {
   spiceLevel?: "none" | "mild" | "medium" | "hot";
   dietary?: string[];
   sellingPoint?: string;
+  /** What a combo is made of. */
+  includes?: { name: string; qty: number }[];
+  /** Nothing is recorded about allergens and nobody has checked. */
+  allergensMissing?: boolean;
 }
 
 /** Sizes ("base": the pick replaces the dish price) or add-ons ("add"), with how many a guest may pick. */

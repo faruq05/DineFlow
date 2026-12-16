@@ -30,10 +30,11 @@ export const toolSchemas = {
   // Lists, not maps: Gemini rejects the schema a map produces.
   change_cart: z.object({
     items: z.array(z.object({
-      action: z.enum(['add', 'set_quantity']),
+      action: z.enum(['add', 'set_quantity', 'note']),
       item_id: z.string().max(40).optional().describe('For add: the dish id'),
-      line_id: z.string().max(40).optional().describe('For set_quantity: the cart line id from get_my_cart'),
-      qty: z.number().int().min(0).max(20).describe('For set_quantity, the new total; 0 removes the line'),
+      line_id: z.string().max(40).optional().describe('For set_quantity and note: the cart line id'),
+      note: z.string().max(200).optional().describe("A request no option covers, in the guest's words. With add, or as action note on a line already in the cart"),
+      qty: z.number().int().min(0).max(20).describe('For set_quantity, the new total; 0 removes the line. For note, 0'),
       choices: z.array(z.object({ option_id: z.string().max(40), choice_ids: z.array(z.string().max(40)).max(10) })).max(10).optional()
         .describe('Chosen choice ids for each option, using the ids from the menu or get_dish_details'),
     })).min(1).max(10),
@@ -46,7 +47,7 @@ const descriptions: Record<keyof typeof toolSchemas, string> = {
   get_restaurant_allergens: 'Recorded allergens for a dish, or the restaurant list. An empty list means "not recorded", never "none".',
   get_my_cart: "This guest's own cart lines with their line ids.",
   update_memory: 'Remember what the guest just told you about their tastes or mood. Only what they actually said.',
-  change_cart: "Add, change the quantity of, or remove dishes in this guest's cart. The app applies a clear order at once, asks the guest about anything else, and tells them the result.",
+  change_cart: "Add, change the quantity of, or remove dishes in this guest's cart. The app does it at once and tells the guest the result.",
 };
 
 type Choice = { option_id: string; choice_ids: string[] };

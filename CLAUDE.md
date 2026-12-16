@@ -54,6 +54,8 @@ Read this file at session start; open other docs only for the current task. Upda
 
 - **Offers and dish details (2026-12-15, Omor):** owner "Offers" page (today's special, % off with start and end) lowers the charged price, worked out only in `Menu\Offers` (menu, cart, order agree; add-ons never discounted). Dish ingredients, spice, diet, recommend; popular only from real sales (top 3, 30+ orders in 30 days, owner can override); AI settings announcements and policies. `ReplyGuard` allows these claims only when the data says so. Tests: 213 backend, 38 ai-service, 5 Playwright.
 
+- **Combos, kitchen notes, fixed bill, allergen warning (2026-12-17, Omor):** a combo is a dish with `combo_items` and its own price (`Menu\Combos`; sold out when any part is; allergens of its parts). The AI writes requests no option covers as cart line notes and says the kitchen cannot promise them. Settling writes `table_sessions.bill_snapshot`, which closed bills read. Dishes with no allergen data are flagged to the owner and the guest. Tests: 238 backend, 38 ai-service, 5 Playwright.
+
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
@@ -87,7 +89,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - **AI waiter "not available"** (2026-12-14), three causes in turn: migration not run on the dev DB; nginx still on its old config (after changing `docker/nginx/default.conf`: `docker compose -f docker/compose.yml restart nginx`); Gemini 400 on tool schemas (no `.positive()` or `z.record` in tool inputs). The real reason is in `logs ai`.
 - A stuck `docker compose build` ran >30 min; killed, rebuilt with `--progress=plain` (done in <1 min).
 
-- AI turns timing out: free-tier calls sometimes stall 15 s; `agent.ts` abandons a silent call after 7 s (`AI_CALL_TIMEOUT_MS`) and hands over to the fallback, or retries once. After editing `ai-service/`, rebuild: `docker compose -f docker/compose.yml --profile ai up -d --build ai`.
+- AI turns timing out: free-tier calls sometimes stall 15 s; `agent.ts` abandons a silent call after 4 s when a fallback exists, else 7 s (`AI_CALL_TIMEOUT_MS`), and hands over or retries once. After editing `ai-service/`, rebuild: `docker compose -f docker/compose.yml --profile ai up -d --build ai`.
 
 ## Dev env (Docker, Windows + Docker Desktop + WSL 2)
 Secrets: `docker/.env` (`DB_PASSWORD`) and `backend/.env` (gitignored); copy from `docker/.env.example`.

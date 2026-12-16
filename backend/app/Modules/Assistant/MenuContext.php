@@ -86,6 +86,7 @@ final class MenuContext
             'popular' => $d['popular'], 'chef_pick' => $d['recommended'], 'todays_special' => $d['special'],
             'offer' => $d['offer'] ? $d['offer']['percent'].'% off, was '.$currency.' '.number_format($d['was'] / 100, 2) : null,
             'ingredients' => $d['ingredients'], 'spice_level' => $d['spice_level'], 'dietary' => $d['dietary'],
+            'includes' => array_map(fn ($x) => $x['qty'].' × '.$x['name'], $d['includes']),
             'selling_point' => $d['selling_point'],
         ], fn ($v) => $v !== null && $v !== false && $v !== []);
     }

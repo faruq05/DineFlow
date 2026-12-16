@@ -3,6 +3,7 @@
 namespace App\Modules\Menu\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Menu\Combos;
 use App\Modules\Menu\DishOptions;
 use App\Modules\Menu\Models\MenuCategory;
 use App\Modules\Menu\Models\MenuItem;
@@ -14,9 +15,14 @@ use App\Support\Storage\FileStorageProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class MenuController extends Controller
 {
+    /** @var Collection<int, MenuItem>|null */
+    private ?Collection $items = null;
+
     /** Full menu for the dashboard (all staff roles can read). */
     public function index(): JsonResponse
     {
@@ -51,6 +57,7 @@ class MenuController extends Controller
     public function storeItem(StoreItemRequest $request, FileStorageProvider $storage): JsonResponse
     {
         $item = new MenuItem($this->itemData($request));
+        $this->checkCombo($item->combo_items ?? [], null);
         $item->image_path = $this->maybeStoreImage($request, $storage);
         $item->save();
 
@@ -61,6 +68,7 @@ class MenuController extends Controller
     {
         $item = MenuItem::query()->findOrFail($item);
         $item->fill($this->itemData($request));
+        $this->checkCombo($item->combo_items ?? [], $item->id);
         if ($path = $this->maybeStoreImage($request, $storage)) {
             if ($item->image_path) {
                 $storage->delete($item->image_path);
@@ -118,6 +126,22 @@ class MenuController extends Controller
         ];
     }
 
+    /** @return Collection<int, MenuItem> */
+    private function allItems(): Collection
+    {
+        return $this->items ??= MenuItem::query()->with('category')->get()->keyBy('id');
+    }
+
+    /** A combo holds this restaurant's own dishes, not itself and not another combo. */
+    private function checkCombo(array $parts, ?int $selfId): void
+    {
+        $ids = array_column($parts, 'item_id');
+        $plain = MenuItem::query()->whereIn('id', $ids)->get()->filter(fn (MenuItem $i) => ($i->combo_items ?? []) === []);
+        if ($plain->count() !== count($ids) || ($selfId !== null && in_array($selfId, $ids, false))) {
+            throw ValidationException::withMessages(['combo_items' => ['Choose single dishes from your own menu.']]);
+        }
+    }
+
     /** @return array<string, mixed> */
     private function itemPayload(MenuItem $i): array
     {
@@ -142,6 +166,8 @@ class MenuController extends Controller
             'is_recommended' => (bool) $i->is_recommended,
             'popularity' => $i->popularity,
             'allergens_checked' => (bool) $i->allergens_checked,
+            'combo_items' => $i->combo_items ?? [],
+            'allergens_missing' => Combos::allergensMissing($i, $this->allItems()),
             'allergen_names' => app(TenantContext::class)->get()->allergenNames($i->allergens),
             'is_available' => $i->is_available,
             'sort_order' => $i->sort_order,

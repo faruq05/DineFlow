@@ -8,6 +8,7 @@ use App\Modules\Operations\Models\ServiceRequest;
 use App\Modules\Ordering\BillCalculator;
 use App\Modules\Ordering\Models\CartLine;
 use App\Modules\Ordering\Models\Order;
+use App\Modules\Ordering\Models\OrderItem;
 use App\Modules\Ordering\Models\OrderStatusLog;
 use App\Modules\Ordering\Models\TableSession;
 use App\Modules\Ordering\OrderPayload;
@@ -70,6 +71,19 @@ class BillingService
                 $order->update(['status' => OrderStatus::Completed]);
             }
             $session->update(['status' => 'closed', 'closed_at' => now()]);
+            $bill = $this->bill($session->id);
+            $session->update(['bill_snapshot' => [
+                'closed_at' => now()->toIso8601String(),
+                'table' => $orders->first()?->table_name,
+                'currency' => $this->context->get()->currency,
+                'totals' => $bill['totals'],
+                'lines' => OrderItem::query()->whereIn('order_id', $orders->pluck('id'))->orderBy('id')->get()
+                    ->map(fn (OrderItem $i) => [
+                        'order' => $orders->firstWhere('id', $i->order_id)?->number, 'name' => $i->name, 'qty' => $i->qty,
+                        'unit_price' => (int) $i->unit_price_minor, 'choices' => $i->choices, 'note' => $i->note,
+                    ])->all(),
+                'payment' => $payment ? self::payload($payment) : null,
+            ]]);
             // The visit ends here; follow-up days count from now.
             GuestContact::query()->whereIn('phone', $orders->pluck('customer_phone')->filter())->update(['last_visit_at' => now()]);
             // The next guests start clean.
@@ -88,9 +102,12 @@ class BillingService
         $live = $orders->where('status', '!=', OrderStatus::Cancelled);
         $due = (int) $live->whereIn('payment_status', self::OWING)->sum('total_minor');
 
+        // A settled table keeps the figures it was settled with.
+        $settled = TableSession::query()->whereKey($sessionId)->value('bill_snapshot');
+
         return [
             'orders' => $orders->map(fn (Order $o) => OrderPayload::of($o))->values(),
-            'totals' => [
+            'totals' => $settled['totals'] ?? [
                 'subtotal' => (int) $live->sum('subtotal_minor'),
                 'discount' => (int) $live->sum('discount_minor'),
                 'charges' => BillCalculator::combine($live->pluck('charges')),
