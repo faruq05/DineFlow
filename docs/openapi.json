@@ -1403,6 +1403,140 @@
                 }
             }
         },
+        "/api/v1/platform/admins": {
+            "get": {
+                "operationId": "get_platform_admins",
+                "summary": "AccessController@admins",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_admins",
+                "summary": "AccessController@storeAdmin",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/admins/{admin}": {
+            "patch": {
+                "operationId": "patch_platform_admins_admin_",
+                "summary": "AccessController@updateAdmin",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "admin",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/admins/{admin}/disable": {
+            "post": {
+                "operationId": "post_platform_admins_admin_disable",
+                "summary": "AccessController@disable",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "admin",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/admins/{admin}/enable": {
+            "post": {
+                "operationId": "post_platform_admins_admin_enable",
+                "summary": "AccessController@enable",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "admin",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/admins/{admin}/password": {
+            "post": {
+                "operationId": "post_platform_admins_admin_password",
+                "summary": "AccessController@resetPassword",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "admin",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/auth/login": {
             "post": {
                 "operationId": "post_platform_auth_login",
@@ -1450,6 +1584,22 @@
             "get": {
                 "operationId": "get_platform_overview",
                 "summary": "OverviewController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/permissions": {
+            "get": {
+                "operationId": "get_platform_permissions",
+                "summary": "AccessController@permissions",
                 "security": [
                     {
                         "staffToken": []
@@ -1606,6 +1756,86 @@
                 "parameters": [
                     {
                         "name": "restaurant",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/roles": {
+            "get": {
+                "operationId": "get_platform_roles",
+                "summary": "AccessController@roles",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_roles",
+                "summary": "AccessController@storeRole",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/roles/{role}": {
+            "patch": {
+                "operationId": "patch_platform_roles_role_",
+                "summary": "AccessController@updateRole",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "role",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_platform_roles_role_",
+                "summary": "AccessController@destroyRole",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "role",
                         "in": "path",
                         "required": true,
                         "schema": {
