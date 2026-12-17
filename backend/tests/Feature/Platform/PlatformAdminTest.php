@@ -212,8 +212,9 @@ it('creates a restaurant and mails the owner a link to choose a password', funct
     // The owner has no usable password until they use the emailed link, which works once.
     $this->postJson('/api/v1/auth/login', ['email' => 'gina@gamma.test', 'password' => ''])->assertStatus(422);
     preg_match('/token=(\w+)&email=/', $mail->sent[0][1], $link);
-    $this->postJson('/api/v1/auth/password/reset', ['email' => 'gina@gamma.test', 'token' => $link[1], 'password' => 'brand-new-pass-1'])->assertOk();
-    $this->postJson('/api/v1/auth/login', ['email' => 'gina@gamma.test', 'password' => 'brand-new-pass-1'])->assertOk()->assertJsonPath('restaurant.name', 'Gamma Grill');
+    $newPassword = 'Gen-'.bin2hex(random_bytes(12));
+    $this->postJson('/api/v1/auth/password/reset', ['email' => 'gina@gamma.test', 'token' => $link[1], 'password' => $newPassword])->assertOk();
+    $this->postJson('/api/v1/auth/login', ['email' => 'gina@gamma.test', 'password' => $newPassword])->assertOk()->assertJsonPath('restaurant.name', 'Gamma Grill');
 
     $this->postJson('/api/v1/platform/restaurants', ['restaurant_name' => 'Delta', 'owner_name' => 'X', 'owner_email' => 'gina@gamma.test'], $headers)->assertStatus(422);
     $this->postJson("/api/v1/platform/restaurants/{$res->json('data.id')}/invitation", [], $headers)->assertOk()->assertJsonPath('data.invite_sent', true);
