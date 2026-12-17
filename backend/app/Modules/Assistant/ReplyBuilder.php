@@ -89,9 +89,27 @@ final class ReplyBuilder
         }
     }
 
+    private bool $listed = false;
+
+    /**
+     * Some models answer a request for ideas with a bullet list of "Dish – description". The guest sees
+     * a card for each dish, so the descriptions are dropped and the dishes are named in a sentence.
+     */
+    private function tidyList(string $sentence): string
+    {
+        if (preg_match('/^\s*[-•*]\s*([^–—\-\n]{2,60}?)\s+[–—-]\s+\S/u', $sentence, $m) !== 1) {
+            return $sentence;
+        }
+        $name = trim($m[1]);
+        $intro = $this->listed ? '' : 'You might like: ';
+        $this->listed = true;
+
+        return $intro.$name.'.';
+    }
+
     private function take(string $sentence): void
     {
-        $sentence = self::plain($sentence);
+        $sentence = self::plain($this->tidyList($sentence));
         if ($sentence === '') {
             return;
         }
