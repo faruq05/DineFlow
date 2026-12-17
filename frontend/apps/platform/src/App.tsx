@@ -1,7 +1,8 @@
 import { tr } from "@dineflow/i18n";
 import { useEffect, useState } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Icon, LangSwitch, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
+import { setMode, useTheme } from "@dineflow/theme";
+import { Icon, LangSwitch, Sheet, StateScreen, ThemePanel, cx, type IconName } from "@dineflow/ui";
 import { api, session, SIGNED_OUT } from "./api";
 import { Empty } from "./kit";
 import { Login } from "./Login";
@@ -41,6 +42,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -103,8 +106,14 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             <p className="truncate font-display text-base font-bold lg:hidden">{tr("DineFlow Platform")}</p>
             <p className="hidden text-sm font-semibold lg:block">{current?.label ?? tr("DineFlow")}</p>
           </div>
+          <button type="button" onClick={() => setTheme(setMode(theme, theme.mode === "dark" ? "light" : "dark"))} aria-label={theme.mode === "dark" ? tr("Switch to light mode") : tr("Switch to dark mode")}
+            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface text-lg">{theme.mode === "dark" ? "☀" : "☾"}</button>
+          <button type="button" onClick={() => setLookOpen(true)} aria-label={tr("Appearance")} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface"><Icon name="settings" size={18} /></button>
           <LangSwitch />
         </header>
+        <Sheet open={lookOpen} onClose={() => setLookOpen(false)} title={tr("Appearance")} side="right">
+          <ThemePanel />
+        </Sheet>
         <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={tr("Menu")} side="right">
           <div className="grid gap-4">{links(false)}{account(false)}</div>
         </Sheet>
