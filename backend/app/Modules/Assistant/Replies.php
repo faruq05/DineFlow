@@ -17,6 +17,7 @@ final class Replies
         'failed' => ['en' => 'I could not change your cart: :what Your cart is unchanged.', 'bn' => 'কার্ট পরিবর্তন করা যায়নি: :what আপনার কার্ট অপরিবর্তিত আছে।', 'banglish' => 'Cart change kora jayni: :what Apnar cart agar motoi ache.'],
         'not_changed' => ['en' => 'I have not changed your cart. Tell me the dish and how many, and I will ask you to confirm.', 'bn' => 'আমি কার্টে কোনো পরিবর্তন করিনি। কোন খাবার, কয়টি চান বলুন, আমি নিশ্চিত করতে বলব।', 'banglish' => 'Ami cart-e kono change korini. Kon khabar, koyta chan bolun, ami confirm korte bolbo.'],
         'no_popularity' => ['en' => 'I do not have popularity or sales information for this menu.', 'bn' => 'এই মেনুর জনপ্রিয়তা বা বিক্রির কোনো তথ্য আমার কাছে নেই।', 'banglish' => 'Ei menu-r popularity ba sales-er kono totho amar kache nei.'],
+        'menu_options' => ['en' => 'Here are some dishes from our menu that fit.', 'bn' => 'আমাদের মেনু থেকে কিছু পদ যা মানানসই হতে পারে।', 'banglish' => 'Amader menu theke kichu dish ja mane jete pare.'],
         'empty' => ['en' => 'Sorry, I could not work that out. Could you say it another way?', 'bn' => 'দুঃখিত, বুঝতে পারিনি। একটু অন্যভাবে বলবেন?', 'banglish' => 'Sorry, bujhte parini. Ektu onno vabe bolben?'],
     ];
 

@@ -62,7 +62,9 @@ final class ReplyBuilder
         $this->buffer = '';
         $this->announce();
         if ($this->shown === []) {
-            $this->say($this->removed === [] ? Replies::get('empty', $this->language) : ReplyGuard::fallback($this->removed[0], $this->language));
+            // A removed boast about a dish that is named still leaves the dish: its card does the recommending.
+            $named = DishMentions::in($this->raw, $this->dishes) !== [] && in_array($this->removed[0] ?? '', ['promotion', 'popularity', 'recommendation', 'superlative'], true);
+            $this->say($named ? Replies::get('menu_options', $this->language) : ($this->removed === [] ? Replies::get('empty', $this->language) : ReplyGuard::fallback($this->removed[0], $this->language)));
         }
 
         return ['text' => implode(' ', $this->shown), 'removed' => array_values(array_unique($this->removed))];
