@@ -17,6 +17,7 @@ class FinanceStats
     {
         $now = CarbonImmutable::now('UTC');
         $since = $now->subDays($days);
+        $books = new Books;
 
         $live = DB::table('platform_subscriptions')->whereIn('status', Billing::LIVE)->get(['status', 'price_minor', 'interval', 'tenant_id']);
         $mrr = $live->whereIn('status', ['active', 'past_due'])->sum(fn (stdClass $s) => Billing::monthly((int) $s->price_minor, $s->interval));
@@ -64,9 +65,9 @@ class FinanceStats
             'collected_total_minor' => $collectedAll,
             'outstanding_minor' => $outstanding,
             'overdue_minor' => $overdueAmount,
-            'expenses_minor' => null,
-            'net_profit_minor' => null,
-            'books_set_up' => false,
+            'expenses_minor' => $books->isSetUp() ? (int) DB::table('platform_expenses')->where('status', '<>', 'void')->where('incurred_on', '>=', $since->toDateString())->sum('amount_minor') : null,
+            'net_profit_minor' => null, // the profit and loss phase defines it; never shown as a made-up zero
+            'books_set_up' => $books->isSetUp(),
             'upcoming_renewals' => $renewals,
             'overdue_invoices' => $overdue,
             'recent_payments' => $payments,

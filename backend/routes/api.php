@@ -27,6 +27,9 @@ use App\Modules\Platform\Http\ActivityController;
 use App\Modules\Platform\Http\OverviewController;
 use App\Modules\Platform\Http\PlatformAuthController;
 use App\Modules\Platform\Http\RestaurantController;
+use App\Modules\PlatformFinance\Http\AccountController;
+use App\Modules\PlatformFinance\Http\ExpenseController;
+use App\Modules\PlatformFinance\Http\IncomeController;
 use App\Modules\PlatformFinance\Http\InvoiceController;
 use App\Modules\PlatformFinance\Http\PlanController;
 use App\Modules\PlatformFinance\Http\SubscriptionController;
@@ -112,6 +115,32 @@ Route::prefix('v1')->group(function () {
                 Route::post('invoices', [InvoiceController::class, 'store']);
                 Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void']);
                 Route::post('invoices/{invoice}/payments', [InvoiceController::class, 'pay']);
+            });
+            Route::middleware('platform.can:finance.view')->prefix('finance')->group(function () {
+                Route::get('categories', [IncomeController::class, 'categories']);
+                Route::get('expenses', [ExpenseController::class, 'index']);
+                Route::get('expenses/{expense}/attachment', [ExpenseController::class, 'attachment']);
+                Route::get('recurring', [ExpenseController::class, 'recurring']);
+                Route::get('incomes', [IncomeController::class, 'index']);
+                Route::get('revenue', [IncomeController::class, 'revenue']);
+                Route::get('accounts', [AccountController::class, 'index']);
+                Route::get('accounts/{account}/transactions', [AccountController::class, 'transactions']);
+                Route::get('transfers', [AccountController::class, 'transfers']);
+            });
+            Route::middleware('platform.can:finance.manage')->prefix('finance')->group(function () {
+                Route::post('categories', [IncomeController::class, 'storeCategory']);
+                Route::patch('categories/{category}', [IncomeController::class, 'updateCategory']);
+                Route::post('expenses', [ExpenseController::class, 'store']);
+                Route::patch('expenses/{expense}', [ExpenseController::class, 'update']);
+                Route::post('expenses/{expense}/pay', [ExpenseController::class, 'pay']);
+                Route::post('expenses/{expense}/void', [ExpenseController::class, 'void']);
+                Route::post('recurring', [ExpenseController::class, 'storeRecurring']);
+                Route::patch('recurring/{recurring}', [ExpenseController::class, 'updateRecurring']);
+                Route::post('incomes', [IncomeController::class, 'store']);
+                Route::post('incomes/{income}/void', [IncomeController::class, 'void']);
+                Route::post('accounts', [AccountController::class, 'store']);
+                Route::patch('accounts/{account}', [AccountController::class, 'update']);
+                Route::post('transfers', [AccountController::class, 'transfer']);
             });
             Route::post('payments/{payment}/refunds', [InvoiceController::class, 'refund'])->middleware('platform.can:payments.refund');
             Route::middleware('platform.can:admins.manage')->group(function () {

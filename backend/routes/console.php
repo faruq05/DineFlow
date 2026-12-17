@@ -2,6 +2,7 @@
 
 use App\Modules\Marketing\FollowUp;
 use App\Modules\PlatformFinance\Billing;
+use App\Modules\PlatformFinance\Books;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -38,3 +39,10 @@ Artisan::command('dineflow:billing-cycle', function (Billing $billing) {
 })->purpose('Run the daily subscription billing cycle');
 
 Schedule::command('dineflow:billing-cycle')->dailyAt('18:00')->withoutOverlapping();
+
+// Creates the unpaid expense entries that recurring costs (hosting, salaries, domains) have come due for.
+Artisan::command('dineflow:recurring-expenses', function (Books $books) {
+    $this->info('Expense entries created: '.$books->generateRecurring());
+})->purpose('Create the recurring expense entries that are due');
+
+Schedule::command('dineflow:recurring-expenses')->dailyAt('18:10')->withoutOverlapping();

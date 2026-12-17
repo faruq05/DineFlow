@@ -5,6 +5,7 @@ namespace App\Modules\PlatformFinance\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Platform\Audit;
 use App\Modules\PlatformFinance\Billing;
+use App\Modules\PlatformFinance\Books;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -117,6 +118,10 @@ class InvoiceController extends Controller
             'received_on' => ['nullable', 'date', 'before_or_equal:today'],
         ]);
         $billing = new Billing;
+        // Once the company has accounts, every payment must land in one, or the books would never add up.
+        if (empty($data['account_id']) && DB::table('platform_accounts')->where('is_active', true)->exists()) {
+            throw ValidationException::withMessages(['account_id' => ['Choose the account that received the money.']]);
+        }
         DB::transaction(function () use ($row, $data, $billing, $request) {
             DB::select('select pg_advisory_xact_lock(?)', [(int) $row->id]); // two payments on one invoice never race
             $fresh = $this->findById((int) $row->id);
@@ -148,6 +153,11 @@ class InvoiceController extends Controller
         ]);
         DB::transaction(function () use ($pay, $data, $request) {
             DB::select('select pg_advisory_xact_lock(?)', [(int) $pay->id + 1_000_000]);
+            DB::select('select pg_advisory_xact_lock(?)', [7002]);
+            $account = $data['account_id'] ?? $pay->account_id;
+            if ($account !== null && $data['amount_minor'] > (new Books)->balance((int) $account)) {
+                throw ValidationException::withMessages(['amount_minor' => ['That account does not have enough to refund this amount.']]);
+            }
             $left = (int) $pay->amount_minor - (int) DB::table('platform_refunds')->where('payment_id', $pay->id)->sum('amount_minor');
             if ($data['amount_minor'] > $left) {
                 throw ValidationException::withMessages(['amount_minor' => ['You can refund at most '.number_format($left / 100, 2).' of this payment.']]);
