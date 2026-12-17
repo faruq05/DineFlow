@@ -310,6 +310,7 @@ test("a platform admin finds a restaurant, suspends it and brings it back", asyn
     await signIn(staff, STAFF, shop.email, shop.password, "Clock in");
     await expect(staff.getByRole("link", { name: "Table floor" }).first()).toBeVisible();
     await platform.getByRole("link", { name: "Activity log" }).first().click();
-    await expect(platform.getByText("Suspended the restaurant")).toBeVisible();
+    // The e2e database keeps earlier runs, so match this run's restaurant name.
+    await expect(platform.getByText(`Suspended the restaurant · ${shop.name}`)).toBeVisible();
   });
 });
