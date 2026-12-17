@@ -30,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform' => EnsurePlatformAdmin::class,
             'platform.can' => EnsurePlatformPermission::class,
         ]);
+        // This is an API: a guest gets 401, never a redirect to a sign-in page that does not exist.
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
