@@ -31,6 +31,7 @@ class MakePlatformAdmin extends Command
             }
             $password = Str::password(16);
             $existing->password = $password; // the model's "hashed" cast hashes it on save
+            $existing->platform_role_id ??= PlatformRole::superAdmin()->id; // an admin with no role gets Super admin back
             $existing->save();
             $existing->tokens()->delete();
             if (! Hash::check($password, $existing->fresh()->password)) {
