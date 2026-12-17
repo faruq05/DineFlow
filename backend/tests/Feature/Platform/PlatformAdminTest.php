@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Mail\EmailProvider;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 // Reuses dinerSetup / placeOrder / staffHeaders from the ordering and billing tests.
@@ -255,7 +256,7 @@ it('suspends a restaurant completely and brings it back untouched', function () 
     // Staff are signed out and cannot sign back in; guests cannot reach the menu or order.
     $this->getJson('/api/v1/dashboard/orders', $s['h'])->assertUnauthorized();
     $email = User::query()->where('role', 'owner')->whereHas('tenant', fn ($q) => $q->where('slug', 'alpha-grill'))->value('email');
-    User::query()->where('email', $email)->update(['password' => \Illuminate\Support\Facades\Hash::make(generatedPassword())]);
+    User::query()->where('email', $email)->update(['password' => Hash::make(generatedPassword())]);
     $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => generatedPassword()])->assertStatus(422)->assertJsonPath('errors.email.0', fn ($m) => str_contains($m, 'suspended'));
     $this->getJson("/api/v1/t/{$s['token']}/menu")->assertNotFound();
     $this->postJson("/api/v1/t/{$s['token']}/quote", ['lines' => [['item_id' => $s['tea'], 'qty' => 1]]])->assertNotFound();
