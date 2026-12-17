@@ -99,13 +99,14 @@ class HelpSubscriptionController extends Controller
         $plan = null;
         if ($planId !== null) {
             $plan = DB::table('platform_plans')->where('id', $planId)->where('is_active', true)->first();
-            $price = $interval === null ? null : DB::table('platform_plan_prices')->where('plan_id', $planId)->where('interval', $interval)->value('amount_minor');
+            $found = $interval === null ? null : DB::table('platform_plan_prices')->where('plan_id', $planId)->where('interval', $interval)->value('amount_minor');
+            $price = $found === null ? null : (int) $found;
             if ($plan === null || ($type !== 'custom' && $price === null)) {
                 throw ValidationException::withMessages(['plan_id' => ['That plan is not available for that billing period.']]);
             }
             if ($sub !== null && in_array($type, ['upgrade', 'downgrade'], true) && $price !== null) {
                 $now = Billing::monthly((int) $sub->price_minor, $sub->interval);
-                $then = Billing::monthly((int) $price, (string) $interval);
+                $then = Billing::monthly($price, (string) $interval);
                 if ($type === 'upgrade' && $then <= $now) {
                     throw ValidationException::withMessages(['plan_id' => ['That plan costs no more than your current one. Choose Downgrade, or pick a larger plan.']]);
                 }

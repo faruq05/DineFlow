@@ -155,6 +155,7 @@ Route::prefix('v1')->group(function () {
             Route::post('notifications/read', [PlatformNotificationController::class, 'read']);
             Route::middleware('platform.can:support.view')->group(function () {
                 Route::get('support/tickets', [SupportCenterController::class, 'index']);
+                Route::get('support/people', [SupportCenterController::class, 'people']);
                 Route::get('support/tickets/{ticket}', [SupportCenterController::class, 'show']);
                 Route::get('support/attachments/{attachment}', [SupportCenterController::class, 'attachment']);
             });

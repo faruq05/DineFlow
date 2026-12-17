@@ -15,7 +15,6 @@ class RequestFlow
 {
     public const LABELS = ['renewal' => 'Renewal', 'upgrade' => 'Upgrade', 'downgrade' => 'Downgrade', 'custom' => 'Custom plan'];
 
-    /** @param  array<string, mixed>|null  $detail */
     public static function event(int $requestId, int $tenantId, string $side, string $actor, string $type, ?string $body = null): void
     {
         DB::table('subscription_request_events')->insert([
@@ -59,7 +58,7 @@ class RequestFlow
         $end = CarbonImmutable::parse($invoice->period_end, 'UTC');
         $now = now();
         $fields = [
-            'plan_id' => $req->plan_id, 'plan_name' => $plan?->name ?? $req->plan_name, 'interval' => $req->interval,
+            'plan_id' => $req->plan_id, 'plan_name' => $plan->name ?? $req->plan_name, 'interval' => $req->interval,
             'list_price_minor' => $list, 'discount_percent' => 0, 'custom_price_minor' => $price === $list ? null : $price, 'price_minor' => $price,
             'current_period_start' => $start, 'current_period_end' => $end, 'cancel_at_period_end' => false, 'cancel_reason' => null, 'status' => 'active', 'updated_at' => $now,
         ];

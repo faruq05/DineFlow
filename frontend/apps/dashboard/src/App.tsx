@@ -17,6 +17,8 @@ import { Overview } from "./pages/Overview";
 import { Cancellations, Cashier } from "./pages/Money";
 import { Activity, Alerts, Report } from "./pages/Office";
 import { Reviews } from "./pages/Reviews";
+import { Subscription } from "./pages/Subscription";
+import { Support, TicketPage } from "./pages/Support";
 import { QrTables } from "./pages/QrTables";
 import { SettingsPage, type RestaurantSettings } from "./pages/Settings";
 import { TakeOrder } from "./pages/TakeOrder";
@@ -27,7 +29,7 @@ const ALL: Role[] = ["owner", "waiter", "kitchen"];
 const FLOOR: Role[] = ["owner", "waiter"];
 const OWNER: Role[] = ["owner"];
 
-type Group = "Service" | "Manage" | "Insights";
+type Group = "Service" | "Manage" | "Insights" | "Help";
 const NAV: { to: string; label: string; short?: string; icon: IconName; roles: Role[]; group: Group }[] = [
   { to: "/overview", label: tr("Overview"), icon: "home", roles: FLOOR, group: "Service" },
   { to: "/tables", label: tr("Table floor"), short: tr("Tables"), icon: "table", roles: FLOOR, group: "Service" },
@@ -47,6 +49,8 @@ const NAV: { to: string; label: string; short?: string; icon: IconName; roles: R
   { to: "/reviews", label: tr("Reviews"), icon: "heart", roles: OWNER, group: "Insights" },
   { to: "/alerts", label: tr("Notifications"), short: tr("Alerts"), icon: "bell", roles: ALL, group: "Insights" },
   { to: "/activity", label: tr("Activity log"), icon: "log", roles: OWNER, group: "Insights" },
+  { to: "/help/support", label: tr("Support tickets"), short: tr("Support"), icon: "orders", roles: OWNER, group: "Help" },
+  { to: "/help/subscription", label: tr("Subscription"), icon: "card", roles: OWNER, group: "Help" },
 ];
 const HOME: Record<Role, string> = { owner: "/overview", waiter: "/overview", kitchen: "/kitchen" };
 /** The four destinations kept within thumb reach on phones. */
@@ -95,6 +99,7 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
   const [settings, setSettings] = useState<RestaurantSettings | null>(null);
   const [offline, setOffline] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [helpUnread, setHelpUnread] = useState(0);
   const signOut = useRef(onSignOut);
   signOut.current = onSignOut;
 
@@ -121,6 +126,16 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
     return () => clearInterval(timer);
   }, [applySettings, refresh, fail, setTheme]);
 
+  // Replies and decisions from DineFlow, for the owner. Read now and then; it does not need the fast board refresh.
+  const loadHelp = useCallback(() => {
+    if (me.role === "owner") void api<{ unread: number }>("/dashboard/help/notifications").then((r) => setHelpUnread(r.unread), () => {});
+  }, [me.role]);
+  useEffect(() => {
+    loadHelp();
+    const timer = setInterval(() => { if (!document.hidden) loadHelp(); }, 30000);
+    return () => clearInterval(timer);
+  }, [loadHelp]);
+
   useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [pathname]);
 
   if (!settings) return <StateScreen busy icon="table" title={tr("Opening your workspace")}>{offline ? tr("Can’t reach the server. Retrying…") : tr("One moment…")}</StateScreen>;
@@ -128,17 +143,17 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
   const role = me.role;
   const nav = NAV.filter((n) => n.roles.includes(role));
   const alerts = requests.length + orders.filter((o) => o.status === "New").length;
-  const badge = (to: string) => (to === "/alerts" && alerts > 0 ? alerts : null);
+  const badge = (to: string) => (to === "/alerts" && alerts > 0 ? alerts : to.startsWith("/help/") && helpUnread > 0 ? helpUnread : null);
   const allow = (to: string, element: React.ReactNode) => (nav.some((n) => n.to === to) ? element : <Navigate to={HOME[role]} replace />);
   const leave = () => { void api("/auth/logout", { method: "POST" }).catch(() => {}); onSignOut(); };
 
   const links = (dark: boolean) => (
     <div className="grid gap-4">
-      {(["Service", "Manage", "Insights"] as const).map((group) => {
+      {(["Service", "Manage", "Insights", "Help"] as const).map((group) => {
         const items = nav.filter((n) => n.group === group);
         return items.length === 0 ? null : (
           <div key={group}>
-            <p className={cx("df-eyebrow mb-1.5 px-3", dark ? "opacity-55" : "text-muted")}>{tr(group)}</p>
+            <p className={cx("df-eyebrow mb-1.5 px-3", dark ? "opacity-55" : "text-muted")}>{group === "Help" ? tr("Help and subscription") : tr(group)}</p>
             <ul className="grid gap-0.5">
               {items.map((n) => (
                 <li key={n.to}>
@@ -222,6 +237,9 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
           <Route path="/alerts" element={<Alerts orders={orders} requests={requests} refresh={refresh} />} />
           <Route path="/reviews" element={allow("/reviews", <Reviews />)} />
           <Route path="/activity" element={allow("/activity", <Activity />)} />
+          <Route path="/help/support" element={allow("/help/support", <Support onRead={loadHelp} />)} />
+          <Route path="/help/support/:id" element={allow("/help/support", <TicketPage onRead={loadHelp} />)} />
+          <Route path="/help/subscription" element={allow("/help/subscription", <Subscription onRead={loadHelp} />)} />
           <Route path="/settings" element={allow("/settings", <SettingsPage settings={settings} onSaved={applySettings} />)} />
           <Route path="*" element={<Navigate to={HOME[role]} replace />} />
         </Routes>

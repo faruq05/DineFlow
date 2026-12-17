@@ -12,6 +12,7 @@ import { Finance } from "./pages/Finance";
 import { Invoices } from "./pages/Invoices";
 import { Plans } from "./pages/Plans";
 import { Subscriptions } from "./pages/Subscriptions";
+import { Bell, SupportCenter } from "./pages/Support";
 import { Activity } from "./pages/Activity";
 import { Overview } from "./pages/Overview";
 import { RestaurantPage } from "./pages/RestaurantPage";
@@ -28,6 +29,7 @@ const ALL_NAV: NavItem[] = [
   { to: "/invoices", label: tr("Invoices"), icon: "bill", needs: "payments.view" },
   { to: "/finance", label: tr("Revenue and expenses"), icon: "cash", needs: "finance.view" },
   { to: "/accounts", label: tr("Cash and accounts"), icon: "coin", needs: "finance.view" },
+  { to: "/support", label: tr("Support center"), icon: "orders", needs: "support.view|requests.view" },
   { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view" },
   { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage" },
 ];
@@ -70,7 +72,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
   if (!me) return <StateScreen busy icon="table" title={tr("Opening the platform")}>{failed ? tr("Can’t reach the server. Retrying…") : tr("One moment…")}</StateScreen>;
 
-  const NAV = ALL_NAV.filter((n) => me.permissions.includes(n.needs));
+  const NAV = ALL_NAV.filter((n) => n.needs.split("|").some((p) => me.permissions.includes(p)));
   const allowed = (needs: string) => me.permissions.includes(needs);
   const leave = () => { void api("/platform/auth/logout", { method: "POST" }).catch(() => {}); onSignOut(); };
   const current = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
@@ -116,6 +118,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             <p className="truncate font-display text-base font-bold lg:hidden">{tr("DineFlow Platform")}</p>
             <p className="hidden text-sm font-semibold lg:block">{current?.label ?? tr("DineFlow")}</p>
           </div>
+          <Bell />
           <button type="button" onClick={() => setTheme(setMode(theme, theme.mode === "dark" ? "light" : "dark"))} aria-label={theme.mode === "dark" ? tr("Switch to light mode") : tr("Switch to dark mode")}
             className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface text-lg">{theme.mode === "dark" ? "☀" : "☾"}</button>
           <button type="button" onClick={() => setLookOpen(true)} aria-label={tr("Appearance")} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface"><Icon name="settings" size={18} /></button>
@@ -138,6 +141,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             {allowed("payments.view") && <Route path="/invoices" element={<Invoices />} />}
             {allowed("finance.view") && <Route path="/finance" element={<Finance />} />}
             {allowed("finance.view") && <Route path="/accounts" element={<Accounts />} />}
+            {(allowed("support.view") || allowed("requests.view")) && <Route path="/support/:tab?/:id?" element={<SupportCenter />} />}
             {allowed("audit.view") && <Route path="/activity" element={<Activity />} />}
             {allowed("admins.manage") && <Route path="/access" element={<Access />} />}
             <Route path="*" element={NAV[0] ? <Navigate to={NAV[0].to} replace /> : <Empty icon="box">{tr("Your role has no access yet. Ask a super admin to give it permissions.")}</Empty>} />

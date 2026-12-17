@@ -44,6 +44,12 @@ class SupportCenterController extends Controller
             'counts' => DB::table('support_tickets')->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all()]);
     }
 
+    /** Staff who can be given a ticket. */
+    public function people(): JsonResponse
+    {
+        return response()->json(['data' => $this->assignees()]);
+    }
+
     public function show(string $ticket): JsonResponse
     {
         return response()->json(['data' => $this->detail($this->find($ticket)), 'assignees' => $this->assignees()]);
