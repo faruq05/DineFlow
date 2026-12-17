@@ -4,9 +4,12 @@ import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from "re
 import { setMode, useTheme } from "@dineflow/theme";
 import { Icon, LangSwitch, Sheet, StateScreen, ThemePanel, cx, type IconName } from "@dineflow/ui";
 import { api, session, SIGNED_OUT } from "./api";
-import { Empty } from "./kit";
+import { Empty, PermissionProvider } from "./kit";
 import { Login } from "./Login";
 import { Access } from "./pages/Access";
+import { Invoices } from "./pages/Invoices";
+import { Plans } from "./pages/Plans";
+import { Subscriptions } from "./pages/Subscriptions";
 import { Activity } from "./pages/Activity";
 import { Overview } from "./pages/Overview";
 import { RestaurantPage } from "./pages/RestaurantPage";
@@ -18,6 +21,9 @@ interface NavItem { to: string; label: string; icon: IconName; end?: boolean; ne
 const ALL_NAV: NavItem[] = [
   { to: "/", label: tr("Overview"), icon: "home", end: true, needs: "overview.view" },
   { to: "/restaurants", label: tr("Restaurants"), icon: "table", needs: "restaurants.view" },
+  { to: "/subscriptions", label: tr("Subscriptions"), icon: "card", needs: "plans.view" },
+  { to: "/plans", label: tr("Plans"), icon: "book", needs: "plans.view" },
+  { to: "/invoices", label: tr("Invoices"), icon: "bill", needs: "payments.view" },
   { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view" },
   { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage" },
 ];
@@ -119,19 +125,22 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
         </Sheet>
 
         <main className="mx-auto w-full max-w-[100rem] min-w-0 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-10">
-          <Routes>
+          <PermissionProvider value={me.permissions}><Routes>
             {allowed("overview.view") && <Route path="/" element={<Overview />} />}
             {allowed("restaurants.view") && <Route path="/restaurants" element={<Restaurants />} />}
             {allowed("restaurants.view") && <Route path="/restaurants/:id" element={<RestaurantPage />} />}
+            {allowed("plans.view") && <Route path="/subscriptions" element={<Subscriptions />} />}
+            {allowed("plans.view") && <Route path="/plans" element={<Plans />} />}
+            {allowed("payments.view") && <Route path="/invoices" element={<Invoices />} />}
             {allowed("audit.view") && <Route path="/activity" element={<Activity />} />}
             {allowed("admins.manage") && <Route path="/access" element={<Access />} />}
             <Route path="*" element={NAV[0] ? <Navigate to={NAV[0].to} replace /> : <Empty icon="box">{tr("Your role has no access yet. Ask a super admin to give it permissions.")}</Empty>} />
-          </Routes>
+          </Routes></PermissionProvider>
         </main>
       </div>
 
-      <nav aria-label={tr("Shortcuts")} style={{ gridTemplateColumns: `repeat(${Math.max(NAV.length, 1)}, minmax(0, 1fr))` }} className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line/70 bg-surface/95 shadow-pop pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {NAV.map((n) => (
+      <nav aria-label={tr("Shortcuts")} style={{ gridTemplateColumns: `repeat(${Math.max(Math.min(NAV.length, 5), 1)}, minmax(0, 1fr))` }} className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line/70 bg-surface/95 shadow-pop pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        {NAV.slice(0, 5).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("flex flex-col items-center gap-1 py-2.5 text-[0.7rem]", isActive ? "font-semibold text-primary" : "text-muted")}>
             <Icon name={n.icon} />{n.label}
           </NavLink>

@@ -1,6 +1,6 @@
 import { localeFor, tr } from "@dineflow/i18n";
 /** Small building blocks shared by the platform screens. */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { formatMoney } from "@dineflow/mocks";
 import { Badge, Card, Icon, cx, useToast, type IconName } from "@dineflow/ui";
 import { api } from "./api";
@@ -233,4 +233,29 @@ export function ShareBars({ rows }: { rows: { label: string; value: number; show
       ))}
     </ul>
   );
+}
+
+/** "1500.50" typed by a person to minor units; null when it is not a positive amount. */
+export function toMinor(text: string): number | null {
+  const n = Number(text.replace(/,/g, "").trim());
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+}
+export const fromMinor = (minor: number | null | undefined) => (minor == null ? "" : String(minor / 100));
+
+export const dateText = (iso: string | null | undefined) => (iso ? new Date(iso.includes("T") || iso.includes("Z") ? iso : iso.replace(" ", "T") + "Z").toLocaleDateString(localeFor(), { dateStyle: "medium" }) : "–");
+
+const PermissionContext = createContext<string[]>([]);
+export const PermissionProvider = PermissionContext.Provider;
+/** Whether the signed-in staff member holds a permission. The server checks it again on every request. */
+export const useCan = () => { const list = useContext(PermissionContext); return (permission: string) => list.includes(permission); };
+
+const STATUS_TONE: Record<string, "success" | "primary" | "danger" | "warning" | "neutral"> = {
+  active: "success", trialing: "primary", past_due: "danger", canceled: "neutral", expired: "neutral", open: "warning", paid: "success", void: "neutral", overdue: "danger",
+};
+const STATUS_TEXT: Record<string, string> = {
+  active: "Active", trialing: "Trial", past_due: "Past due", canceled: "Canceled", expired: "Expired", open: "Open", paid: "Paid", void: "Void", overdue: "Overdue",
+};
+/** One badge for any subscription or invoice status. */
+export function StateBadge({ status }: { status: string }) {
+  return <Badge tone={STATUS_TONE[status] ?? "neutral"}>{tr(STATUS_TEXT[status] ?? status)}</Badge>;
 }

@@ -179,7 +179,7 @@ class InvoiceController extends Controller
 
         return response()->json(['data' => $q->limit(500)->get()->map(fn (stdClass $p) => [
             'id' => $p->public_id, 'invoice' => $p->number, 'invoice_id' => $p->invoice_public, 'restaurant' => $p->restaurant, 'restaurant_id' => $p->restaurant_id,
-            'amount_minor' => (int) $p->amount_minor, 'refunded_minor' => (int) DB::table('platform_refunds')->where('payment_id', $p->id)->sum('amount_minor'),
+            'amount_minor' => (int) $p->amount_minor, 'currency' => $p->currency, 'refunded_minor' => (int) DB::table('platform_refunds')->where('payment_id', $p->id)->sum('amount_minor'),
             'method' => $p->method, 'reference' => $p->reference, 'received_at' => $p->received_at, 'recorded_by' => $p->recorded_by,
         ])->all(), 'currency' => Billing::currency()]);
     }

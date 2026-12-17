@@ -2,7 +2,7 @@ import { tr } from "@dineflow/i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Overview as OverviewData } from "../types";
-import { DailyChart, Empty, NotTracked, PageHeader, Panel, Pills, Stat, Stats, Trend, flagText, money, num, periodItems, rulesText, trendText, useLoad, type Days } from "../kit";
+import { DailyChart, StateBadge, dateText, Empty, NotTracked, PageHeader, Panel, Pills, Stat, Stats, Trend, flagText, money, num, periodItems, rulesText, trendText, useLoad, type Days } from "../kit";
 
 /** The whole platform at a glance. Every figure comes from real records; what cannot be measured yet is listed as such. */
 export function Overview() {
@@ -27,6 +27,7 @@ export function Overview() {
   return (
     <>
       {header}
+      {data.finance && <FinanceSection f={data.finance} days={days} />}
       <Stats>
         <Stat icon="home" label={tr("Restaurants")} value={num(data.restaurants.total)} hint={tr("{0} active, {1} suspended", data.restaurants.active, data.restaurants.suspended)} />
         <Stat icon="orders" tone="success" label={tr("Orders in {0} days", days)} value={num(data.orders.in_period)} hint={trendText(ordersPercent)} />
@@ -103,5 +104,64 @@ export function Overview() {
       </div>
       {data.restaurants.total === 0 && <Empty icon="table">{tr("No restaurants yet. Add the first one from the Restaurants page.")}</Empty>}
     </>
+  );
+}
+
+
+/** Money figures from invoices, payments and subscriptions. Expenses and profit appear once the company books are set up. */
+function FinanceSection({ f, days }: { f: NonNullable<OverviewData["finance"]>; days: number }) {
+  const c = f.currency;
+  return (
+    <section aria-label={tr("DineFlow finances")} className="mb-6">
+      <Stats>
+        <Stat icon="coin" label={tr("Monthly recurring revenue")} value={money(f.mrr_minor, c)} hint={tr("{0} a year at this rate", money(f.arr_minor, c))} />
+        <Stat icon="check" tone="success" label={tr("Collected in {0} days", days)} value={money(f.collected_in_period_minor, c)} hint={tr("{0} collected in total", money(f.collected_total_minor, c))} />
+        <Stat icon="bill" tone="accent" label={tr("Outstanding")} value={money(f.outstanding_minor, c)} hint={f.overdue_minor > 0 ? tr("{0} of it overdue", money(f.overdue_minor, c)) : tr("Nothing overdue")} />
+        <Stat icon="card" tone="secondary" label={tr("Active subscriptions")} value={num(f.subscriptions.active)}
+          hint={tr("{0} past due · {1} restaurants without a plan", f.subscriptions.past_due, f.subscriptions.restaurants_without)} />
+      </Stats>
+      <Stats>
+        <Stat icon="cash" tone="danger" label={tr("Total expenses")} value={f.expenses_minor === null ? "–" : money(f.expenses_minor, c)} hint={f.expenses_minor === null ? tr("Not set up yet. Appears once expenses are recorded.") : undefined} />
+        <Stat icon="chart" tone="success" label={tr("Net profit")} value={f.net_profit_minor === null ? "–" : money(f.net_profit_minor, c)} hint={f.net_profit_minor === null ? tr("Needs revenue and expenses on record.") : undefined} />
+      </Stats>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Panel title={tr("Upcoming renewals")} flush>
+          {f.upcoming_renewals.length === 0 ? <p className="p-4 text-sm text-muted">{tr("None in the next 14 days.")}</p> : (
+            <ul className="divide-y divide-line">
+              {f.upcoming_renewals.map((r, i) => (
+                <li key={i} className="flex justify-between gap-2 px-4 py-2.5 text-sm"><span className="min-w-0"><Link to={`/restaurants/${r.restaurant_id}`} className="block truncate text-primary underline">{r.restaurant}</Link><span className="text-xs text-muted">{r.plan} · {dateText(r.period_end)}{r.ending ? ` · ${tr("ending")}` : ""}</span></span><span className="df-price">{money(r.price_minor, c)}</span></li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title={tr("Overdue invoices")} flush>
+          {f.overdue_invoices.length === 0 ? <p className="p-4 text-sm text-muted">{tr("Nothing overdue.")}</p> : (
+            <ul className="divide-y divide-line">
+              {f.overdue_invoices.map((i) => (
+                <li key={i.id} className="flex justify-between gap-2 px-4 py-2.5 text-sm"><span className="min-w-0"><Link to={`/restaurants/${i.restaurant_id}`} className="block truncate text-primary underline">{i.restaurant}</Link><span className="text-xs text-muted">{i.number} · {tr("due {0}", dateText(i.due_at))}</span></span><span className="df-price">{money(i.total_minor, c)}</span></li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title={tr("Recent payments")} flush>
+          {f.recent_payments.length === 0 ? <p className="p-4 text-sm text-muted">{tr("No payments yet.")}</p> : (
+            <ul className="divide-y divide-line">
+              {f.recent_payments.map((p) => (
+                <li key={p.id} className="flex justify-between gap-2 px-4 py-2.5 text-sm"><span className="min-w-0"><span className="block truncate">{p.restaurant}</span><span className="text-xs text-muted">{p.invoice} · {dateText(p.at)}</span></span><span className="df-price">{money(p.amount_minor, c)}</span></li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+      <Panel title={tr("Recent registrations")} className="mt-4" flush>
+        {f.recent_registrations.length === 0 ? <p className="p-4 text-sm text-muted">{tr("No restaurants yet.")}</p> : (
+          <ul className="divide-y divide-line">
+            {f.recent_registrations.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm"><Link to={`/restaurants/${r.id}`} className="truncate text-primary underline">{r.name}</Link><span className="flex items-center gap-3 text-xs text-muted">{dateText(r.at)}<StateBadge status={r.subscribed ? "active" : "open"} /></span></li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </section>
   );
 }

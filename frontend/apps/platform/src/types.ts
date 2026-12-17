@@ -25,6 +25,7 @@ export interface Rules {
 }
 
 export interface Overview {
+  finance: Finance | null;
   period_days: number; timezone: string;
   restaurants: { total: number; active: number; suspended: number; new_in_period: number; inactive: number; never_ordered: number };
   orders: { in_period: number; previous_period: number; today: number; cancelled_in_period: number };
@@ -58,3 +59,41 @@ export interface PermissionGroup { group: string; items: { key: string; label: s
 export interface RoleRow { id: number; name: string; description: string | null; is_system: boolean; permissions: string[]; staff: number }
 export interface AdminRow { id: number; name: string; email: string; role_id: number; role: string | null; disabled: boolean; created_at: string | null }
 export interface Me { name: string; email: string; role: string | null; permissions: string[] }
+
+export type Interval = "month" | "quarter" | "year";
+export interface PlanRow { id: number; code: string; name: string; description: string | null; is_active: boolean; sort: number; features: string[]; prices: Partial<Record<Interval, number>>; limits: Record<string, number | null>; subscribers: number }
+export interface PlanCatalog { limits: Record<string, string>; features: Record<string, string>; intervals: Interval[]; currency: string }
+export interface SubscriptionRow {
+  id: number; restaurant: string | null; restaurant_id: string | null; plan_id: number; plan: string; interval: Interval; status: string;
+  list_price_minor: number; discount_percent: number; custom_price_minor: number | null; price_minor: number; monthly_minor: number; currency: string;
+  started_at: string; period_start: string; period_end: string; cancel_at_period_end: boolean; canceled_at: string | null; cancel_reason: string | null;
+}
+export interface InvoiceRow {
+  id: string; number: string; restaurant: string; restaurant_id: string; kind: string; status: string; overdue: boolean; currency: string;
+  total_minor: number; paid_minor: number; refunded_minor: number; balance_minor: number; issued_at: string; due_at: string;
+}
+export interface InvoiceDetail extends InvoiceRow {
+  lines: { description: string; qty: number; unit_minor: number; total_minor: number }[];
+  customer: { restaurant: string | null; owner: string | null; email: string | null };
+  subtotal_minor: number; discount_minor: number; tax_minor: number; period_start: string | null; period_end: string | null;
+  paid_at: string | null; voided_at: string | null; void_reason: string | null; created_by: string | null;
+  payments: { id: string; amount_minor: number; refunded_minor: number; method: string; reference: string | null; received_at: string; recorded_by: string | null }[];
+  refunds: { amount_minor: number; reason: string; refunded_at: string; recorded_by: string | null }[];
+}
+export interface PaymentRow { id: string; invoice: string; invoice_id: string; restaurant: string; restaurant_id: string; amount_minor: number; currency: string; refunded_minor: number; method: string; reference: string | null; received_at: string; recorded_by: string | null }
+export interface RestaurantBilling {
+  subscription: SubscriptionRow | null; currency: string;
+  events: { type: string; detail: Record<string, unknown> | null; actor: string | null; at: string }[];
+  invoices: { id: string; number: string; kind: string; status: string; total_minor: number; balance_minor: number; issued_at: string; due_at: string }[];
+  totals: { collected_minor: number; outstanding_minor: number };
+}
+export interface Finance {
+  currency: string; period_days: number;
+  subscriptions: { active: number; trialing: number; past_due: number; restaurants_without: number };
+  mrr_minor: number; arr_minor: number; collected_in_period_minor: number; collected_total_minor: number; outstanding_minor: number; overdue_minor: number;
+  expenses_minor: number | null; net_profit_minor: number | null; books_set_up: boolean;
+  upcoming_renewals: { restaurant: string; restaurant_id: string; plan: string; interval: Interval; price_minor: number; period_end: string; ending: boolean }[];
+  overdue_invoices: { id: string; number: string; restaurant: string; restaurant_id: string; total_minor: number; due_at: string }[];
+  recent_payments: { id: string; amount_minor: number; method: string; at: string; invoice: string; restaurant: string }[];
+  recent_registrations: { name: string; id: string; at: string; subscribed: boolean }[];
+}

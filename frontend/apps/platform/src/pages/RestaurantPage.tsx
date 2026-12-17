@@ -4,8 +4,9 @@ import { Link, useParams } from "react-router-dom";
 import { Button, Card, Field, Select, Sheet } from "@dineflow/ui";
 import { api } from "../api";
 import type { Detail } from "../types";
-import { DailyChart, Empty, NotTracked, PageHeader, Panel, Pills, ShareBars, Stat, Stats, StatusBadge, ago, flagText, money, num, periodItems, rulesText, trendText, useAction, useLoad, type Days } from "../kit";
+import { DailyChart, Empty, NotTracked, PageHeader, Panel, Pills, ShareBars, Stat, Stats, StatusBadge, ago, flagText, money, num, periodItems, rulesText, trendText, useAction, useCan, useLoad, type Days } from "../kit";
 import { actionText } from "./Activity";
+import { BillingPanel } from "./Subscriptions";
 
 const STATUSES = ["New", "Accepted", "Preparing", "Ready", "Served", "Completed", "Cancelled"];
 
@@ -18,6 +19,7 @@ export function RestaurantPage() {
   const [suspending, setSuspending] = useState(false);
   const [data, reload] = useLoad<Detail>(`/platform/restaurants/${id}?days=${days}`, 60000);
   const { run, busy } = useAction();
+  const can = useCan();
 
   if (!data) {
     return (
@@ -67,6 +69,7 @@ export function RestaurantPage() {
           <p className="mt-1 text-muted">{tr("Staff are signed out and guests cannot order. Nothing was deleted.")}</p>
         </Card>
       )}
+      {can("plans.view") && <div className="mb-4"><BillingPanel restaurant={{ id: data.id, name: data.name }} /></div>}
       {data.flags.length > 0 && (
         <Card role="status" className="mb-4 border-warning/40 bg-warning/8 p-4 text-sm">
           <p className="font-semibold text-warning">{tr("Worth a look")}</p>
