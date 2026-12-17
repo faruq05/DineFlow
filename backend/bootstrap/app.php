@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'platform' => EnsurePlatformAdmin::class,
+            'platform.can' => \App\Http\Middleware\EnsurePlatformPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

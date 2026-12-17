@@ -15,7 +15,7 @@ class EnsurePlatformAdmin
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        abort_unless($user && $user->tenant_id === null && $user->role === 'platform_admin' && $user->tokenCan('platform'), 403, 'Not allowed for your role.');
+        abort_unless($user && $user->tenant_id === null && $user->role === 'platform_admin' && $user->platform_disabled_at === null && $user->tokenCan('platform'), 403, 'Not allowed for your role.');
 
         return $next($request);
     }

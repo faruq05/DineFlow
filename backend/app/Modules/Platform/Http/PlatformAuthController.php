@@ -5,6 +5,7 @@ namespace App\Modules\Platform\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Platform\Audit;
+use App\Modules\Platform\Models\PlatformRole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -23,7 +24,7 @@ class PlatformAuthController extends Controller
     {
         $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
         $user = User::query()->where('email', $data['email'])->first();
-        $admin = $user !== null && $user->tenant_id === null && $user->role === 'platform_admin';
+        $admin = $user !== null && $user->tenant_id === null && $user->role === 'platform_admin' && $user->platform_disabled_at === null;
 
         if (! $admin || ! Hash::check($data['password'], $user->password)) {
             if ($admin) {
@@ -46,7 +47,12 @@ class PlatformAuthController extends Controller
     {
         $user = $request->user();
 
-        return response()->json(['user' => ['name' => $user->name, 'email' => $user->email]]);
+        $role = $user->platform_role_id ? PlatformRole::query()->find($user->platform_role_id) : null;
+
+        return response()->json(['user' => [
+            'name' => $user->name, 'email' => $user->email,
+            'role' => $role?->name, 'permissions' => $role?->effective() ?? [],
+        ]]);
     }
 
     public function logout(Request $request): JsonResponse

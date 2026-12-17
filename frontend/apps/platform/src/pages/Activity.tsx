@@ -11,6 +11,14 @@ const ACTIONS: Record<string, string> = {
   restaurant_suspended: "Suspended the restaurant",
   restaurant_activated: "Activated the restaurant",
   owner_invited: "Sent the owner a password link",
+  role_created: "Created a role",
+  role_updated: "Changed a role",
+  role_deleted: "Removed a role",
+  admin_created: "Added a staff account",
+  admin_updated: "Edited a staff account",
+  admin_disabled: "Disabled a staff account",
+  admin_enabled: "Enabled a staff account",
+  admin_password_reset: "Reset a staff password",
 };
 export const actionText = (action: string) => tr(ACTIONS[action] ?? action);
 

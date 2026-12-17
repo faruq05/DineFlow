@@ -22,6 +22,7 @@ use App\Modules\Ordering\Http\GuestController;
 use App\Modules\Ordering\Http\ReviewController;
 use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
+use App\Modules\Platform\Http\AccessController;
 use App\Modules\Platform\Http\ActivityController;
 use App\Modules\Platform\Http\OverviewController;
 use App\Modules\Platform\Http\PlatformAuthController;
@@ -74,15 +75,30 @@ Route::prefix('v1')->group(function () {
         Route::middleware(['platform', 'throttle:240,1,platform'])->prefix('platform')->group(function () {
             Route::get('me', [PlatformAuthController::class, 'me']);
             Route::post('auth/logout', [PlatformAuthController::class, 'logout']);
-            Route::get('overview', [OverviewController::class, 'index']);
-            Route::get('activity', [ActivityController::class, 'index']);
-            Route::get('restaurants', [RestaurantController::class, 'index']);
-            Route::post('restaurants', [RestaurantController::class, 'store'])->middleware('throttle:20,1,platform-create');
-            Route::get('restaurants/{restaurant}', [RestaurantController::class, 'show']);
-            Route::patch('restaurants/{restaurant}', [RestaurantController::class, 'update']);
-            Route::post('restaurants/{restaurant}/suspend', [RestaurantController::class, 'suspend']);
-            Route::post('restaurants/{restaurant}/activate', [RestaurantController::class, 'activate']);
-            Route::post('restaurants/{restaurant}/invitation', [RestaurantController::class, 'invitation'])->middleware('throttle:10,1,platform-invite');
+            Route::get('overview', [OverviewController::class, 'index'])->middleware('platform.can:overview.view');
+            Route::get('activity', [ActivityController::class, 'index'])->middleware('platform.can:audit.view');
+            Route::get('restaurants', [RestaurantController::class, 'index'])->middleware('platform.can:restaurants.view');
+            Route::get('restaurants/{restaurant}', [RestaurantController::class, 'show'])->middleware('platform.can:restaurants.view');
+            Route::middleware('platform.can:restaurants.manage')->group(function () {
+                Route::post('restaurants', [RestaurantController::class, 'store'])->middleware('throttle:20,1,platform-create');
+                Route::patch('restaurants/{restaurant}', [RestaurantController::class, 'update']);
+                Route::post('restaurants/{restaurant}/suspend', [RestaurantController::class, 'suspend']);
+                Route::post('restaurants/{restaurant}/activate', [RestaurantController::class, 'activate']);
+                Route::post('restaurants/{restaurant}/invitation', [RestaurantController::class, 'invitation'])->middleware('throttle:10,1,platform-invite');
+            });
+            Route::middleware('platform.can:admins.manage')->group(function () {
+                Route::get('permissions', [AccessController::class, 'permissions']);
+                Route::get('roles', [AccessController::class, 'roles']);
+                Route::post('roles', [AccessController::class, 'storeRole']);
+                Route::patch('roles/{role}', [AccessController::class, 'updateRole']);
+                Route::delete('roles/{role}', [AccessController::class, 'destroyRole']);
+                Route::get('admins', [AccessController::class, 'admins']);
+                Route::post('admins', [AccessController::class, 'storeAdmin'])->middleware('throttle:20,1,platform-admin-create');
+                Route::patch('admins/{admin}', [AccessController::class, 'updateAdmin']);
+                Route::post('admins/{admin}/disable', [AccessController::class, 'disable']);
+                Route::post('admins/{admin}/enable', [AccessController::class, 'enable']);
+                Route::post('admins/{admin}/password', [AccessController::class, 'resetPassword'])->middleware('throttle:10,1,platform-admin-pw');
+            });
         });
 
         // Dashboard: tenant comes from the authenticated user only.

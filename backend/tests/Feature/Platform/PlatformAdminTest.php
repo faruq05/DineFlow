@@ -24,6 +24,7 @@ function platformAdmin(string $email = 'root@dineflow.test', ?string $password =
     $user = new User(['name' => 'Root Admin', 'email' => $email, 'password' => $password]);
     $user->tenant_id = null;
     $user->role = 'platform_admin';
+    $user->platform_role_id = \App\Modules\Platform\Models\PlatformRole::superAdmin()->id;
     $user->save();
 
     return $user;

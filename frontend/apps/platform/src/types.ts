@@ -53,3 +53,8 @@ export interface Detail extends Restaurant {
   ai: { requests: number; failed: number; ok: number; tokens_in: number; tokens_out: number; latency_ms: number };
   recent_actions: LogRow[]; rules: Rules; unavailable: string[];
 }
+
+export interface PermissionGroup { group: string; items: { key: string; label: string }[] }
+export interface RoleRow { id: number; name: string; description: string | null; is_system: boolean; permissions: string[]; staff: number }
+export interface AdminRow { id: number; name: string; email: string; role_id: number; role: string | null; disabled: boolean; created_at: string | null }
+export interface Me { name: string; email: string; role: string | null; permissions: string[] }
