@@ -47,10 +47,11 @@ class AccessController extends Controller
         $model = PlatformRole::query()->findOrFail($role);
         abort_if($model->is_system, 422, 'The Super admin role cannot be changed.');
         $data = $this->validateRole($request, $model);
-        $before = $model->permissions;
+        $before = (array) $model->permissions;
+        $permissions = (array) $data['permissions'];
         $model->update($data);
         // Staff on this role pick up the new permissions on their next request; revoking is immediate.
-        Audit::record($request, 'role_updated', null, ['role' => $model->name, 'added' => array_values(array_diff($data['permissions'], $before ?? [])), 'removed' => array_values(array_diff($before ?? [], $data['permissions']))]);
+        Audit::record($request, 'role_updated', null, ['role' => $model->name, 'added' => array_values(array_diff($permissions, $before)), 'removed' => array_values(array_diff($before, $permissions))]);
 
         return response()->json(['data' => $this->roleRow($model->loadCount('users'))]);
     }
