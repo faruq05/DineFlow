@@ -3100,6 +3100,22 @@
                 }
             }
         },
+        "/api/v1/platform/support/people": {
+            "get": {
+                "operationId": "get_platform_support_people",
+                "summary": "SupportCenterController@people",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/support/requests": {
             "get": {
                 "operationId": "get_platform_support_requests",
