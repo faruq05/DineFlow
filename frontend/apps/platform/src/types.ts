@@ -97,3 +97,20 @@ export interface Finance {
   recent_payments: { id: string; amount_minor: number; method: string; at: string; invoice: string; restaurant: string }[];
   recent_registrations: { name: string; id: string; at: string; subscribed: boolean }[];
 }
+
+export interface Account { id: number; name: string; type: "cash" | "bank" | "mfs"; currency: string; opening_balance_minor: number; balance_minor: number; active: boolean }
+export interface AccountTx { kind: string; label: string; amount_minor: number; at: string; reference: string | null; balance_minor: number }
+export interface Category { id: number; type: "revenue" | "expense"; kind: "direct" | "operating" | null; name: string; built_in: boolean; active: boolean }
+export interface Expense {
+  id: number; category_id: number; category: string; kind: "direct" | "operating" | null; vendor: string | null; description: string; amount_minor: number; currency: string;
+  incurred_on: string; status: "unpaid" | "paid" | "void"; paid_on: string | null; account_id: number | null; account: string | null; reference: string | null;
+  has_attachment: boolean; attachment_name: string | null; recurring: boolean; void_reason: string | null; created_by: string | null;
+}
+export interface Recurring { id: number; category_id: number; category: string; vendor: string | null; description: string; amount_minor: number; interval: Interval; next_due_on: string; active: boolean }
+export interface Income { id: number; category_id: number; category: string; account: string; description: string; amount_minor: number; received_on: string; status: "posted" | "void"; void_reason: string | null; created_by: string | null }
+export interface Revenue {
+  from: string; to: string; currency: string;
+  categories: { category_id: number; category: string; invoiced_minor: number; collected_minor: number; other_income_minor: number; earned_minor: number }[];
+  totals: { invoiced_minor: number; collected_minor: number; other_income_minor: number };
+}
+export interface Transfer { id: number; from: string; to: string; amount_minor: number; date: string; note: string | null; by: string | null }

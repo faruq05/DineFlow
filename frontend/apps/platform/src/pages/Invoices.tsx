@@ -97,7 +97,8 @@ function PaymentsTab({ onOpen }: { onOpen: (invoiceId: string) => void }) {
 export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const can = useCan();
   const [data, reload] = useLoad<InvoiceDetail>(`/platform/invoices/${id}`);
-  const [form, setForm] = useState({ amount: "", method: "cash", reference: "", date: "" });
+  const [form, setForm] = useState({ amount: "", method: "cash", reference: "", date: "", account: "" });
+  const [accounts] = useLoad<{ id: number; name: string; type: string }[]>("/platform/payment-accounts");
   const [voiding, setVoiding] = useState("");
   const [refunding, setRefunding] = useState<{ id: string; amount: string; reason: string } | null>(null);
   const { run, busy } = useAction();
@@ -149,13 +150,14 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
 
           {can("payments.record") && shown.status === "open" && (
             <form className="grid gap-3 rounded-md border border-line p-3" onSubmit={(e) => { e.preventDefault(); const amount = toMinor(form.amount); if (!amount) return;
-              void run(async () => { await api(`/platform/invoices/${shown.id}/payments`, { method: "POST", body: { amount_minor: amount, method: form.method, reference: form.reference || null, received_on: form.date || null } }); setForm({ amount: "", method: "cash", reference: "", date: "" }); done(); }, tr("Payment recorded")); }}>
+              void run(async () => { await api(`/platform/invoices/${shown.id}/payments`, { method: "POST", body: { amount_minor: amount, method: form.method, reference: form.reference || null, received_on: form.date || null, account_id: form.account ? Number(form.account) : null } }); setForm({ amount: "", method: "cash", reference: "", date: "", account: "" }); done(); }, tr("Payment recorded")); }}>
               <p className="font-semibold">{tr("Record a payment")}</p>
               <Field label={tr("Amount ({0})", shown.currency)} inputMode="decimal" required placeholder={fromMinor(shown.balance_minor)} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
               <Select label={tr("Method")} value={form.method} onChange={(v) => setForm({ ...form, method: v })} options={METHODS.map((m) => ({ value: m.value, label: tr(m.label) }))} />
+              {(accounts?.length ?? 0) > 0 && <Select label={tr("Received into")} value={form.account} onChange={(v) => setForm({ ...form, account: v })} options={[{ value: "", label: tr("Choose an account") }, ...(accounts ?? []).map((a) => ({ value: String(a.id), label: a.name }))]} />}
               <Field label={tr("Reference")} maxLength={120} hint={tr("Transaction id or receipt number")} value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
               <Field label={tr("Received on")} type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} hint={tr("Leave empty for now")} />
-              <Button type="submit" loading={busy}>{tr("Record payment")}</Button>
+              <Button type="submit" loading={busy} disabled={(accounts?.length ?? 0) > 0 && !form.account}>{tr("Record payment")}</Button>
             </form>
           )}
           {can("payments.record") && shown.status !== "void" && shown.payments.length === 0 && (

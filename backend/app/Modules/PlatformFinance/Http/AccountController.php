@@ -24,6 +24,13 @@ class AccountController extends Controller
         return response()->json(['data' => $rows, 'currency' => Billing::currency(), 'total_minor' => (int) array_sum(array_map(fn (array $r) => $r['active'] ? $r['balance_minor'] : 0, $rows))]);
     }
 
+    /** Account names only (no balances), for whoever records payments and may not see the books. */
+    public function options(): JsonResponse
+    {
+        return response()->json(['data' => DB::table('platform_accounts')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'type'])
+            ->map(fn (stdClass $a) => ['id' => (int) $a->id, 'name' => $a->name, 'type' => $a->type])->all()]);
+    }
+
     public function store(Request $request, Books $books): JsonResponse
     {
         $data = $request->validate([

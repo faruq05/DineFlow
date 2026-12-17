@@ -7,6 +7,8 @@ import { api, session, SIGNED_OUT } from "./api";
 import { Empty, PermissionProvider } from "./kit";
 import { Login } from "./Login";
 import { Access } from "./pages/Access";
+import { Accounts } from "./pages/Accounts";
+import { Finance } from "./pages/Finance";
 import { Invoices } from "./pages/Invoices";
 import { Plans } from "./pages/Plans";
 import { Subscriptions } from "./pages/Subscriptions";
@@ -24,6 +26,8 @@ const ALL_NAV: NavItem[] = [
   { to: "/subscriptions", label: tr("Subscriptions"), icon: "card", needs: "plans.view" },
   { to: "/plans", label: tr("Plans"), icon: "book", needs: "plans.view" },
   { to: "/invoices", label: tr("Invoices"), icon: "bill", needs: "payments.view" },
+  { to: "/finance", label: tr("Revenue and expenses"), icon: "cash", needs: "finance.view" },
+  { to: "/accounts", label: tr("Cash and accounts"), icon: "coin", needs: "finance.view" },
   { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view" },
   { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage" },
 ];
@@ -132,6 +136,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             {allowed("plans.view") && <Route path="/subscriptions" element={<Subscriptions />} />}
             {allowed("plans.view") && <Route path="/plans" element={<Plans />} />}
             {allowed("payments.view") && <Route path="/invoices" element={<Invoices />} />}
+            {allowed("finance.view") && <Route path="/finance" element={<Finance />} />}
+            {allowed("finance.view") && <Route path="/accounts" element={<Accounts />} />}
             {allowed("audit.view") && <Route path="/activity" element={<Activity />} />}
             {allowed("admins.manage") && <Route path="/access" element={<Access />} />}
             <Route path="*" element={NAV[0] ? <Navigate to={NAV[0].to} replace /> : <Empty icon="box">{tr("Your role has no access yet. Ask a super admin to give it permissions.")}</Empty>} />

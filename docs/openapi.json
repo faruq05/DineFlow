@@ -2134,6 +2134,22 @@
                 }
             }
         },
+        "/api/v1/platform/payment-accounts": {
+            "get": {
+                "operationId": "get_platform_payment_accounts",
+                "summary": "AccountController@options",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/payments": {
             "get": {
                 "operationId": "get_platform_payments",

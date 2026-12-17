@@ -172,4 +172,9 @@ it('keeps the books behind finance permissions and out of restaurant hands', fun
     $owner = signupOwner('Gamma Grill');
     $this->getJson('/api/v1/platform/finance/accounts', $owner)->assertForbidden();
     $this->getJson('/api/v1/platform/finance/expenses', $owner)->assertForbidden();
+    // Whoever records payments can pick an account by name without seeing balances.
+    newAccount($h, 'Cash box');
+    $cashier = staffWith(['payments.view', 'payments.record'], 'cashier@dineflow.test');
+    $this->getJson('/api/v1/platform/payment-accounts', $cashier)->assertOk()->assertJsonPath('data.0.name', 'Cash box')->assertJsonMissingPath('data.0.balance_minor');
+    $this->getJson('/api/v1/platform/finance/accounts', $cashier)->assertForbidden();
 });
