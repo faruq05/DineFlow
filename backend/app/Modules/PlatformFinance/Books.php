@@ -107,7 +107,8 @@ class Books
         $created = 0;
         foreach (DB::table('platform_recurring_expenses')->where('is_active', true)->where('next_due_on', '<=', $today->toDateString())->get() as $r) {
             $due = CarbonImmutable::parse($r->next_due_on);
-            while ($due <= $today) {
+            // Compare calendar dates: the due date has no time or zone of its own.
+            while ($due->toDateString() <= $today->toDateString()) {
                 $created += $this->createDue($r, $due);
                 $due = Billing::periodEnd($due, $r->interval);
             }

@@ -107,7 +107,7 @@ it('stores expense attachments privately and only lets finance staff open them',
         'attachment' => UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload')], $h + ['Accept' => 'application/json'])->assertUnprocessable();
     $viewer = staffWith(['overview.view'], 'nofinance@dineflow.test');
     $this->get("/api/v1/platform/finance/expenses/$id/attachment", $viewer)->assertForbidden();
-    $this->get("/api/v1/platform/finance/expenses/$id/attachment", [])->assertUnauthorized();
+    $this->getJson("/api/v1/platform/finance/expenses/$id/attachment")->assertUnauthorized();
 });
 
 it('records other income, refuses typed-in subscription revenue and counts invoiced and collected separately', function () {
