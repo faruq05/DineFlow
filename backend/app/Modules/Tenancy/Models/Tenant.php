@@ -7,8 +7,14 @@ use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
+/**
+ * @property string $status active or suspended; set explicitly, never mass-assigned
+ * @property ?Carbon $suspended_at
+ * @property ?string $suspended_reason
+ */
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */
@@ -18,7 +24,7 @@ class Tenant extends Model
 
     public const PROFILE = ['branch', 'address', 'hours', 'tagline'];
 
-    protected $casts = ['settings' => 'array'];
+    protected $casts = ['settings' => 'array', 'suspended_at' => 'datetime'];
 
     protected static function booted(): void
     {
@@ -90,6 +96,18 @@ class Tenant extends Model
     public function theme(): ?array
     {
         return $this->settings['theme'] ?? null;
+    }
+
+    /** A readable, unused slug for a new restaurant. */
+    public static function makeSlug(string $name): string
+    {
+        $base = Str::slug($name) ?: 'restaurant';
+        $slug = $base;
+        while (self::withoutGlobalScopes()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.Str::lower(Str::random(4));
+        }
+
+        return $slug;
     }
 
     public function users(): HasMany

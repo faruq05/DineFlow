@@ -30,3 +30,7 @@ Every tenant table has `tenant_id` (not null, foreign key, indexed). Money colum
 ## Offers and dish details (2026-12-15)
 
 `menu_offers` (tenant_id, menu_item_id, label, percent_off, is_special, starts_at, ends_at). `menu_items` gained ingredients, spice_level, dietary, selling_point, is_recommended, popularity, allergens_checked. Popularity is computed from `order_items` when read (cached 10 minutes); nothing is stored.
+
+## Platform admin (2026-12-17)
+
+`tenants` gained `status` (`active` | `suspended`, indexed), `suspended_at`, `suspended_reason`. `platform_audit_logs` (user_id, actor_name, action, restaurant_id, restaurant_name, meta, ip, created_at) records every platform sign-in and change; it names `restaurant_id` rather than `tenant_id` because it belongs to the platform, not to one restaurant.

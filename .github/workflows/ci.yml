@@ -127,6 +127,10 @@ jobs:
           cd public && nohup php -S 127.0.0.1:8010 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > ../storage/logs/e2e.log 2>&1 &
       - name: Scan, order, cook, pay
         working-directory: frontend
+        env:
+          # DineFlow staff accounts are only made from the command line.
+          E2E_ADMIN_CMD: php artisan dineflow:make-admin
+          E2E_ADMIN_CWD: ../backend
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium

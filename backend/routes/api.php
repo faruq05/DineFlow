@@ -22,6 +22,9 @@ use App\Modules\Ordering\Http\GuestController;
 use App\Modules\Ordering\Http\ReviewController;
 use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
+use App\Modules\Platform\Http\ActivityController;
+use App\Modules\Platform\Http\OverviewController;
+use App\Modules\Platform\Http\PlatformAuthController;
 use App\Modules\Platform\Http\RestaurantController;
 use App\Modules\QRManagement\Http\TableController;
 use App\Modules\Tenancy\Http\SettingsController;
@@ -32,6 +35,7 @@ Route::prefix('v1')->group(function () {
     Route::post('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'stop'])->middleware('throttle:30,1,unsubscribe');
     Route::post('auth/signup', [AuthController::class, 'signup'])->middleware('throttle:10,1,auth');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,auth');
+    Route::post('platform/auth/login', [PlatformAuthController::class, 'login'])->middleware('throttle:5,1,platform-login');
 
     Route::post('auth/password/forgot', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1,forgot');
     Route::post('auth/password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1,reset');
@@ -65,7 +69,21 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
-        Route::get('platform/restaurants', [RestaurantController::class, 'index'])->middleware('platform');
+
+        // DineFlow's own admin. Platform accounts only; restaurant staff get 403 on every route here.
+        Route::middleware(['platform', 'throttle:240,1,platform'])->prefix('platform')->group(function () {
+            Route::get('me', [PlatformAuthController::class, 'me']);
+            Route::post('auth/logout', [PlatformAuthController::class, 'logout']);
+            Route::get('overview', [OverviewController::class, 'index']);
+            Route::get('activity', [ActivityController::class, 'index']);
+            Route::get('restaurants', [RestaurantController::class, 'index']);
+            Route::post('restaurants', [RestaurantController::class, 'store'])->middleware('throttle:20,1,platform-create');
+            Route::get('restaurants/{restaurant}', [RestaurantController::class, 'show']);
+            Route::patch('restaurants/{restaurant}', [RestaurantController::class, 'update']);
+            Route::post('restaurants/{restaurant}/suspend', [RestaurantController::class, 'suspend']);
+            Route::post('restaurants/{restaurant}/activate', [RestaurantController::class, 'activate']);
+            Route::post('restaurants/{restaurant}/invitation', [RestaurantController::class, 'invitation'])->middleware('throttle:10,1,platform-invite');
+        });
 
         // Dashboard: tenant comes from the authenticated user only.
         Route::middleware(SetTenantFromUser::class)->prefix('dashboard')->group(function () {

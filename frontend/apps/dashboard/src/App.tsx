@@ -6,7 +6,6 @@ import { defaultTheme, mergeTheme, useTheme, type ThemePatch } from "@dineflow/t
 import { Button, Icon, LangSwitch, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
 import { api, ApiError, session, type ApiOrder, type ServiceRequest } from "./api";
 import { Login } from "./Login";
-import { Platform } from "./pages/Platform";
 import { AiWaiter } from "./pages/AiWaiter";
 import { Kitchen, Pipeline } from "./pages/Board";
 import { Coupons } from "./pages/Coupons";
@@ -23,7 +22,7 @@ import { SettingsPage, type RestaurantSettings } from "./pages/Settings";
 import { TakeOrder } from "./pages/TakeOrder";
 
 type Role = "owner" | "waiter" | "kitchen";
-type Me = { name: string; role: Role | "platform_admin" };
+type Me = { name: string; role: Role };
 const ALL: Role[] = ["owner", "waiter", "kitchen"];
 const FLOOR: Role[] = ["owner", "waiter"];
 const OWNER: Role[] = ["owner"];
@@ -59,7 +58,7 @@ export function App() {
   return <Account onSignOut={() => { session.set(null); setSignedIn(false); }} />;
 }
 
-/** A platform admin has no restaurant, so they get their own page instead of the restaurant workspace. */
+/** Restaurant staff only: DineFlow's own staff sign in to the separate platform app. */
 function Account({ onSignOut }: { onSignOut: () => void }) {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
@@ -78,11 +77,9 @@ function Account({ onSignOut }: { onSignOut: () => void }) {
   }, []);
 
   if (!me) return <StateScreen busy icon="table" title={tr("Opening your workspace")}>{failed ? tr("Can’t reach the server. Retrying…") : tr("One moment…")}</StateScreen>;
-  const leave = () => { void api("/auth/logout", { method: "POST" }).catch(() => {}); onSignOut(); };
-  if (me.role === "platform_admin") return <Platform name={me.name} onSignOut={leave} />;
   return (
     <BrowserRouter>
-      <Shell me={{ name: me.name, role: me.role }} onSignOut={onSignOut} />
+      <Shell me={me} onSignOut={onSignOut} />
     </BrowserRouter>
   );
 }

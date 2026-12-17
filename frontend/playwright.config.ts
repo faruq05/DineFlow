@@ -2,7 +2,7 @@
  * End-to-end test. It needs an API on E2E_API_URL with its own database:
  *   docker compose -f docker/compose.yml --profile e2e up -d api-e2e
  *   cd frontend && pnpm e2e
- * The two apps are started here, on their own ports, pointed at that API.
+ * The three apps are started here, on their own ports, pointed at that API.
  */
 import { defineConfig } from "@playwright/test";
 
@@ -25,6 +25,6 @@ export default defineConfig({
     channel: process.env.CI ? undefined : (process.env.E2E_BROWSER ?? "msedge"),
     trace: "retain-on-failure",
   },
-  webServer: [app("customer", 5273), app("dashboard", 5274)],
+  webServer: [app("customer", 5273), app("dashboard", 5274), app("platform", 5275)],
   metadata: { api },
 });

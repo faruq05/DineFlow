@@ -56,6 +56,8 @@ Read this file at session start; open other docs only for the current task. Upda
 
 - **Combos, kitchen notes, fixed bill, allergen warning (2026-12-17, Omor):** a combo is a dish with `combo_items` and its own price (`Menu\Combos`; sold out when any part is; allergens of its parts). The AI writes requests no option covers as cart line notes and says the kitchen cannot promise them. Settling writes `table_sessions.bill_snapshot`, which closed bills read. Dishes with no allergen data are flagged to the owner and the guest. Tests: 238 backend, 38 ai-service, 5 Playwright.
 
+- **Platform Admin, first slice (2026-12-17, Omor):** separate app `frontend/apps/platform` (port 5175, own `platform` token, 12 h) for DineFlow staff: overview, restaurant list with compare, per-restaurant monitoring, add/edit/suspend/activate, activity log (`Modules/Platform`, `platform_audit_logs`, `tenants.status`). Subscriptions, SMS/WhatsApp usage and system health are shown as "not set up yet", never as numbers. Next, in Omor's order: AI management and messaging (credentials encrypted in the DB, key in `.env`, shown masked), subscriptions, monitoring. The old platform list inside the restaurant dashboard is gone.
+
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated

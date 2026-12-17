@@ -27,6 +27,7 @@ class MakePlatformAdmin extends Command
         $user->role = 'platform_admin';
         $user->save();
         $this->warn("Created {$email} with password: {$password} (shown once)");
+        $this->line('Sign in at '.config('dineflow.platform_url'));
 
         return self::SUCCESS;
     }

@@ -26,7 +26,7 @@ class FollowUp
     public function run(Tenant $tenant): int
     {
         $settings = self::settings($tenant);
-        if (! $settings['enabled']) {
+        if (! $settings['enabled'] || $tenant->status !== 'active') {
             return 0;
         }
 

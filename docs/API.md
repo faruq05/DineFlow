@@ -38,3 +38,14 @@ Base path `/api/v1`, JSON. The full endpoint list with roles is [openapi.json](o
 Owner only. `GET /dashboard/offers` → `{data: {offers, dishes}}`; `POST /dashboard/offers` `{menu_item_id, percent_off (0–90), is_special, label?, starts_at, ends_at}` with times as `YYYY-MM-DDTHH:mm` in the restaurant's timezone; `DELETE /dashboard/offers/{id}`. A running offer lowers the dish price (and each size, never add-ons) in the menu, cart, quote and order.
 
 Dishes also take `ingredients[]`, `spice_level` (none|mild|medium|hot), `dietary[]`, `selling_point`, `is_recommended`, `popularity` (yes|no|null = from sales), `allergens_checked`. The guest menu adds `was`, `offer`, `special`, `popular`, `recommended` and those fields. AI settings add `announcements`, `policies`, `popular_top` (3) and `popular_min_orders` (30, orders in the last 30 days).
+
+## Platform admin (2026-12-17)
+
+Separate from restaurant staff. `POST /platform/auth/login` (`throttle 5/min`) accepts only platform accounts (no restaurant) and issues a 12-hour token with the `platform` ability; restaurant staff tokens never reach `/platform/*`, and platform accounts cannot sign in to a restaurant. Everything below needs `auth:sanctum` + `platform` token + role `platform_admin`.
+
+- `GET /platform/me`, `POST /platform/auth/logout`.
+- `GET /platform/overview?days=7|30|90`: restaurant counts, orders, sales per currency (never added across currencies), reviews, AI use, daily series, ranking, attention flags, the flag `rules`, and `unavailable` (subscriptions, SMS, WhatsApp, system health: not measured, so no numbers).
+- `GET /platform/restaurants?days=` list with per-period figures and flags; `GET /platform/restaurants/{id}` detail (owners, team by role, orders by status, busy hours, best sellers, money collected, AI, recent platform actions).
+- `POST /platform/restaurants` (name, owner_name, owner_email, currency, timezone, locale): creates the restaurant and owner; the owner gets an emailed link to choose a password, none is shown. `PATCH /platform/restaurants/{id}` (name, timezone, locale; currency is fixed). `POST …/suspend` (`reason`) signs staff out and blocks staff and guests; `POST …/activate`; `POST …/invitation` re-sends the password link.
+- `GET /platform/activity`: the latest 200 platform actions.
+- Sales = total of non-cancelled orders, same as the restaurant's daily report. Days follow `PLATFORM_TIMEZONE` (default Asia/Dhaka).
