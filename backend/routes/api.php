@@ -23,6 +23,9 @@ use App\Modules\Ordering\Http\ReviewController;
 use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
 use App\Modules\Platform\Http\AccessController;
+use App\Modules\PlatformFinance\Http\InvoiceController;
+use App\Modules\PlatformFinance\Http\PlanController;
+use App\Modules\PlatformFinance\Http\SubscriptionController;
 use App\Modules\Platform\Http\ActivityController;
 use App\Modules\Platform\Http\OverviewController;
 use App\Modules\Platform\Http\PlatformAuthController;
@@ -86,6 +89,31 @@ Route::prefix('v1')->group(function () {
                 Route::post('restaurants/{restaurant}/activate', [RestaurantController::class, 'activate']);
                 Route::post('restaurants/{restaurant}/invitation', [RestaurantController::class, 'invitation'])->middleware('throttle:10,1,platform-invite');
             });
+            Route::middleware('platform.can:plans.view')->group(function () {
+                Route::get('plans', [PlanController::class, 'index']);
+                Route::get('subscriptions', [SubscriptionController::class, 'index']);
+                Route::get('restaurants/{restaurant}/billing', [SubscriptionController::class, 'forRestaurant']);
+            });
+            Route::middleware('platform.can:plans.manage')->group(function () {
+                Route::post('plans', [PlanController::class, 'store']);
+                Route::patch('plans/{plan}', [PlanController::class, 'update']);
+                Route::post('subscriptions', [SubscriptionController::class, 'store']);
+                Route::patch('subscriptions/{subscription}', [SubscriptionController::class, 'change']);
+                Route::post('subscriptions/{subscription}/renew', [SubscriptionController::class, 'renew']);
+                Route::post('subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel']);
+                Route::post('subscriptions/{subscription}/resume', [SubscriptionController::class, 'resume']);
+            });
+            Route::middleware('platform.can:payments.view')->group(function () {
+                Route::get('invoices', [InvoiceController::class, 'index']);
+                Route::get('invoices/{invoice}', [InvoiceController::class, 'show']);
+                Route::get('payments', [InvoiceController::class, 'payments']);
+            });
+            Route::middleware('platform.can:payments.record')->group(function () {
+                Route::post('invoices', [InvoiceController::class, 'store']);
+                Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void']);
+                Route::post('invoices/{invoice}/payments', [InvoiceController::class, 'pay']);
+            });
+            Route::post('payments/{payment}/refunds', [InvoiceController::class, 'refund'])->middleware('platform.can:payments.refund');
             Route::middleware('platform.can:admins.manage')->group(function () {
                 Route::get('permissions', [AccessController::class, 'permissions']);
                 Route::get('roles', [AccessController::class, 'roles']);

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Marketing\FollowUp;
+use App\Modules\PlatformFinance\Billing;
 use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -29,3 +30,11 @@ Schedule::command('dineflow:assistant-purge')->dailyAt('21:00')->withoutOverlapp
 
 // Late morning in Bangladesh.
 Schedule::command('dineflow:follow-ups')->dailyAt('05:00')->withoutOverlapping();
+
+// Bills subscriptions whose period ended, ends the ones set to cancel, and marks overdue ones past due.
+Artisan::command('dineflow:billing-cycle', function (Billing $billing) {
+    $r = $billing->runCycle();
+    $this->info("Renewed: {$r['renewed']}, ended: {$r['ended']}, newly past due: {$r['past_due']}");
+})->purpose('Run the daily subscription billing cycle');
+
+Schedule::command('dineflow:billing-cycle')->dailyAt('18:00')->withoutOverlapping();

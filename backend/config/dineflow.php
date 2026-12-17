@@ -10,6 +10,10 @@ return [
     // Time zone for the platform admin's "today" and daily charts (each restaurant keeps its own for its own pages).
     'platform_timezone' => env('PLATFORM_TIMEZONE', 'Asia/Dhaka'),
 
+    // DineFlow's own billing: the currency of plans, invoices and platform books, and days until an invoice is due.
+    'platform_currency' => env('PLATFORM_CURRENCY', 'BDT'),
+    'invoice_due_days' => (int) env('INVOICE_DUE_DAYS', 7),
+
     // Base URL of the platform admin app, shown by dineflow:make-admin.
     'platform_url' => env('PLATFORM_APP_URL', 'http://localhost:5175'),
 

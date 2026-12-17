@@ -2,6 +2,9 @@
 
 namespace App\Modules\Platform;
 
+use App\Models\User;
+use App\Modules\Platform\Models\PlatformRole;
+
 /** Every permission a DineFlow staff role can hold, grouped for the role editor. Checked on the server for each route. */
 class Permissions
 {
@@ -23,5 +26,16 @@ class Permissions
     public static function all(): array
     {
         return array_merge(...array_map('array_keys', array_values(self::catalog())));
+    }
+
+    /** Whether a signed-in platform admin holds one permission. Disabled or role-less accounts hold none. */
+    public static function userHas(?User $user, string $permission): bool
+    {
+        if ($user === null || $user->platform_disabled_at !== null || $user->platform_role_id === null) {
+            return false;
+        }
+        $role = PlatformRole::query()->find($user->platform_role_id);
+
+        return $role !== null && in_array($permission, $role->effective(), true);
     }
 }
