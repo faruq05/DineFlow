@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modules\Platform\Models\PlatformAuditLog;
+use App\Modules\Platform\Models\PlatformRole;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Mail\EmailProvider;
 use Carbon\CarbonInterface;
@@ -24,7 +25,7 @@ function platformAdmin(string $email = 'root@dineflow.test', ?string $password =
     $user = new User(['name' => 'Root Admin', 'email' => $email, 'password' => $password]);
     $user->tenant_id = null;
     $user->role = 'platform_admin';
-    $user->platform_role_id = \App\Modules\Platform\Models\PlatformRole::superAdmin()->id;
+    $user->platform_role_id = PlatformRole::superAdmin()->id;
     $user->save();
 
     return $user;

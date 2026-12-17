@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsurePlatformAdmin;
+use App\Http\Middleware\EnsurePlatformPermission;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\VerifyInternalAi;
 use App\Modules\Assistant\Http\InternalToolController;
@@ -27,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'platform' => EnsurePlatformAdmin::class,
-            'platform.can' => \App\Http\Middleware\EnsurePlatformPermission::class,
+            'platform.can' => EnsurePlatformPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
