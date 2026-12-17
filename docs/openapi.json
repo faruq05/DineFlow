@@ -93,6 +93,317 @@
                 }
             }
         },
+        "/api/v1/dashboard/assistant/config": {
+            "get": {
+                "operationId": "get_dashboard_assistant_config",
+                "summary": "ConfigController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/config/draft": {
+            "put": {
+                "operationId": "put_dashboard_assistant_config_draft",
+                "summary": "ConfigController@saveDraft",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_dashboard_assistant_config_draft",
+                "summary": "ConfigController@discardDraft",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/config/publish": {
+            "post": {
+                "operationId": "post_dashboard_assistant_config_publish",
+                "summary": "ConfigController@publish",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/config/versions": {
+            "get": {
+                "operationId": "get_dashboard_assistant_config_versions",
+                "summary": "ConfigController@versions",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/config/versions/{version}/restore": {
+            "post": {
+                "operationId": "post_dashboard_assistant_config_versions_version_restore",
+                "summary": "ConfigController@restore",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/conversations": {
+            "get": {
+                "operationId": "get_dashboard_assistant_conversations",
+                "summary": "ConversationController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/conversations/{conversation}": {
+            "get": {
+                "operationId": "get_dashboard_assistant_conversations_conversation_",
+                "summary": "ConversationController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_dashboard_assistant_conversations_conversation_",
+                "summary": "ConversationController@destroy",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/playground/conversations": {
+            "post": {
+                "operationId": "post_dashboard_assistant_playground_conversations",
+                "summary": "PlaygroundController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/playground/conversations/{conversation}": {
+            "get": {
+                "operationId": "get_dashboard_assistant_playground_conversations_conversation_",
+                "summary": "PlaygroundController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/playground/conversations/{conversation}/actions/{action}": {
+            "post": {
+                "operationId": "post_dashboard_assistant_playground_conversations_conversation_actions_action_",
+                "summary": "PlaygroundController@act",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/assistant/playground/conversations/{conversation}/messages": {
+            "post": {
+                "operationId": "post_dashboard_assistant_playground_conversations_conversation_messages",
+                "summary": "PlaygroundController@message",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/assistant/usage": {
             "get": {
                 "operationId": "get_dashboard_assistant_usage",
@@ -484,6 +795,71 @@
                 "parameters": [
                     {
                         "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/offers": {
+            "get": {
+                "operationId": "get_dashboard_offers",
+                "summary": "OfferController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_dashboard_offers",
+                "summary": "OfferController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/offers/{offer}": {
+            "delete": {
+                "operationId": "delete_dashboard_offers_offer_",
+                "summary": "OfferController@destroy",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -1034,6 +1410,56 @@
                 "parameters": [
                     {
                         "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/t/{token}/assistant": {
+            "get": {
+                "operationId": "get_t_token_assistant",
+                "summary": "AssistantController@show",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/t/{token}/assistant/actions/{action}": {
+            "post": {
+                "operationId": "post_t_token_assistant_actions_action_",
+                "summary": "AssistantController@act",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
                         "in": "path",
                         "required": true,
                         "schema": {
