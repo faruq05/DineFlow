@@ -3,12 +3,13 @@ import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, restaurant, type MenuItem } from "@dineflow/mocks";
 import { useTheme } from "@dineflow/theme";
 import { Badge, Button, Chip, Icon, LangSwitch, Photo, Quantity, cx, scene } from "@dineflow/ui";
-import { quickStarts } from "../assistant/brain";
-import type { Tag } from "../assistant/engine";
+import { quickStarts } from "../assistant/live";
+import type { Tag } from "../assistant/tags";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
 import { FoodVisual } from "../FoodVisual";
 import { BillRows, RoundButton, useTableLabel, priceLabel } from "../parts";
+import { Marks, WasPrice } from "../marks";
 
 const TAGS: Tag[] = ["vegetarian", "halal", "spicy", "gluten-free"];
 
@@ -18,13 +19,15 @@ interface Props {
   onOpenItem: (m: MenuItem) => void;
   onAdd: (m: MenuItem) => void;
   onAsk: (text: string) => void;
+  /** The assistant's name, or null when the restaurant has switched it off. */
+  assistant: string | null;
   onCart: () => void;
   onTrack: (() => void) | null;
   onHome: () => void;
 }
 
 /** Screen 2: visual menu with the chef assistant. */
-export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, onTrack, onHome }: Props) {
+export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, assistant, onCart, onTrack, onHome }: Props) {
   const { menu, categories, profile } = useMenu();
   const cart = useCart();
   const { theme } = useTheme();
@@ -144,11 +147,11 @@ export function MenuScreen({ tags, setTags, onOpenItem, onAdd, onAsk, onCart, on
 
           {filters && <div className="no-scrollbar -mx-4 -my-3 flex gap-2 overflow-x-auto px-4 py-1 lg:hidden" role="group" aria-label={tr("Dietary filters")}>{filters}</div>}
 
-          {theme.assistantStyle === "inline" && <ChefCard onAsk={onAsk} />}
+          {theme.assistantStyle === "inline" && assistant && <ChefCard name={assistant} onAsk={onAsk} />}
 
           {picks.length > 0 && (
-            <section aria-label={tr("Chef's picks")}>
-              <SectionTitle eyebrow={tr("Loved at this table")} title={tr("Chef’s picks")} />
+            <section aria-label={tr("From the kitchen")}>
+              <SectionTitle eyebrow={tr("A bit of everything")} title={tr("From the kitchen")} />
               <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
                 {picks.map((m) => (
                   <li key={m.id} className="w-60 shrink-0 snap-start sm:w-auto">
@@ -270,6 +273,8 @@ function DishCard({ item, compact, onOpen, onAdd }: { item: MenuItem; compact: b
         <p className="line-clamp-2 text-xs leading-relaxed text-muted">{item.description}</p>
         <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           <span className="df-price text-base text-primary">{priceLabel(item)}</span>
+          <WasPrice item={item} />
+          <Marks item={item} />
           {!item.available && <Badge tone="danger">{tr("Sold out")}</Badge>}
           {item.tags.includes("spicy") && <Badge tone="warning">{tr("Spicy")}</Badge>}
           {item.tags.includes("vegetarian") && <Badge tone="success">{tr("Veg")}</Badge>}
@@ -289,17 +294,17 @@ function AddButton({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem) => vo
   );
 }
 
-function ChefCard({ onAsk }: { onAsk: (text: string) => void }) {
+function ChefCard({ name, onAsk }: { name: string; onAsk: (text: string) => void }) {
   const [hidden, setHidden] = useState(false);
   const [draft, setDraft] = useState("");
-  if (hidden) return <Button variant="soft" className="justify-self-start" onClick={() => setHidden(false)}><Icon name="spark" size={16} />{tr("Ask Chef AI")}</Button>;
+  if (hidden) return <Button variant="soft" className="justify-self-start" onClick={() => setHidden(false)}><Icon name="spark" size={16} />{tr("Ask {0}", name)}</Button>;
   return (
-    <section className="df-tint-secondary rounded-lg border border-secondary/25 p-4" aria-label={tr("Chef AI assistant")}>
+    <section className="df-tint-secondary rounded-lg border border-secondary/25 p-4" aria-label={tr("{0} assistant", name)}>
       <div className="flex items-center gap-3">
         <span aria-hidden className="grid size-10 place-items-center rounded-full bg-secondary text-secondary-fg"><Icon name="spark" size={18} /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base leading-tight">{tr("Chef AI assistant")}</h2>
-          <p className="text-xs text-muted">{tr("Demo helper · suggests from this menu")}</p>
+          <h2 className="text-base leading-tight">{tr("{0} assistant", name)}</h2>
+          <p className="text-xs text-muted">{tr("AI waiter · suggests from this menu")}</p>
         </div>
         <Button size="sm" variant="ghost" onClick={() => setHidden(true)}>{tr("Hide")}</Button>
       </div>
@@ -311,7 +316,7 @@ function ChefCard({ onAsk }: { onAsk: (text: string) => void }) {
         ))}
       </div>
       <form className="mt-3 flex gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); if (draft.trim()) { onAsk(draft.trim()); setDraft(""); } }}>
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr("Try “spicy under 500”")} aria-label={tr("Ask Chef AI")}
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr("Try “spicy under 500”")} aria-label={tr("Ask {0}", name)}
           className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm placeholder:text-muted focus:border-primary" />
         <Button type="submit" size="icon" aria-label={tr("Send")} className="size-11" disabled={!draft.trim()}><Icon name="send" size={18} /></Button>
       </form>

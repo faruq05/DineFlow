@@ -35,4 +35,28 @@ describe("Assistant", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByRole("button", { name: /Open Test assistant/ })).toBeTruthy();
   });
+
+  it("shows earlier turns when the panel opens", async () => {
+    const loadHistory = () => Promise.resolve([{ ask: "earlier question", blocks: [{ type: "text" as const, text: "earlier answer" }] }]);
+    render(<Assistant {...props} loadHistory={loadHistory} />);
+    const orb = screen.getByRole("button", { name: /Open Test assistant/ });
+    fireEvent.pointerDown(orb, { button: 0, pointerId: 1 }); fireEvent.pointerUp(orb, { pointerId: 1 });
+    expect(await screen.findByText("earlier question")).toBeTruthy();
+    expect(screen.getByText("earlier answer")).toBeTruthy();
+  });
+
+  it("keeps the chat and the draft while minimised, and introduces itself first", async () => {
+    render(<Assistant {...props} intro="I can help with the menu." request={{ id: 1, text: "", quiet: true }} />);
+    expect(await screen.findByText("I can help with the menu.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ask a thing" }));
+    expect(await screen.findByText("You asked thing", {}, { timeout: 2000 })).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "half typed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Minimize assistant" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const orb = screen.getByRole("button", { name: /Open Test assistant/ });
+    fireEvent.pointerDown(orb, { button: 0, pointerId: 1 }); fireEvent.pointerUp(orb, { pointerId: 1 });
+    expect(await screen.findByText("You asked thing")).toBeTruthy();
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("half typed");
+  });
 });

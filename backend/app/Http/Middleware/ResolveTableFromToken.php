@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Modules\QRManagement\QrTokenService;
+use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -17,8 +18,11 @@ class ResolveTableFromToken
     {
         $table = $this->qr->resolve((string) $request->route('token'));
         abort_if($table === null, 404, 'This QR code is not active.');
+        /** @var Tenant $tenant */
+        $tenant = $table->tenant;
+        abort_if($tenant->status !== 'active', 404, 'This restaurant is not taking orders right now.');
 
-        $this->context->set($table->tenant);
+        $this->context->set($tenant);
         $request->attributes->set('diningTable', $table);
 
         return $next($request);

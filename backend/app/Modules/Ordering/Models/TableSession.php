@@ -12,7 +12,7 @@ class TableSession extends Model
 
     protected $guarded = ['id', 'tenant_id'];
 
-    protected $casts = ['closed_at' => 'datetime'];
+    protected $casts = ['closed_at' => 'datetime', 'bill_snapshot' => 'array'];
 
     protected static function booted(): void
     {

@@ -1,0 +1,20 @@
+{
+  "name": "@dineflow/platform",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@dineflow/api-client": "workspace:*",
+    "@dineflow/i18n": "workspace:*",
+    "@dineflow/mocks": "workspace:*",
+    "@dineflow/theme": "workspace:*",
+    "@dineflow/ui": "workspace:*",
+    "react-router-dom": "^7.18.7"
+  }
+}

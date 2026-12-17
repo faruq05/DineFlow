@@ -9,6 +9,7 @@ RUN apk add --no-cache icu-libs libzip postgresql-libs libpng libjpeg-turbo free
 WORKDIR /var/www/backend
 
 FROM php AS app
+COPY docker/php/zz-workers.conf /usr/local/etc/php-fpm.d/zz-workers.conf
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY backend/composer.json backend/composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction

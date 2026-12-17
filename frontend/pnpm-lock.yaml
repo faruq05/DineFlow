@@ -111,6 +111,27 @@ importers:
         specifier: ^7.18.7
         version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
+  apps/platform:
+    dependencies:
+      '@dineflow/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
+      '@dineflow/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@dineflow/mocks':
+        specifier: workspace:*
+        version: link:../../packages/mocks
+      '@dineflow/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+      '@dineflow/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      react-router-dom:
+        specifier: ^7.18.7
+        version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
   packages/api-client: {}
 
   packages/i18n: {}

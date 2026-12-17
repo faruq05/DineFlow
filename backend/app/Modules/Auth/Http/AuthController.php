@@ -10,7 +10,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -23,7 +22,7 @@ class AuthController extends Controller
         [$user, $token] = DB::transaction(function () use ($data) {
             $tenant = Tenant::create([
                 'name' => $data['restaurant_name'],
-                'slug' => $this->uniqueSlug($data['restaurant_name']),
+                'slug' => Tenant::makeSlug($data['restaurant_name']),
                 'currency' => strtoupper($data['currency'] ?? 'BDT'),
                 'timezone' => $data['timezone'] ?? 'Asia/Dhaka',
                 'locale' => $data['locale'] ?? 'en',
@@ -58,14 +57,20 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        // Platform admins sign in to their own app, never to a restaurant's.
+        if (! $user || $user->tenant_id === null || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['email' => ['Invalid credentials.']]);
+        }
+        /** @var Tenant $tenant */
+        $tenant = $user->tenant;
+        if ($tenant->status !== 'active') {
+            throw ValidationException::withMessages(['email' => ['This restaurant has been suspended by DineFlow. Please contact DineFlow support.']]);
         }
 
         return response()->json([
             'token' => $user->createToken('staff')->plainTextToken,
             'user' => $this->userPayload($user),
-            'restaurant' => $this->tenantPayload($user->tenant),
+            'restaurant' => $this->tenantPayload($tenant),
         ]);
     }
 
@@ -89,17 +94,6 @@ class AuthController extends Controller
     public function restaurant(Request $request): JsonResponse
     {
         return response()->json(['restaurant' => $this->tenantPayload($request->user()->tenant)]);
-    }
-
-    private function uniqueSlug(string $name): string
-    {
-        $base = Str::slug($name) ?: 'restaurant';
-        $slug = $base;
-        while (Tenant::withoutGlobalScopes()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.Str::lower(Str::random(4));
-        }
-
-        return $slug;
     }
 
     /** @return array<string, mixed> */

@@ -1,7 +1,7 @@
 import type { OptionGroup } from "@dineflow/mocks";
 /** Thin client for the staff API. The token is a Sanctum bearer token kept in this browser. */
 import { createApi } from "@dineflow/api-client";
-import type { MockOrder, OrderStatus, PaymentStatus } from "@dineflow/mocks";
+import type { OrderStatus, PaymentStatus } from "@dineflow/mocks";
 
 const KEY = "dineflow.staff.token";
 export const session = {
@@ -24,15 +24,6 @@ export interface ApiOrder {
   items: { name: string; qty: number; unit_price: number; choices: { option?: string; label: string }[]; note: string | null }[];
 }
 
-/** The assistant reads this shape. */
-export const toOrder = (o: ApiOrder): MockOrder => ({
-  id: o.id, number: o.number, table: o.table, status: o.status, payment: o.payment_status, placedAt: Date.parse(o.placed_at),
-  items: o.items.map((i) => ({
-    name: i.choices.length ? `${i.name} (${i.choices.map((c) => c.label).join(", ")})` : i.name,
-    qty: i.qty, price: i.unit_price, note: i.note ?? undefined,
-  })),
-});
-
 export interface Table { id: number; name: string; capacity: number | null; area: string | null; is_active: boolean; has_active_qr: boolean; qr_issued_at: string | null }
 export interface ServiceRequest { id: number; table_id: number; table: string; type: "call_server" | "bill"; at: string }
 export interface Bill { id: string; table_id: number; table: string; opened_at: string; totals: Totals & { due: number }; orders: ApiOrder[] }
@@ -45,6 +36,8 @@ export interface Dish {
   id: number; public_id: string; menu_category_id: number; name_en: string; name_bn: string | null; description_en: string | null;
   price_minor: number; emoji: string | null; tags: string[]; options: Option[]; allergens: string[]; allergen_names: string[]; calories: number | null; prep_minutes: number | null;
   is_available: boolean; image_url: string | null;
+  ingredients: string[]; spice_level: string | null; dietary: string[]; selling_point: string | null; is_recommended: boolean; popularity: "yes" | "no" | null; allergens_checked: boolean;
+  combo_items: { item_id: number; qty: number }[]; allergens_missing: boolean;
 }
 export interface Category { id: number; name_en: string; is_active: boolean; items: Dish[] }
 

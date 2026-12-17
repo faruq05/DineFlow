@@ -1,8 +1,20 @@
 /** The M1 journey: scan the table code, order, cook, serve, take cash, table closed. */
+import { execSync } from "node:child_process";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
 const API = `${process.env.E2E_API_URL ?? "http://127.0.0.1:8010"}/api/v1`;
 const STAFF = "http://localhost:5274";
+const PLATFORM = "http://localhost:5275";
+
+/**
+ * DineFlow staff accounts only exist through the command line, so the test runs it where the API runs:
+ * in the api-e2e container on a developer PC, or directly in CI (E2E_ADMIN_CMD and E2E_ADMIN_CWD).
+ */
+function makePlatformAdmin(email: string): string {
+  const command = process.env.E2E_ADMIN_CMD ?? "docker compose -f ../docker/compose.yml exec -T api-e2e php artisan dineflow:make-admin";
+  const out = execSync(`${command} ${email}`, { cwd: process.env.E2E_ADMIN_CWD ?? ".", encoding: "utf8" });
+  return /password: (\S+)/.exec(out)?.[1] ?? "";
+}
 
 /** A fresh restaurant with one dish and one table, so runs never affect each other. */
 async function newRestaurant(request: APIRequestContext) {
@@ -19,7 +31,7 @@ async function newRestaurant(request: APIRequestContext) {
   await post("/dashboard/menu/items", { menu_category_id: (category.data ?? category).id, name_en: "Test Biryani", price_minor: 25000 }, token);
   const table = await post("/dashboard/tables", { name: "T1", capacity: 4 }, token);
   const qr = await post(`/dashboard/tables/${table.data.id}/qr`, {}, token);
-  return { email, password, qrUrl: qr.qr_url as string };
+  return { email, password, qrUrl: qr.qr_url as string, name: `E2E ${stamp}` };
 }
 
 test("scan, order, kitchen, bill and table close", async ({ browser, request }) => {
@@ -36,6 +48,14 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
   await test.step("diner scans the code and orders", async () => {
     await diner.goto(shop.qrUrl);
     await diner.getByRole("button", { name: /Start ordering/ }).click();
+    // The AI waiter says hello once; minimising it leaves its icon on the screen.
+    const welcome = diner.getByRole("dialog", { name: "Chef AI" });
+    await expect(welcome.getByText(/I can help you explore the menu/)).toBeVisible();
+    await welcome.getByRole("button", { name: "Minimize assistant" }).click();
+    await expect(diner.getByRole("button", { name: /^Open Chef AI/ })).toBeVisible();
+    await diner.reload();
+    await expect(diner.getByRole("button", { name: "Add Test Biryani" }).first()).toBeVisible();
+    await expect(welcome).toBeHidden();
     await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
     await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
     await diner.getByRole("button", { name: "Continue to billing" }).click();
@@ -110,6 +130,8 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await diner.getByRole("button", { name: "Back to my order" }).click();
     for (const number of ["#1001", "#1002"]) await expect(diner.getByRole("listitem").filter({ hasText: number }).first()).toBeVisible(); // the guest's history
     await diner.getByRole("button", { name: "Pay with cash" }).click();
+    // Tracking has a rating button too: wait for the cash screen, or a late reply moves the page.
+    await expect(diner.getByRole("heading", { name: "Your order has been received!" })).toBeVisible();
     await diner.getByRole("button", { name: "Rate your meal" }).click();
     await diner.getByRole("radio", { name: "5 of 5 stars" }).click();
     await diner.getByLabel("Tell us about it (optional)").fill("Lovely food");
@@ -186,6 +208,7 @@ test("a coupon made in the admin lowers the guest's bill, once", async ({ browse
 
   await diner.goto(shop.qrUrl);
   await diner.getByRole("button", { name: /Start ordering/ }).click();
+  await diner.getByRole("dialog", { name: "Chef AI" }).getByRole("button", { name: "Minimize assistant" }).click(); // the welcome
   await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
   await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
   await diner.getByRole("button", { name: "Continue to billing" }).click();
@@ -210,4 +233,84 @@ test("a coupon made in the admin lowers the guest's bill, once", async ({ browse
   await staff.reload();
   await expect(staff.getByRole("listitem", { name: "WELCOME10" })).toContainText("used");
   await expect(staff.getByText(/1 so far/)).toBeVisible();
+});
+
+test("an offer made in the admin lowers the price the guest sees", async ({ browser, request }) => {
+  const shop = await newRestaurant(request);
+  const staff = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  const diner = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await staff.goto(STAFF);
+  await staff.getByLabel("Email").fill(shop.email);
+  await staff.getByLabel("Password").fill(shop.password);
+  await staff.getByRole("button", { name: "Clock in" }).click();
+  await staff.getByRole("link", { name: "Offers" }).first().click();
+  // Start yesterday, so the browser's and the restaurant's clocks cannot disagree about "now".
+  const day = (offset: number) => `${new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10)}T12:00`;
+  await staff.getByLabel("Discount (%)").fill("20");
+  await staff.getByLabel("Starts").fill(day(-1));
+  await staff.getByLabel("Ends").fill(day(1));
+  await staff.getByRole("button", { name: "Save offer" }).click();
+  await expect(staff.getByRole("listitem", { name: "Test Biryani" })).toContainText("Running");
+
+  await diner.goto(shop.qrUrl);
+  await diner.getByRole("button", { name: /Start ordering/ }).click();
+  await diner.getByRole("dialog", { name: "Chef AI" }).getByRole("button", { name: "Minimize assistant" }).click();
+  await expect(diner.getByText("20% off").first()).toBeVisible();
+  await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
+  await expect(diner.getByRole("button", { name: /View (basket|shared cart)/ })).toContainText("200");
+});
+
+test("a platform admin finds a restaurant, suspends it and brings it back", async ({ browser, request }) => {
+  const shop = await newRestaurant(request);
+  const adminEmail = `admin-${Date.now()}@example.test`;
+  const adminPassword = makePlatformAdmin(adminEmail);
+  expect(adminPassword).not.toBe("");
+  const platform = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  const staff = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  const diner = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  const signIn = async (page: typeof staff, url: string, email: string, password: string, button: string) => {
+    await page.goto(url);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: button }).click();
+  };
+
+  await test.step("a restaurant owner cannot use the platform sign-in", async () => {
+    await signIn(platform, PLATFORM, shop.email, shop.password, "Sign in");
+    await expect(platform.getByRole("alert")).toHaveText("Invalid credentials.");
+  });
+
+  await test.step("the platform admin finds the restaurant and its figures", async () => {
+    await platform.getByLabel("Email").fill(adminEmail);
+    await platform.getByLabel("Password").fill(adminPassword);
+    await platform.getByRole("button", { name: "Sign in" }).click();
+    await expect(platform.getByRole("heading", { name: "Platform overview" })).toBeVisible();
+    await expect(platform.getByText("Subscriptions and plans")).toBeVisible(); // marked as not set up, not a made-up number
+    await platform.getByRole("link", { name: "Restaurants" }).first().click();
+    await platform.getByLabel("Search by name").fill(shop.name);
+    await platform.getByRole("link", { name: shop.name }).click();
+    await expect(platform.getByRole("heading", { name: shop.name })).toBeVisible();
+    await expect(platform.getByText("This restaurant has not received an order yet.")).toBeVisible();
+  });
+
+  await test.step("suspending it signs out staff and closes the table codes", async () => {
+    await platform.getByRole("button", { name: "Suspend", exact: true }).click();
+    await platform.getByLabel("Reason (only DineFlow sees this)").fill("Unpaid invoice");
+    await platform.getByRole("button", { name: "Suspend restaurant" }).click();
+    await expect(platform.getByText("This restaurant is suspended")).toBeVisible();
+    await signIn(staff, STAFF, shop.email, shop.password, "Clock in");
+    await expect(staff.getByText(/suspended by DineFlow/)).toBeVisible();
+    await diner.goto(shop.qrUrl);
+    await expect(diner.getByRole("heading", { name: /This QR code isn.t active/ })).toBeVisible();
+  });
+
+  await test.step("activating it opens everything again", async () => {
+    await platform.getByRole("button", { name: "Activate" }).click();
+    await expect(platform.getByText("Restaurant activated")).toBeVisible();
+    await signIn(staff, STAFF, shop.email, shop.password, "Clock in");
+    await expect(staff.getByRole("link", { name: "Table floor" }).first()).toBeVisible();
+    await platform.getByRole("link", { name: "Activity log" }).first().click();
+    // The e2e database keeps earlier runs, so match this run's restaurant name.
+    await expect(platform.getByText(`Suspended the restaurant · ${shop.name}`)).toBeVisible();
+  });
 });
