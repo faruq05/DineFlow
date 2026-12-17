@@ -122,6 +122,7 @@ function subscribed(string $interval = 'month'): array
 
 it('does not change a subscription until the invoice is paid and staff process the request', function () {
     [$owner, $rid, $staff, $plans] = subscribed();
+    $this->travel(1)->minutes(); // the upgrade starts a new period later than the first one
     $this->getJson('/api/v1/dashboard/help/subscription', $owner)->assertOk()->assertJsonPath('data.subscription.plan', 'Small')->assertJsonPath('data.open_request', null);
 
     // Direction is checked: a cheaper plan is not an upgrade.
