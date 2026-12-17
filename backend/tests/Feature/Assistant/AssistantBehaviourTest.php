@@ -4,6 +4,7 @@ use App\Modules\Assistant\AiEnvelope;
 use App\Modules\Assistant\DishMentions;
 use App\Modules\Assistant\OrderIntent;
 use App\Modules\Assistant\ReplyGuard;
+use App\Modules\Assistant\SpiceQuestion;
 use App\Modules\Assistant\Tools;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Client\Factory;
@@ -285,4 +286,54 @@ it('shows dish names as plain text, without links or codes', function () {
     $reply = $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'lunch ideas?'], guestAt($s['token']))->assertOk();
 
     expect($reply->json('message.text'))->toBe('Try the Burger or the Tea.');
+});
+
+it('asks how hot the guest likes it, with no dish named, when no spice level is recorded', function () {
+    $s = dinerSetup();
+    $guest = guestAt($s['token']);
+    Http::fake(['ai.test/*' => Http::response(['text' => 'Try the Burger.', 'toolCalls' => []])]);
+
+    $reply = $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'I want something spicy for lunch'], $guest)->assertOk()
+        ->assertJsonPath('cart_changed', false)->assertJsonPath('message.action', null);
+
+    expect($reply->json('message.text'))->toContain('How hot do you like it')->not->toContain('Burger')->not->toContain('Tea');
+    Http::assertNothingSent(); // the model is not asked: the server knows the menu has no heat levels
+    expect(DB::table('assistant_conversations')->value('memory'))->toContain('"open_question":"spice"');
+});
+
+it('picks by the recorded spice level instead of asking', function () {
+    $s = dinerSetup();
+    DB::table('menu_items')->where('public_id', $s['burger'])->update(['spice_level' => 'hot']);
+    fakeAiReply('The Burger is hot.');
+
+    $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'something spicy please'], guestAt($s['token']))->assertOk()
+        ->assertJsonPath('message.text', 'The Burger is hot.');
+    Http::assertSentCount(1);
+});
+
+it('does not ask again once the guest has said how hot they like it', function () {
+    $s = dinerSetup();
+    $guest = guestAt($s['token']);
+    fakeAiReply('We have Burger and Tea.');
+    $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'hi'], $guest)->assertOk();
+    DB::table('assistant_conversations')->update(['memory->spice' => 'medium']);
+    Http::swap(new Factory);
+    fakeAiReply('Something medium, then.');
+
+    $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'something spicy please'], $guest)->assertOk()
+        ->assertJsonPath('message.text', 'Something medium, then.');
+});
+
+it('does not treat "hot chocolate" as a request for heat', function () {
+    expect(SpiceQuestion::needed('a hot chocolate', [['spice_level' => null]], ['spice' => null]))->toBeFalse()
+        ->and(SpiceQuestion::needed('something hot to eat', [['spice_level' => null]], ['spice' => null]))->toBeTrue();
+});
+
+it('records Groq token counts as an estimate, and only when the service says so', function () {
+    $s = dinerSetup();
+    Http::fake(['ai.test/*' => Http::response(['text' => 'Try the Tea.', 'toolCalls' => [], 'usage' => ['provider' => 'groq', 'model' => 'llama', 'inputTokens' => 300, 'outputTokens' => 12, 'estimated' => true]])]);
+    $this->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'what is good?'], guestAt($s['token']))->assertOk();
+
+    $row = DB::table('assistant_usage')->where('provider', 'groq')->where('purpose', 'turn')->first();
+    expect($row)->not->toBeNull()->and($row->input_tokens)->toBe(300)->and($row->output_tokens)->toBe(12)->and((bool) $row->tokens_estimated)->toBeTrue();
 });

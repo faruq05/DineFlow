@@ -131,3 +131,27 @@ describe('handing a Gemini turn to Groq', () => {
     expect(seen?.tool_calls?.[0]?.name).toBe('nothing');
   });
 });
+
+describe('token counts for Groq', () => {
+  const groq = (chat: object) => ({ name: 'groq', model: 'llama', chat }) as unknown as AiProvider;
+
+  it('estimates from the text when Groq sends no counts, and says it is an estimate', async () => {
+    const out = await runTurn(groq({ invoke: async () => new AIMessage('Try the chicken biryani, it is rich and mild.') }), [], input);
+    expect(out.usage).toMatchObject({ provider: 'groq', estimated: true });
+    expect(out.usage.inputTokens).toBeGreaterThan(0);
+    expect(out.usage.outputTokens).toBe(Math.ceil('Try the chicken biryani, it is rich and mild.'.length / 4));
+  });
+
+  it('uses the provider count when one is sent, and does not call it an estimate', async () => {
+    const reply = new AIMessage({ content: 'Hello.', usage_metadata: { input_tokens: 120, output_tokens: 7, total_tokens: 127 } });
+    const out = await runTurn(groq({ invoke: async () => reply }), [], input);
+    expect(out.usage).toMatchObject({ inputTokens: 120, outputTokens: 7 });
+    expect(out.usage.estimated).toBeUndefined();
+  });
+
+  it('leaves Gemini without counts at zero, as before', async () => {
+    const out = await runTurn(fake('m', { invoke: async () => new AIMessage('Hi.') }), [], input);
+    expect(out.usage).toMatchObject({ inputTokens: 0, outputTokens: 0 });
+    expect(out.usage.estimated).toBeUndefined();
+  });
+});

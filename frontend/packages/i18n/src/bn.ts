@@ -650,4 +650,5 @@ export const bn: Record<string, string> = {
   "{0} request {1} is open": "{0} অনুরোধ {1} চলছে",
   "{0} still to pay by {1}": "{1}-এর মধ্যে {0} বাকি",
   "{0} still unpaid": "{0} এখনো বাকি",
+  "{0} in, {1} out, {2} turns estimated": "{0} ইনপুট, {1} আউটপুট, {2}টি টার্ন আনুমানিক",
 };

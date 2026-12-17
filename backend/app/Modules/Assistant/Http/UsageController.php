@@ -37,6 +37,7 @@ class UsageController extends Controller
                 'avg_model_calls' => round((float) $ok->where('model_calls', '>', 0)->avg('model_calls'), 1),
                 'input_tokens' => (int) $set->sum('input_tokens'),
                 'output_tokens' => (int) $set->sum('output_tokens'),
+                'estimated_turns' => $set->where('tokens_estimated', true)->count(),
                 'avg_latency_ms' => (int) round((float) $ok->avg('latency_ms')),
                 'p95_latency_ms' => (int) ($latency[max(0, (int) ceil($latency->count() * 0.95) - 1)] ?? 0),
                 'tool_ok' => (int) $set->sum('tool_ok'),

@@ -65,6 +65,18 @@ class TurnRunner
 
             return ['ok' => true, 'reply' => $this->reply($conversation, $text, null, ['language' => $language, 'asked_which' => true]), 'cart_changed' => false];
         }
+        if (SpiceQuestion::needed($message, $dishes, $memory)) {
+            // Nothing on the menu records heat: ask the guest, and list no dishes.
+            $memory['open_question'] = 'spice';
+            $conversation->update(['memory' => $memory]);
+            $this->guestMessage($conversation, $message);
+            $text = Replies::get('spice_ask', $language);
+            if ($emit !== null) {
+                $emit($text);
+            }
+
+            return ['ok' => true, 'reply' => $this->reply($conversation, $text, null, ['language' => $language, 'asked_spice' => true]), 'cart_changed' => false];
+        }
         $payload = [
             'locale' => $locale,
             'restaurant_name' => $tenant->name,
@@ -148,7 +160,7 @@ class TurnRunner
         $timing = $result['timing'];
         AssistantUsage::create($usageRow + [
             'provider' => $usage['provider'] ?? null, 'model' => $usage['model'] ?? null,
-            'input_tokens' => (int) ($usage['inputTokens'] ?? 0), 'output_tokens' => (int) ($usage['outputTokens'] ?? 0),
+            'input_tokens' => (int) ($usage['inputTokens'] ?? 0), 'output_tokens' => (int) ($usage['outputTokens'] ?? 0), 'tokens_estimated' => (bool) ($usage['estimated'] ?? false),
             'status' => 'ok', 'tool_ok' => $ok, 'tool_failed' => count($calls) - $ok, 'guarded' => count($removed),
             'ttft_ms' => $ttft, 'provider_ms' => $timing['providerMs'] ?? null, 'model_calls' => (int) ($timing['modelCalls'] ?? 0),
             'timeouts' => (int) ($timing['timeouts'] ?? 0), 'fallback' => (bool) ($timing['fallback'] ?? false),

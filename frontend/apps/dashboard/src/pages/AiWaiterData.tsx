@@ -208,7 +208,7 @@ export function Conversations() {
 
 // ---- usage ----
 
-interface Sum { turns: number; ok: number; failed: number; input_tokens: number; output_tokens: number; avg_latency_ms: number; p95_latency_ms: number; tool_ok: number; tool_failed: number; replies_corrected: number; cancelled: number; timeouts: number; fallbacks: number; avg_first_reply_ms: number; avg_provider_ms: number; avg_model_calls: number }
+interface Sum { turns: number; ok: number; failed: number; input_tokens: number; output_tokens: number; estimated_turns: number; avg_latency_ms: number; p95_latency_ms: number; tool_ok: number; tool_failed: number; replies_corrected: number; cancelled: number; timeouts: number; fallbacks: number; avg_first_reply_ms: number; avg_provider_ms: number; avg_model_calls: number }
 export interface UsageData {
   today: Sum; last_30_days: Sum; conversations: number; messages: number;
   by_model: (Sum & { model: string })[]; failures: Record<string, number>;
@@ -229,7 +229,7 @@ export function Usage() {
       <Stats>
         <Stat label="Replies, 30 days" value={String(m.ok)} hint={tr("{0} failed", m.failed)} icon="spark" />
         <Stat label="Typical reply time" value={seconds(m.avg_latency_ms)} hint={tr("19 in 20 under {0}", seconds(m.p95_latency_ms))} icon="clock" tone="secondary" />
-        <Stat label="Tokens, 30 days" value={(m.input_tokens + m.output_tokens).toLocaleString()} hint={tr("{0} in, {1} out", m.input_tokens.toLocaleString(), m.output_tokens.toLocaleString())} icon="chart" tone="accent" />
+        <Stat label="Tokens, 30 days" value={(m.input_tokens + m.output_tokens).toLocaleString()} hint={m.estimated_turns > 0 ? tr("{0} in, {1} out, {2} turns estimated", m.input_tokens.toLocaleString(), m.output_tokens.toLocaleString(), m.estimated_turns) : tr("{0} in, {1} out", m.input_tokens.toLocaleString(), m.output_tokens.toLocaleString())} icon="chart" tone="accent" />
         <Stat label="Tool calls" value={String(m.tool_ok + m.tool_failed)} hint={tr("{0} refused, {1} replies corrected", m.tool_failed, m.replies_corrected)} icon="settings" tone="success" />
       </Stats>
       <div className="grid gap-4 lg:grid-cols-2">

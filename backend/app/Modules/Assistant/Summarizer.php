@@ -52,7 +52,7 @@ class Summarizer
             'conversation_id' => $conversation->id, 'purpose' => 'summary', 'is_test' => $conversation->isPlayground(),
             'latency_ms' => (int) round((microtime(true) - $started) * 1000), 'status' => $result['ok'] ? 'ok' : $result['kind'],
             'provider' => $result['usage']['provider'] ?? null, 'model' => $result['usage']['model'] ?? null,
-            'input_tokens' => (int) ($result['usage']['inputTokens'] ?? 0), 'output_tokens' => (int) ($result['usage']['outputTokens'] ?? 0),
+            'input_tokens' => (int) ($result['usage']['inputTokens'] ?? 0), 'output_tokens' => (int) ($result['usage']['outputTokens'] ?? 0), 'tokens_estimated' => (bool) ($result['usage']['estimated'] ?? false),
         ]);
         // On failure nothing moves: a later turn tries again.
         if ($result['ok'] && $result['text'] !== '') {

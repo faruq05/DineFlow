@@ -122,7 +122,8 @@ export interface TurnInput {
 
 /** What one tool call did, for monitoring and the owner's playground. */
 export interface ToolCallRecord { name: string; ok: boolean; args: string; result: string }
-export interface Usage { provider: string; model: string; inputTokens: number; outputTokens: number }
+/** `estimated` is set when the provider sent no token counts and the numbers come from the text length. */
+export interface Usage { provider: string; model: string; inputTokens: number; outputTokens: number; estimated?: boolean }
 export interface TurnOutput { text: string; toolCalls: ToolCallRecord[]; usage: Usage; timing: Timing }
 
 const clip = (s: string) => (s.length > 600 ? `${s.slice(0, 600)}…` : s);
@@ -153,11 +154,14 @@ export async function runTurn(providers: AiProvider | AiProvider[], tools: Struc
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       newRound = true;
+      const sent = [...messages];
       const { reply, used } = await ask(candidates, state, messages, timing, { ...options, onText });
       usage.provider = used.name;
       usage.model = used.model;
-      usage.inputTokens += reply.usage_metadata?.input_tokens ?? 0;
-      usage.outputTokens += reply.usage_metadata?.output_tokens ?? 0;
+      const counted = tokensFor(reply, sent, used.name);
+      usage.inputTokens += counted.inputTokens;
+      usage.outputTokens += counted.outputTokens;
+      if (counted.estimated) usage.estimated = true;
       messages.push(reply);
       // Some models answer and call a tool at once, then say nothing more: keep what was said.
       said = contentText(reply).trim() || said;
@@ -197,17 +201,41 @@ export async function runTurn(providers: AiProvider | AiProvider[], tools: Struc
 export async function summarize(providers: AiProvider | AiProvider[], previous: string, messages: TurnInput['history'], callTimeoutMs = CALL_TIMEOUT_MS): Promise<{ text: string; usage: Usage }> {
   const list = Array.isArray(providers) ? providers : [providers];
   try {
-    const { reply, used } = await ask(list.map((provider) => ({ provider, model: provider.chat })), { at: 0 }, [
+    const sent: BaseMessage[] = [
       new SystemMessage(SUMMARY_PROMPT),
       new HumanMessage(JSON.stringify({ previous_summary: previous, messages })),
-    ], { providerMs: 0, modelCalls: 0, timeouts: 0, fallback: false }, { callTimeoutMs });
+    ];
+    const { reply, used } = await ask(list.map((provider) => ({ provider, model: provider.chat })), { at: 0 }, sent, { providerMs: 0, modelCalls: 0, timeouts: 0, fallback: false }, { callTimeoutMs });
+    const counted = tokensFor(reply, sent, used.name);
     return {
       text: contentText(reply).trim(),
-      usage: { provider: used.name, model: used.model, inputTokens: reply.usage_metadata?.input_tokens ?? 0, outputTokens: reply.usage_metadata?.output_tokens ?? 0 },
+      usage: { provider: used.name, model: used.model, inputTokens: counted.inputTokens, outputTokens: counted.outputTokens, ...(counted.estimated ? { estimated: true } : {}) },
     };
   } catch (err) {
     throw classifyError(err);
   }
+}
+
+/** Roughly four characters to a token: a fair guess for English, Bangla and Banglish alike. */
+const CHARS_PER_TOKEN = 4;
+const approxTokens = (text: string) => Math.ceil(text.length / CHARS_PER_TOKEN);
+
+/**
+ * Groq streams replies without token counts. Estimate them from the text, so the usage counter
+ * is never zero for a Groq turn, and mark the numbers as an estimate.
+ */
+function tokensFor(reply: AIMessage, sent: BaseMessage[], provider: string): { inputTokens: number; outputTokens: number; estimated: boolean } {
+  const meta = reply.usage_metadata;
+  if (meta && (meta.input_tokens || meta.output_tokens)) {
+    return { inputTokens: meta.input_tokens ?? 0, outputTokens: meta.output_tokens ?? 0, estimated: false };
+  }
+  if (provider !== 'groq') return { inputTokens: 0, outputTokens: 0, estimated: false };
+  const sentText = sent.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
+  return {
+    inputTokens: approxTokens(sentText),
+    outputTokens: approxTokens(contentText(reply) + JSON.stringify(reply.tool_calls ?? [])),
+    estimated: true,
+  };
 }
 
 function contentText(m: AIMessage): string {
