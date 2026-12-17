@@ -69,6 +69,13 @@ Read this file at session start; open other docs only for the current task. Upda
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
 - [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
 
+- [ ] AI reply quality (Omor's chat, 2026-12-17), to fix later:
+  - Groq (`gpt-oss-20b`, the fallback) ignores prompt rules (bullet lists); its reply then went into history and Gemini copied the style. List replies are now tidied in `ReplyBuilder`, but Groq stays weak.
+  - Partial data answers are blunt ("Kacchi Biryani has a spicy tag"): the prompt rule did not take effect with Gemini.
+  - The quick request "Ask how spicy" asks about spice for a dish with no spice option, and a following "kacchi" added it to the cart.
+  - The guard's canned fallbacks ("no specials or offers recorded") can answer a different question than the guest asked.
+  - Demo dishes mostly lack spice level, ingredients and dietary data, which limits answers.
+  - Groq streaming shows 0 tokens in Usage.
 - [ ] AI replies: usually 2 to 8 s on the free tier, sometimes 15 s (targets were 2 to 5 s); Groq reports no token counts when streaming
 
 ## 4. Errors faced (open)
