@@ -15,6 +15,10 @@ class Permissions
             'Overview' => ['overview.view' => 'View the overview'],
             'Restaurants' => ['restaurants.view' => 'View restaurants', 'restaurants.manage' => 'Add, edit, suspend and activate restaurants'],
             'Plans and subscriptions' => ['plans.view' => 'View plans and subscriptions', 'plans.manage' => 'Manage plans and subscriptions'],
+            'Support' => [
+                'support.view' => 'View support tickets', 'support.manage' => 'Reply to and manage support tickets',
+                'requests.view' => 'View subscription requests', 'requests.manage' => 'Approve, reject and process subscription requests',
+            ],
             'Payments' => ['payments.view' => 'View invoices and payments', 'payments.record' => 'Issue invoices and record payments', 'payments.refund' => 'Refund payments'],
             'Finance' => ['finance.view' => 'View revenue, expenses and accounts', 'finance.manage' => 'Record revenue, expenses and transfers', 'reports.view' => 'View profit and loss and reports'],
             'Shareholders' => ['shareholders.view' => 'View shareholders and commissions', 'shareholders.manage' => 'Manage shareholders, commissions and distributions'],

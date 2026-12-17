@@ -624,6 +624,386 @@
                 }
             }
         },
+        "/api/v1/dashboard/help/attachments/{attachment}": {
+            "get": {
+                "operationId": "get_dashboard_help_attachments_attachment_",
+                "summary": "HelpController@attachment",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "attachment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/notifications": {
+            "get": {
+                "operationId": "get_dashboard_help_notifications",
+                "summary": "HelpController@notifications",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/notifications/read": {
+            "post": {
+                "operationId": "post_dashboard_help_notifications_read",
+                "summary": "HelpController@readNotifications",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/plans": {
+            "get": {
+                "operationId": "get_dashboard_help_plans",
+                "summary": "HelpSubscriptionController@plans",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/requests": {
+            "get": {
+                "operationId": "get_dashboard_help_requests",
+                "summary": "HelpSubscriptionController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_dashboard_help_requests",
+                "summary": "HelpSubscriptionController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/requests/{subscriptionRequest}": {
+            "get": {
+                "operationId": "get_dashboard_help_requests_subscriptionRequest_",
+                "summary": "HelpSubscriptionController@showRequest",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "subscriptionRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/requests/{subscriptionRequest}/reply": {
+            "post": {
+                "operationId": "post_dashboard_help_requests_subscriptionRequest_reply",
+                "summary": "HelpSubscriptionController@reply",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "subscriptionRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/requests/{subscriptionRequest}/withdraw": {
+            "post": {
+                "operationId": "post_dashboard_help_requests_subscriptionRequest_withdraw",
+                "summary": "HelpSubscriptionController@withdraw",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "subscriptionRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/subscription": {
+            "get": {
+                "operationId": "get_dashboard_help_subscription",
+                "summary": "HelpSubscriptionController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/tickets": {
+            "get": {
+                "operationId": "get_dashboard_help_tickets",
+                "summary": "HelpController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_dashboard_help_tickets",
+                "summary": "HelpController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/tickets/{ticket}": {
+            "get": {
+                "operationId": "get_dashboard_help_tickets_ticket_",
+                "summary": "HelpController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/tickets/{ticket}/close": {
+            "post": {
+                "operationId": "post_dashboard_help_tickets_ticket_close",
+                "summary": "HelpController@close",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/tickets/{ticket}/messages": {
+            "post": {
+                "operationId": "post_dashboard_help_tickets_ticket_messages",
+                "summary": "HelpController@reply",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/tickets/{ticket}/reopen": {
+            "post": {
+                "operationId": "post_dashboard_help_tickets_ticket_reopen",
+                "summary": "HelpController@reopen",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/marketing": {
             "get": {
                 "operationId": "get_dashboard_marketing",
@@ -2118,6 +2498,38 @@
                 }
             }
         },
+        "/api/v1/platform/notifications": {
+            "get": {
+                "operationId": "get_platform_notifications",
+                "summary": "PlatformNotificationController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/notifications/read": {
+            "post": {
+                "operationId": "post_platform_notifications_read",
+                "summary": "PlatformNotificationController@read",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/overview": {
             "get": {
                 "operationId": "get_platform_overview",
@@ -2648,6 +3060,270 @@
                 "parameters": [
                     {
                         "name": "subscription",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/attachments/{attachment}": {
+            "get": {
+                "operationId": "get_platform_support_attachments_attachment_",
+                "summary": "SupportCenterController@attachment",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "attachment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/requests": {
+            "get": {
+                "operationId": "get_platform_support_requests",
+                "summary": "RequestCenterController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/requests/{subscriptionRequest}": {
+            "get": {
+                "operationId": "get_platform_support_requests_subscriptionRequest_",
+                "summary": "RequestCenterController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscriptionRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/requests/{subscriptionRequest}/approve": {
+            "post": {
+                "operationId": "post_platform_support_requests_subscriptionRequest_approve",
+                "summary": "RequestCenterController@approve",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscriptionRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/requests/{subscriptionRequest}/clarify": {
+            "post": {
+                "operationId": "post_platform_support_requests_subscriptionRequest_clarify",
+                "summary": "RequestCenterController@clarify",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscriptionRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/requests/{subscriptionRequest}/process": {
+            "post": {
+                "operationId": "post_platform_support_requests_subscriptionRequest_process",
+                "summary": "RequestCenterController@process",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscriptionRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/requests/{subscriptionRequest}/reject": {
+            "post": {
+                "operationId": "post_platform_support_requests_subscriptionRequest_reject",
+                "summary": "RequestCenterController@reject",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscriptionRequest",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/tickets": {
+            "get": {
+                "operationId": "get_platform_support_tickets",
+                "summary": "SupportCenterController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/tickets/{ticket}": {
+            "get": {
+                "operationId": "get_platform_support_tickets_ticket_",
+                "summary": "SupportCenterController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "patch_platform_support_tickets_ticket_",
+                "summary": "SupportCenterController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/tickets/{ticket}/messages": {
+            "post": {
+                "operationId": "post_platform_support_tickets_ticket_messages",
+                "summary": "SupportCenterController@reply",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
                         "in": "path",
                         "required": true,
                         "schema": {

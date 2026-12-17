@@ -135,7 +135,7 @@ class InvoiceController extends Controller
                 'amount_minor' => $data['amount_minor'], 'currency' => $fresh->currency, 'method' => $data['method'], 'reference' => $data['reference'] ?? null,
                 'received_at' => isset($data['received_on']) ? $data['received_on'].' 12:00:00' : now(), 'recorded_by' => $request->user()->name, 'created_at' => now(),
             ]);
-            $billing->settle((int) $fresh->id);
+            $billing->settle((int) $fresh->id, $request->user()->name);
         });
         Audit::record($request, 'payment_recorded', Tenant::query()->find($row->tenant_id), ['number' => $row->number, 'amount_minor' => $data['amount_minor'], 'method' => $data['method']]);
 

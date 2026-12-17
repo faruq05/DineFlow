@@ -2,6 +2,7 @@
 
 namespace App\Modules\PlatformFinance;
 
+use App\Modules\Support\RequestFlow;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -115,7 +116,7 @@ class Billing
         return $invoice->status === 'void' ? 0 : max(0, (int) $invoice->total_minor - $this->received((int) $invoice->id));
     }
 
-    public function settle(int $invoiceId): void
+    public function settle(int $invoiceId, ?string $actor = null): void
     {
         $invoice = DB::table('platform_invoices')->where('id', $invoiceId)->first();
         if ($invoice === null || $invoice->status === 'void') {
@@ -129,6 +130,10 @@ class Billing
         ]);
         if ($paid && $invoice->subscription_id !== null) {
             $this->recompute((int) $invoice->subscription_id);
+        }
+        if ($paid) {
+            // A subscription request waiting on this invoice now has its payment confirmed. It is not applied until staff process it.
+            (new RequestFlow)->invoicePaid($invoiceId, $actor);
         }
     }
 

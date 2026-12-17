@@ -34,6 +34,11 @@ use App\Modules\PlatformFinance\Http\InvoiceController;
 use App\Modules\PlatformFinance\Http\PlanController;
 use App\Modules\PlatformFinance\Http\SubscriptionController;
 use App\Modules\QRManagement\Http\TableController;
+use App\Modules\Support\Http\HelpController;
+use App\Modules\Support\Http\HelpSubscriptionController;
+use App\Modules\Support\Http\PlatformNotificationController;
+use App\Modules\Support\Http\RequestCenterController;
+use App\Modules\Support\Http\SupportCenterController;
 use App\Modules\Tenancy\Http\SettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -144,6 +149,29 @@ Route::prefix('v1')->group(function () {
                 Route::post('transfers', [AccountController::class, 'transfer']);
             });
             Route::post('payments/{payment}/refunds', [InvoiceController::class, 'refund'])->middleware('platform.can:payments.refund');
+
+            // Support Center: tickets and subscription requests from restaurants.
+            Route::get('notifications', [PlatformNotificationController::class, 'index']);
+            Route::post('notifications/read', [PlatformNotificationController::class, 'read']);
+            Route::middleware('platform.can:support.view')->group(function () {
+                Route::get('support/tickets', [SupportCenterController::class, 'index']);
+                Route::get('support/tickets/{ticket}', [SupportCenterController::class, 'show']);
+                Route::get('support/attachments/{attachment}', [SupportCenterController::class, 'attachment']);
+            });
+            Route::middleware('platform.can:support.manage')->group(function () {
+                Route::post('support/tickets/{ticket}/messages', [SupportCenterController::class, 'reply'])->middleware('throttle:60,1,platform-ticket-reply');
+                Route::patch('support/tickets/{ticket}', [SupportCenterController::class, 'update']);
+            });
+            Route::middleware('platform.can:requests.view')->group(function () {
+                Route::get('support/requests', [RequestCenterController::class, 'index']);
+                Route::get('support/requests/{subscriptionRequest}', [RequestCenterController::class, 'show']);
+            });
+            Route::middleware('platform.can:requests.manage')->group(function () {
+                Route::post('support/requests/{subscriptionRequest}/clarify', [RequestCenterController::class, 'clarify']);
+                Route::post('support/requests/{subscriptionRequest}/approve', [RequestCenterController::class, 'approve']);
+                Route::post('support/requests/{subscriptionRequest}/reject', [RequestCenterController::class, 'reject']);
+                Route::post('support/requests/{subscriptionRequest}/process', [RequestCenterController::class, 'process']);
+            });
             Route::middleware('platform.can:admins.manage')->group(function () {
                 Route::get('permissions', [AccessController::class, 'permissions']);
                 Route::get('roles', [AccessController::class, 'roles']);
@@ -217,6 +245,25 @@ Route::prefix('v1')->group(function () {
                     Route::get('conversations', [ConversationController::class, 'index']);
                     Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
                     Route::delete('conversations/{conversation}', [ConversationController::class, 'destroy']);
+                });
+                // Help and subscription: tickets and subscription requests to DineFlow.
+                Route::prefix('help')->group(function () {
+                    Route::get('tickets', [HelpController::class, 'index']);
+                    Route::post('tickets', [HelpController::class, 'store'])->middleware('throttle:10,1,help-ticket');
+                    Route::get('tickets/{ticket}', [HelpController::class, 'show']);
+                    Route::post('tickets/{ticket}/messages', [HelpController::class, 'reply'])->middleware('throttle:30,1,help-reply');
+                    Route::post('tickets/{ticket}/close', [HelpController::class, 'close']);
+                    Route::post('tickets/{ticket}/reopen', [HelpController::class, 'reopen']);
+                    Route::get('attachments/{attachment}', [HelpController::class, 'attachment']);
+                    Route::get('notifications', [HelpController::class, 'notifications']);
+                    Route::post('notifications/read', [HelpController::class, 'readNotifications']);
+                    Route::get('subscription', [HelpSubscriptionController::class, 'show']);
+                    Route::get('plans', [HelpSubscriptionController::class, 'plans']);
+                    Route::get('requests', [HelpSubscriptionController::class, 'index']);
+                    Route::post('requests', [HelpSubscriptionController::class, 'store'])->middleware('throttle:10,1,help-request');
+                    Route::get('requests/{subscriptionRequest}', [HelpSubscriptionController::class, 'showRequest']);
+                    Route::post('requests/{subscriptionRequest}/reply', [HelpSubscriptionController::class, 'reply'])->middleware('throttle:30,1,help-request-reply');
+                    Route::post('requests/{subscriptionRequest}/withdraw', [HelpSubscriptionController::class, 'withdraw']);
                 });
                 Route::get('reviews', [ReviewController::class, 'index']);
                 Route::get('marketing', [MarketingController::class, 'index']);
