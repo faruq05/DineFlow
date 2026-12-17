@@ -77,7 +77,9 @@ class RequestFlow
             $detail['from'] = ['plan' => $sub->plan_name, 'interval' => $sub->interval, 'price_minor' => (int) $sub->price_minor];
             DB::table('platform_subscriptions')->where('id', $subId)->update($fields);
         }
-        if ($invoice->subscription_id === null) {
+        // Link the invoice to the subscription unless that period already has one (the database allows one per period).
+        $taken = DB::table('platform_invoices')->where('subscription_id', $subId)->where('kind', 'subscription')->where('period_start', $invoice->period_start)->where('status', '<>', 'void')->exists();
+        if ($invoice->subscription_id === null && ! $taken) {
             DB::table('platform_invoices')->where('id', $invoice->id)->update(['subscription_id' => $subId, 'updated_at' => $now]);
         }
         $billing->event($subId, (int) $req->tenant_id, $type, $detail, $actor);
