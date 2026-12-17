@@ -21,7 +21,7 @@ Read this file at session start; open other docs only for the current task. Upda
 
 ## 2. Done
 - Repo `E:\projects\DineFlow`, branch `claude/stage1-scaffold` (pushed). Docs in `docs/`.
-- Docker dev env verified: Postgres 17 (host **5433**), Redis, Mailpit (8025), Nginx (8000 → `/up`), app + queue. Migrations on Postgres.
+- Docker dev env verified: Postgres 17 (host **5434**), Redis, Mailpit (8025), Nginx (8000 → `/up`), app + queue. Migrations on Postgres.
 - Tenancy: `tenants` (ulid `public_id`), `users.tenant_id` (null = platform admin) + `role` (not mass-assignable; set explicitly). `App\Support\Tenancy\{TenantContext, BelongsToTenant}` fails closed.
 - Auth: `POST /api/v1/auth/signup` (tenant + owner, token), `login`, `logout`, `GET me`. Sanctum tokens. Throttled.
 - Dashboard (`/api/v1/dashboard`, `SetTenantFromUser`): `restaurant`; `role:owner` gate for writes.
@@ -70,7 +70,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - [ ] AI replies: usually 2 to 8 s on the free tier, sometimes 15 s (targets were 2 to 5 s); Groq reports no token counts when streaming
 
 ## 4. Errors faced (open)
-- Host port 5432 is used by native Windows PostgreSQL (14, 19). Docker Postgres is on 5433. Don't stop those services without asking.
+- Host port 5432 is used by native Windows PostgreSQL (14, 19). Docker Postgres is on 5434 (5433 is a native service too). Don't stop those services without asking.
 - Host-side tools use `127.0.0.1` (`backend/.env`); containers get `postgres`/`redis`/`mailpit` from compose `environment:`.
 
 ## 5. Errors solved
@@ -102,7 +102,7 @@ docker compose -f docker/compose.yml exec app php artisan migrate
 docker compose -f docker/compose.yml exec app php artisan db:seed --class=UrbanPlateSeeder
 docker compose -f docker/compose.yml exec app php vendor/bin/pest    # PostgreSQL dineflow_test
 ```
-URLs: API `http://localhost:8000/api/v1` · Mailpit `http://localhost:8025` · Postgres `127.0.0.1:5433`, Redis `6379`.
+URLs: API `http://localhost:8000/api/v1` · Mailpit `http://localhost:8025` · Postgres `127.0.0.1:5434`, Redis `6379`.
 Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner approval only.
 
 ## 6. Do's / Don'ts

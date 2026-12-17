@@ -143,8 +143,8 @@ services:
       POSTGRES_DB: dineflow
       POSTGRES_USER: dineflow
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in docker/.env}
-    # Host port 5433: 5432 is used by a native Windows PostgreSQL service.
-    ports: [ "5433:5432" ]
+    # Host port 5434: 5432 and 5433 are used by native Windows PostgreSQL services.
+    ports: [ "5434:5432" ]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro

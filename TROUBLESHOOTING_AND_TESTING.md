@@ -12,7 +12,7 @@ Legend: **Verified** means someone ran it and saw the result. **Reviewed** means
 
 | Issue | Root cause | Fix | Status |
 |---|---|---|---|
-| Host port 5432 in use | Native Windows PostgreSQL (14 and 19) listens on 5432 | Docker Postgres is mapped to host **5433**. Do not stop the native services without asking. | Fixed |
+| Host port 5432 in use | Native Windows PostgreSQL (14 and 19) listens on 5432 | Docker Postgres is mapped to host **5434** (5433 is also a native service). Do not stop the native services without asking. | Fixed |
 | `docker compose build` hangs for 30+ min | Stuck build output | Rebuild with `--progress=plain` (finished in under a minute) | Fixed |
 | Commands hang, Docker unresponsive | Docker Desktop stuck | Start it from the CLI | Fixed |
 | `queue` service fails to start | Compose service had `image` but no `build` | Added `build` | Fixed |
