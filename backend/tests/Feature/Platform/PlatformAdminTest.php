@@ -10,8 +10,16 @@ use Illuminate\Support\Str;
 
 // Reuses dinerSetup / placeOrder / staffHeaders from the ordering and billing tests.
 
-function platformAdmin(string $email = 'root@dineflow.test', string $password = 'correct-horse-9'): User
+function generatedPassword(): string
 {
+    static $password = null;
+
+    return $password ??= 'Gen-'.bin2hex(random_bytes(12));
+}
+
+function platformAdmin(string $email = 'root@dineflow.test', ?string $password = null): User
+{
+    $password ??= generatedPassword();
     $user = new User(['name' => 'Root Admin', 'email' => $email, 'password' => $password]);
     $user->tenant_id = null;
     $user->role = 'platform_admin';
@@ -24,7 +32,7 @@ function platformAdmin(string $email = 'root@dineflow.test', string $password = 
 function platformHeaders(): array
 {
     platformAdmin();
-    $token = test()->postJson('/api/v1/platform/auth/login', ['email' => 'root@dineflow.test', 'password' => 'correct-horse-9'])->assertOk()->json('token');
+    $token = test()->postJson('/api/v1/platform/auth/login', ['email' => 'root@dineflow.test', 'password' => generatedPassword()])->assertOk()->json('token');
 
     return ['Authorization' => 'Bearer '.$token];
 }
@@ -51,7 +59,7 @@ it('signs a platform admin in with a platform-only token and keeps restaurant ac
     platformAdmin();
     $owner = dinerSetup('Alpha Grill');
 
-    $login = $this->postJson('/api/v1/platform/auth/login', ['email' => 'root@dineflow.test', 'password' => 'correct-horse-9'])->assertOk();
+    $login = $this->postJson('/api/v1/platform/auth/login', ['email' => 'root@dineflow.test', 'password' => generatedPassword()])->assertOk();
     expect($login->json('token'))->toBeString()->and($login->json('expires_at'))->toBeString();
     $headers = ['Authorization' => 'Bearer '.$login->json('token')];
     $this->getJson('/api/v1/platform/me', $headers)->assertOk()->assertJsonPath('user.email', 'root@dineflow.test');
@@ -60,11 +68,11 @@ it('signs a platform admin in with a platform-only token and keeps restaurant ac
     expect(DB::table('personal_access_tokens')->where('name', 'platform')->value('abilities'))->toBe('["platform"]');
 
     // A wrong password, an unknown email and a restaurant owner all get the same answer.
-    foreach ([['root@dineflow.test', 'wrong-password-1'], ['nobody@dineflow.test', 'correct-horse-9'], [User::query()->where('role', 'owner')->value('email'), 'correct-horse-9']] as [$email, $password]) {
+    foreach ([['root@dineflow.test', 'wrong-'.bin2hex(random_bytes(12))], ['nobody@dineflow.test', generatedPassword()], [User::query()->where('role', 'owner')->value('email'), generatedPassword()]] as [$email, $password]) {
         $this->postJson('/api/v1/platform/auth/login', ['email' => $email, 'password' => $password])->assertStatus(422)->assertJsonPath('errors.email.0', 'Invalid credentials.');
     }
     // And the platform account cannot use the restaurant sign-in.
-    $this->postJson('/api/v1/auth/login', ['email' => 'root@dineflow.test', 'password' => 'correct-horse-9'])->assertStatus(422)->assertJsonPath('errors.email.0', 'Invalid credentials.');
+    $this->postJson('/api/v1/auth/login', ['email' => 'root@dineflow.test', 'password' => generatedPassword()])->assertStatus(422)->assertJsonPath('errors.email.0', 'Invalid credentials.');
     expect($owner['token'])->toBeString();
 
     $this->postJson('/api/v1/platform/auth/logout', [], $headers)->assertOk();
@@ -247,7 +255,7 @@ it('suspends a restaurant completely and brings it back untouched', function () 
     // Staff are signed out and cannot sign back in; guests cannot reach the menu or order.
     $this->getJson('/api/v1/dashboard/orders', $s['h'])->assertUnauthorized();
     $email = User::query()->where('role', 'owner')->whereHas('tenant', fn ($q) => $q->where('slug', 'alpha-grill'))->value('email');
-    $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => 'correct-horse-9'])->assertStatus(422)->assertJsonPath('errors.email.0', fn ($m) => str_contains($m, 'suspended'));
+    $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => generatedPassword()])->assertStatus(422)->assertJsonPath('errors.email.0', fn ($m) => str_contains($m, 'suspended'));
     $this->getJson("/api/v1/t/{$s['token']}/menu")->assertNotFound();
     $this->postJson("/api/v1/t/{$s['token']}/quote", ['lines' => [['item_id' => $s['tea'], 'qty' => 1]]])->assertNotFound();
     // Another restaurant is not affected, and the platform still sees the suspended one with its history.
@@ -261,7 +269,7 @@ it('suspends a restaurant completely and brings it back untouched', function () 
     $this->postJson("/api/v1/platform/restaurants/$id/activate", [], $headers)->assertOk()->assertJsonPath('data.status', 'active');
     $this->postJson("/api/v1/platform/restaurants/$id/activate", [], $headers)->assertStatus(422);
     $this->getJson("/api/v1/t/{$s['token']}/menu")->assertOk();
-    $signedIn = $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => 'correct-horse-9'])->assertOk();
+    $signedIn = $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => generatedPassword()])->assertOk();
     $this->getJson('/api/v1/dashboard/orders', ['Authorization' => 'Bearer '.$signedIn->json('token')])->assertOk()->assertJsonCount(1, 'data');
     expect($order['id'])->toBeString()
         ->and(PlatformAuditLog::query()->whereIn('action', ['restaurant_suspended', 'restaurant_activated'])->count())->toBe(2);
@@ -272,7 +280,7 @@ it('suspends a restaurant completely and brings it back untouched', function () 
 
 it('records failed platform sign-ins for a real admin, without storing what was typed', function () {
     platformAdmin();
-    $this->postJson('/api/v1/platform/auth/login', ['email' => 'root@dineflow.test', 'password' => 'not-the-password'])->assertStatus(422);
+    $this->postJson('/api/v1/platform/auth/login', ['email' => 'root@dineflow.test', 'password' => 'wrong-'.bin2hex(random_bytes(12))])->assertStatus(422);
     $log = PlatformAuditLog::query()->where('action', 'login_failed')->sole();
     expect($log->actor_name)->toBe('Root Admin')->and($log->meta)->toBeNull();
 });
