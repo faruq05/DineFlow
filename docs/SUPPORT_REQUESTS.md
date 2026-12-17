@@ -1,4 +1,6 @@
-# Help and subscription requests (stage 8, proposal 2026-12-17)
+# Help and subscription requests (stage 8, built 2026-12-17)
+
+Built as proposed, with these choices: attachments sit on the private `local` disk and are served only through signed-in routes (an internal note's files never reach the restaurant); one open subscription request per restaurant (database index); approving issues an invoice (kind subscription, linked to the subscription only for a renewal, so an unpaid upgrade never turns a working plan past due); the invoice carries the new period, and Process copies that period onto the subscription; plan changes start a new period today and staff can enter a credit for unused time on approval (no automatic proration). Only the owner role sees the restaurant screens.
 
 Two separate workflows that link the Restaurant Admin to the Platform Admin. Neither is an external form: both live in the apps, use the existing sign-ins, and write to the existing platform audit log.
 
