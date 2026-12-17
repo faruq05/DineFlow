@@ -1564,6 +1564,114 @@
                 }
             }
         },
+        "/api/v1/platform/invoices": {
+            "get": {
+                "operationId": "get_platform_invoices",
+                "summary": "InvoiceController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_invoices",
+                "summary": "InvoiceController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/invoices/{invoice}": {
+            "get": {
+                "operationId": "get_platform_invoices_invoice_",
+                "summary": "InvoiceController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/invoices/{invoice}/payments": {
+            "post": {
+                "operationId": "post_platform_invoices_invoice_payments",
+                "summary": "InvoiceController@pay",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/invoices/{invoice}/void": {
+            "post": {
+                "operationId": "post_platform_invoices_invoice_void",
+                "summary": "InvoiceController@void",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/me": {
             "get": {
                 "operationId": "get_platform_me",
@@ -1596,6 +1704,48 @@
                 }
             }
         },
+        "/api/v1/platform/payments": {
+            "get": {
+                "operationId": "get_platform_payments",
+                "summary": "InvoiceController@payments",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/payments/{payment}/refunds": {
+            "post": {
+                "operationId": "post_platform_payments_payment_refunds",
+                "summary": "InvoiceController@refund",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "payment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/permissions": {
             "get": {
                 "operationId": "get_platform_permissions",
@@ -1603,6 +1753,62 @@
                 "security": [
                     {
                         "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans": {
+            "get": {
+                "operationId": "get_platform_plans",
+                "summary": "PlanController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_plans",
+                "summary": "PlanController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{plan}": {
+            "patch": {
+                "operationId": "patch_platform_plans_plan_",
+                "summary": "PlanController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "plan",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
                     }
                 ],
                 "responses": {
@@ -1696,6 +1902,32 @@
             "post": {
                 "operationId": "post_platform_restaurants_restaurant_activate",
                 "summary": "RestaurantController@activate",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "restaurant",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/restaurants/{restaurant}/billing": {
+            "get": {
+                "operationId": "get_platform_restaurants_restaurant_billing",
+                "summary": "SubscriptionController@forRestaurant",
                 "security": [
                     {
                         "staffToken": []
@@ -1836,6 +2068,140 @@
                 "parameters": [
                     {
                         "name": "role",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/subscriptions": {
+            "get": {
+                "operationId": "get_platform_subscriptions",
+                "summary": "SubscriptionController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_subscriptions",
+                "summary": "SubscriptionController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/subscriptions/{subscription}": {
+            "patch": {
+                "operationId": "patch_platform_subscriptions_subscription_",
+                "summary": "SubscriptionController@change",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscription",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/subscriptions/{subscription}/cancel": {
+            "post": {
+                "operationId": "post_platform_subscriptions_subscription_cancel",
+                "summary": "SubscriptionController@cancel",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscription",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/subscriptions/{subscription}/renew": {
+            "post": {
+                "operationId": "post_platform_subscriptions_subscription_renew",
+                "summary": "SubscriptionController@renew",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscription",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/subscriptions/{subscription}/resume": {
+            "post": {
+                "operationId": "post_platform_subscriptions_subscription_resume",
+                "summary": "SubscriptionController@resume",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "subscription",
                         "in": "path",
                         "required": true,
                         "schema": {
