@@ -2272,6 +2272,22 @@
                 }
             }
         },
+        "/api/v1/platform/finance/profit-loss": {
+            "get": {
+                "operationId": "get_platform_finance_profit_loss",
+                "summary": "ProfitLossController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/finance/recurring": {
             "get": {
                 "operationId": "get_platform_finance_recurring",

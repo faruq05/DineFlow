@@ -11,6 +11,7 @@ import { Accounts } from "./pages/Accounts";
 import { Finance } from "./pages/Finance";
 import { Invoices } from "./pages/Invoices";
 import { Plans } from "./pages/Plans";
+import { ProfitLoss } from "./pages/ProfitLoss";
 import { Subscriptions } from "./pages/Subscriptions";
 import { Bell, SupportCenter } from "./pages/Support";
 import { Activity } from "./pages/Activity";
@@ -30,6 +31,7 @@ const ALL_NAV: NavItem[] = [
   { to: "/finance", label: tr("Revenue and expenses"), icon: "cash", needs: "finance.view" },
   { to: "/accounts", label: tr("Cash and accounts"), icon: "coin", needs: "finance.view" },
   { to: "/support", label: tr("Support center"), icon: "orders", needs: "support.view|requests.view" },
+  { to: "/profit", label: tr("Profit and loss"), icon: "chart", needs: "reports.view" },
   { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view" },
   { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage" },
 ];
@@ -142,6 +144,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             {allowed("finance.view") && <Route path="/finance" element={<Finance />} />}
             {allowed("finance.view") && <Route path="/accounts" element={<Accounts />} />}
             {(allowed("support.view") || allowed("requests.view")) && <Route path="/support/:tab?/:id?" element={<SupportCenter />} />}
+            {allowed("reports.view") && <Route path="/profit" element={<ProfitLoss />} />}
             {allowed("audit.view") && <Route path="/activity" element={<Activity />} />}
             {allowed("admins.manage") && <Route path="/access" element={<Access />} />}
             <Route path="*" element={NAV[0] ? <Navigate to={NAV[0].to} replace /> : <Empty icon="box">{tr("Your role has no access yet. Ask a super admin to give it permissions.")}</Empty>} />

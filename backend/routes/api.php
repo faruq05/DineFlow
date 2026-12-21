@@ -32,6 +32,7 @@ use App\Modules\PlatformFinance\Http\ExpenseController;
 use App\Modules\PlatformFinance\Http\IncomeController;
 use App\Modules\PlatformFinance\Http\InvoiceController;
 use App\Modules\PlatformFinance\Http\PlanController;
+use App\Modules\PlatformFinance\Http\ProfitLossController;
 use App\Modules\PlatformFinance\Http\SubscriptionController;
 use App\Modules\QRManagement\Http\TableController;
 use App\Modules\Support\Http\HelpController;
@@ -133,6 +134,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('accounts/{account}/transactions', [AccountController::class, 'transactions']);
                 Route::get('transfers', [AccountController::class, 'transfers']);
             });
+            Route::get('finance/profit-loss', [ProfitLossController::class, 'show'])->middleware('platform.can:reports.view');
             Route::middleware('platform.can:finance.manage')->prefix('finance')->group(function () {
                 Route::post('categories', [IncomeController::class, 'storeCategory']);
                 Route::patch('categories/{category}', [IncomeController::class, 'updateCategory']);
