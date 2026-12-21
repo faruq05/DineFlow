@@ -122,7 +122,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <nav aria-label={tr("Main")} className="df-ink hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5">
+      <nav aria-label={tr("Main")} className="platform-rail hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5">
         <div className="flex items-center gap-3">
           {mark}
           <div className="min-w-0">
