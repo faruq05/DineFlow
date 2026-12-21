@@ -10,6 +10,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -148,8 +149,11 @@ class DemoPlatformSeeder extends Seeder
         return $ids;
     }
 
-    /** @param  Collection<int, Tenant>  $tenants  @param  array<string, int>  $plans */
-    private function subscriptions($tenants, array $plans): void
+    /**
+     * @param  Collection<int, Tenant>  $tenants
+     * @param  array<string, int>  $plans
+     */
+    private function subscriptions(Collection $tenants, array $plans): void
     {
         $codes = array_keys(self::PLANS);
         $now = CarbonImmutable::parse($this->now);
@@ -281,7 +285,6 @@ class DemoPlatformSeeder extends Seeder
         }
     }
 
-    /** @param  array<string, int>  $staff */
     private function books(): void
     {
         $now = CarbonImmutable::parse($this->now);
@@ -421,8 +424,11 @@ class DemoPlatformSeeder extends Seeder
         DB::table('platform_commission_entries')->insert($entries);
     }
 
-    /** @param  Collection<int, Tenant>  $tenants  @param  array<string, int>  $staff */
-    private function support($tenants, array $staff): void
+    /**
+     * @param  Collection<int, Tenant>  $tenants
+     * @param  array<string, int>  $staff
+     */
+    private function support(Collection $tenants, array $staff): void
     {
         $now = CarbonImmutable::parse($this->now);
         $owner = fn (Tenant $t) => DB::table('users')->where('tenant_id', $t->id)->where('role', 'owner')->value('name') ?? 'Owner';
@@ -458,8 +464,11 @@ class DemoPlatformSeeder extends Seeder
         }
     }
 
-    /** @param  Collection<int, Tenant>  $tenants  @param  array<string, int>  $plans */
-    private function requests($tenants, array $plans): void
+    /**
+     * @param  Collection<int, Tenant>  $tenants
+     * @param  array<string, int>  $plans
+     */
+    private function requests(Collection $tenants, array $plans): void
     {
         $now = CarbonImmutable::parse($this->now);
         $rows = [
@@ -494,8 +503,10 @@ class DemoPlatformSeeder extends Seeder
         }
     }
 
-    /** @param  Collection<int, Tenant>  $tenants */
-    private function usage($tenants): void
+    /**
+     * @param  Collection<int, Tenant>  $tenants
+     */
+    private function usage(Collection $tenants): void
     {
         $now = CarbonImmutable::parse($this->now);
         $rows = [];
@@ -516,8 +527,10 @@ class DemoPlatformSeeder extends Seeder
         }
     }
 
-    /** @param  Collection<int, Tenant>  $tenants */
-    private function audit($tenants): void
+    /**
+     * @param  Collection<int, Tenant>  $tenants
+     */
+    private function audit(Collection $tenants): void
     {
         $now = CarbonImmutable::parse($this->now);
         $rows = [];
