@@ -1944,6 +1944,130 @@
                 }
             }
         },
+        "/api/v1/platform/commissions/agreements": {
+            "get": {
+                "operationId": "get_platform_commissions_agreements",
+                "summary": "CommissionController@agreements",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_commissions_agreements",
+                "summary": "CommissionController@storeAgreement",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/commissions/agreements/{agreement}": {
+            "patch": {
+                "operationId": "patch_platform_commissions_agreements_agreement_",
+                "summary": "CommissionController@updateAgreement",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "agreement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/commissions/agreements/{agreement}/accrue": {
+            "post": {
+                "operationId": "post_platform_commissions_agreements_agreement_accrue",
+                "summary": "CommissionController@accrue",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "agreement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/commissions/entries": {
+            "get": {
+                "operationId": "get_platform_commissions_entries",
+                "summary": "CommissionController@entries",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/commissions/entries/{entry}/pay": {
+            "post": {
+                "operationId": "post_platform_commissions_entries_entry_pay",
+                "summary": "CommissionController@pay",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/finance/accounts": {
             "get": {
                 "operationId": "get_platform_finance_accounts",
@@ -2958,6 +3082,206 @@
                 "parameters": [
                     {
                         "name": "role",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/shareholders": {
+            "get": {
+                "operationId": "get_platform_shareholders",
+                "summary": "EquityController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_shareholders",
+                "summary": "EquityController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/shareholders/distributions": {
+            "get": {
+                "operationId": "get_platform_shareholders_distributions",
+                "summary": "DistributionController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_shareholders_distributions",
+                "summary": "DistributionController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/shareholders/distributions/{distribution}/pay": {
+            "post": {
+                "operationId": "post_platform_shareholders_distributions_distribution_pay",
+                "summary": "DistributionController@pay",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "distribution",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/shareholders/investments": {
+            "get": {
+                "operationId": "get_platform_shareholders_investments",
+                "summary": "EquityController@investments",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_shareholders_investments",
+                "summary": "EquityController@storeInvestment",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/shareholders/issues": {
+            "post": {
+                "operationId": "post_platform_shareholders_issues",
+                "summary": "EquityController@issue",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/shareholders/transfers": {
+            "post": {
+                "operationId": "post_platform_shareholders_transfers",
+                "summary": "EquityController@transfer",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/shareholders/{shareholder}": {
+            "patch": {
+                "operationId": "patch_platform_shareholders_shareholder_",
+                "summary": "EquityController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "shareholder",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/shareholders/{shareholder}/ledger": {
+            "get": {
+                "operationId": "get_platform_shareholders_shareholder_ledger",
+                "summary": "EquityController@ledger",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "shareholder",
                         "in": "path",
                         "required": true,
                         "schema": {

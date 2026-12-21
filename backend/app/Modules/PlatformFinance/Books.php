@@ -32,6 +32,9 @@ class Books
         $add('platform_refunds', 'account_id', 'amount_minor', '-');
         $add('platform_expenses', 'account_id', 'amount_minor', '-', "status = 'paid'");
         $add('platform_transfers', 'from_account_id', 'amount_minor', '-');
+        $add('platform_investments', 'account_id', 'amount_minor', '+');
+        $add('platform_distributions', 'account_id', 'amount_minor', '-', "status = 'paid'");
+        $add('platform_commission_entries', 'account_id', 'amount_minor', '-', "status = 'paid'");
 
         return $out;
     }
@@ -70,6 +73,15 @@ class Books
         foreach (DB::table('platform_transfers as t')->join('platform_accounts as o', 'o.id', '=', 't.from_account_id')->where('t.to_account_id', $accountId)->get(['t.amount_minor', 't.transferred_on', 'o.name', 't.note']) as $r) {
             $push('transfer_in', "Transfer from {$r->name}", (int) $r->amount_minor, (string) $r->transferred_on, $r->note);
         }
+        foreach (DB::table('platform_investments as v')->join('platform_shareholders as h', 'h.id', '=', 'v.shareholder_id')->where('v.account_id', $accountId)->get(['v.amount_minor', 'v.invested_on', 'h.name', 'v.note']) as $r) {
+            $push('investment', "Investment from {$r->name}", (int) $r->amount_minor, (string) $r->invested_on, $r->note);
+        }
+        foreach (DB::table('platform_distributions')->where('account_id', $accountId)->where('status', 'paid')->get(['amount_minor', 'paid_on', 'period_from', 'period_to']) as $r) {
+            $push('distribution', 'Profit distribution, '.substr((string) $r->period_from, 0, 10).' to '.substr((string) $r->period_to, 0, 10), -(int) $r->amount_minor, (string) $r->paid_on);
+        }
+        foreach (DB::table('platform_commission_entries as e')->join('platform_commission_agreements as a', 'a.id', '=', 'e.agreement_id')->where('e.account_id', $accountId)->where('e.status', 'paid')->get(['e.amount_minor', 'e.paid_on', 'e.period_from', 'e.period_to', 'a.recipient']) as $r) {
+            $push('commission', "Commission to {$r->recipient}, ".substr((string) $r->period_from, 0, 10).' to '.substr((string) $r->period_to, 0, 10), -(int) $r->amount_minor, (string) $r->paid_on);
+        }
         usort($rows, fn (array $a, array $b) => strcmp((string) $a['sort'], (string) $b['sort']));
         $running = (int) DB::table('platform_accounts')->where('id', $accountId)->value('opening_balance_minor');
         foreach ($rows as &$row) {
@@ -88,6 +100,9 @@ class Books
             || DB::table('platform_refunds')->where('account_id', $accountId)->exists()
             || DB::table('platform_incomes')->where('account_id', $accountId)->exists()
             || DB::table('platform_expenses')->where('account_id', $accountId)->exists()
+            || DB::table('platform_investments')->where('account_id', $accountId)->exists()
+            || DB::table('platform_distributions')->where('account_id', $accountId)->exists()
+            || DB::table('platform_commission_entries')->where('account_id', $accountId)->exists()
             || DB::table('platform_transfers')->where('from_account_id', $accountId)->orWhere('to_account_id', $accountId)->exists();
     }
 

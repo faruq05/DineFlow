@@ -28,6 +28,9 @@ use App\Modules\Platform\Http\OverviewController;
 use App\Modules\Platform\Http\PlatformAuthController;
 use App\Modules\Platform\Http\RestaurantController;
 use App\Modules\PlatformFinance\Http\AccountController;
+use App\Modules\PlatformFinance\Http\CommissionController;
+use App\Modules\PlatformFinance\Http\DistributionController;
+use App\Modules\PlatformFinance\Http\EquityController;
 use App\Modules\PlatformFinance\Http\ExpenseController;
 use App\Modules\PlatformFinance\Http\IncomeController;
 use App\Modules\PlatformFinance\Http\InvoiceController;
@@ -152,6 +155,27 @@ Route::prefix('v1')->group(function () {
                 Route::post('transfers', [AccountController::class, 'transfer']);
             });
             Route::post('payments/{payment}/refunds', [InvoiceController::class, 'refund'])->middleware('platform.can:payments.refund');
+
+            // Equity: shareholders, the share ledger, investments, profit distributions and commissions.
+            Route::get('shareholders', [EquityController::class, 'index'])->middleware('platform.can:shareholders.view');
+            Route::get('shareholders/{shareholder}/ledger', [EquityController::class, 'ledger'])->middleware('platform.can:shareholders.view');
+            Route::get('shareholders/investments', [EquityController::class, 'investments'])->middleware('platform.can:shareholders.view');
+            Route::get('shareholders/distributions', [DistributionController::class, 'index'])->middleware('platform.can:shareholders.view');
+            Route::get('commissions/agreements', [CommissionController::class, 'agreements'])->middleware('platform.can:shareholders.view');
+            Route::get('commissions/entries', [CommissionController::class, 'entries'])->middleware('platform.can:shareholders.view');
+            Route::middleware('platform.can:shareholders.manage')->group(function () {
+                Route::post('shareholders', [EquityController::class, 'store']);
+                Route::patch('shareholders/{shareholder}', [EquityController::class, 'update']);
+                Route::post('shareholders/issues', [EquityController::class, 'issue']);
+                Route::post('shareholders/transfers', [EquityController::class, 'transfer']);
+                Route::post('shareholders/investments', [EquityController::class, 'storeInvestment']);
+                Route::post('shareholders/distributions', [DistributionController::class, 'store']);
+                Route::post('shareholders/distributions/{distribution}/pay', [DistributionController::class, 'pay']);
+                Route::post('commissions/agreements', [CommissionController::class, 'storeAgreement']);
+                Route::patch('commissions/agreements/{agreement}', [CommissionController::class, 'updateAgreement']);
+                Route::post('commissions/agreements/{agreement}/accrue', [CommissionController::class, 'accrue']);
+                Route::post('commissions/entries/{entry}/pay', [CommissionController::class, 'pay']);
+            });
 
             // Support Center: tickets and subscription requests from restaurants.
             Route::get('notifications', [PlatformNotificationController::class, 'index']);

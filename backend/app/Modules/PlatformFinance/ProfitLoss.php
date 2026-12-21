@@ -157,10 +157,24 @@ class ProfitLoss
     /** @return list<array{kind: string, status: string, date: string, amount_minor: int}> */
     private function costRows(string $from, string $to): array
     {
-        return DB::table('platform_expenses as e')->join('finance_categories as c', 'c.id', '=', 'e.category_id')
+        $rows = DB::table('platform_expenses as e')->join('finance_categories as c', 'c.id', '=', 'e.category_id')
             ->where('e.status', '<>', 'void')->whereBetween('e.incurred_on', [$from, $to])
             ->get(['e.amount_minor', 'e.incurred_on', 'e.status', 'c.kind'])
             ->map(fn ($r) => ['kind' => (string) $r->kind, 'status' => (string) $r->status, 'date' => substr((string) $r->incurred_on, 0, 10), 'amount_minor' => (int) $r->amount_minor])->all();
+
+        // Commission is an operating cost on the day its period ends; paid or still owed.
+        foreach ($this->commissionEntries($from, $to) as $r) {
+            $rows[] = ['kind' => 'operating', 'status' => $r->status === 'paid' ? 'paid' : 'unpaid', 'date' => substr((string) $r->period_to, 0, 10), 'amount_minor' => (int) $r->amount_minor];
+        }
+
+        return $rows;
+    }
+
+    /** @return list<stdClass> commission entries whose period ended in the window */
+    private function commissionEntries(string $from, string $to): array
+    {
+        return DB::table('platform_commission_entries as e')->join('platform_commission_agreements as a', 'a.id', '=', 'e.agreement_id')
+            ->whereBetween('e.period_to', [$from, $to])->get(['e.id', 'e.amount_minor', 'e.period_to', 'e.status', 'e.period_from', 'a.recipient'])->all();
     }
 
     /**
@@ -216,11 +230,21 @@ class ProfitLoss
     /** @return list<array<string, mixed>> */
     private function costRecords(string $line, string $from, string $to): array
     {
-        return DB::table('platform_expenses as e')->join('finance_categories as c', 'c.id', '=', 'e.category_id')
+        $expenses = DB::table('platform_expenses as e')->join('finance_categories as c', 'c.id', '=', 'e.category_id')
             ->where('e.status', '<>', 'void')->whereBetween('e.incurred_on', [$from, $to])->where('c.kind', $line === 'direct' ? 'direct' : 'operating')
             ->orderBy('e.incurred_on')->get(['e.id', 'e.description', 'e.vendor', 'e.amount_minor', 'e.incurred_on', 'e.status', 'c.name as category'])
             ->map(fn ($r) => ['type' => 'expense', 'id' => (string) $r->id, 'number' => null, 'label' => $r->category.' · '.($r->vendor ? $r->vendor.' · ' : '').$r->description,
-                'date' => substr((string) $r->incurred_on, 0, 10), 'amount_minor' => (int) $r->amount_minor, 'status' => $r->status])->values()->all();
+                'date' => substr((string) $r->incurred_on, 0, 10), 'amount_minor' => (int) $r->amount_minor, 'status' => $r->status]);
+
+        if ($line === 'direct') {
+            return $expenses->values()->all();
+        }
+
+        $commission = collect($this->commissionEntries($from, $to))->map(fn ($r) => ['type' => 'commission', 'id' => (string) $r->id, 'number' => null,
+            'label' => 'Commission · '.$r->recipient.' · '.substr((string) $r->period_from, 0, 10).' to '.substr((string) $r->period_to, 0, 10),
+            'date' => substr((string) $r->period_to, 0, 10), 'amount_minor' => (int) $r->amount_minor, 'status' => $r->status === 'paid' ? 'paid' : 'unpaid']);
+
+        return $expenses->concat($commission)->sortBy('date')->values()->all();
     }
 
     /** @return list<array<string, mixed>> */
