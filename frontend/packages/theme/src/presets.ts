@@ -33,5 +33,28 @@ export const sunlitOat: Theme = {
     primary: "#704500", secondary: "#396755", accent: "#e89b2d", success: "#2d6a4f", warning: "#704500", danger: "#ba1a1a" },
 };
 
-export const presets: Theme[] = [warmBistro, deepForest, espresso, sunlitOat];
+/** Flat and light: no borders, no shadows, larger text. For a clean, uncluttered admin. */
+export const softFlat: Theme = {
+  ...shared, id: "soft-flat", name: "Soft Flat", mode: "light", radius: 16, elevation: "flat", borderWidth: 0, density: 1.05,
+  typography: { ...shared.typography, baseSize: 16, headingWeight: 650 },
+  colors: { background: "#f6f7fb", surface: "#ffffff", foreground: "#161a23", muted: "#5b6372", border: "#e4e7ee",
+    primary: "#3b5bdb", secondary: "#0f766e", accent: "#f59f00", success: "#2f9e44", warning: "#8a5a00", danger: "#d6336c" },
+};
+
+/** Cool slate with a single blue accent; soft borders. */
+export const slate: Theme = {
+  ...shared, id: "slate", name: "Slate", mode: "light", radius: 10, elevation: "soft", borderWidth: 0.5,
+  colors: { background: "#f4f6f8", surface: "#ffffff", foreground: "#1b2430", muted: "#52606d", border: "#dde3ea",
+    primary: "#1d4ed8", secondary: "#334155", accent: "#0ea5e9", success: "#15803d", warning: "#92400e", danger: "#b91c1c" },
+};
+
+/** Dark graphite for long shifts. */
+export const graphite: Theme = {
+  ...shared, id: "graphite", name: "Graphite", mode: "dark", radius: 8, elevation: "flat", borderWidth: 0,
+  colors: { background: "#111316", surface: "#1a1d22", foreground: "#e7eaf0", muted: "#a3acb9", border: "#2a2f37",
+    primary: "#7aa2ff", secondary: "#5eead4", accent: "#fbbf24", success: "#4ade80", warning: "#fbbf24", danger: "#f87171",
+    primaryForeground: "#0b1530", secondaryForeground: "#052e2b" },
+};
+
+export const presets: Theme[] = [warmBistro, deepForest, espresso, sunlitOat, softFlat, slate, graphite];
 export const defaultTheme = warmBistro;

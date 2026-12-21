@@ -731,6 +731,11 @@ export const bn: Record<string, string> = {
   "WhatsApp: not set up yet": "হোয়াটসঅ্যাপ: এখনো সেট আপ হয়নি",
   "Your role has no access yet. Ask a super admin to give it permissions.": "আপনার ভূমিকার এখনো প্রবেশাধিকার নেই। সুপার অ্যাডমিনকে অনুমতি দিতে বলুন।",
   "{0} tokens": "{0} টোকেন",
+  // Sidebar sections
+  "Restaurants and support": "রেস্তোরাঁ ও সহায়তা",
+  "Money": "অর্থ",
+  "Owners": "মালিকানা",
+  "Platform": "প্ল্যাটফর্ম",
   // Shareholders and commissions
   "Accrue commission for {0}": "{0}-এর জন্য কমিশন হিসাব করুন",
   "Accrue period": "সময়কাল হিসাব করুন",

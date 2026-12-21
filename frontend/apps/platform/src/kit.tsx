@@ -22,10 +22,10 @@ export function ago(iso: string | null): string {
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <header className="mb-3 flex flex-wrap items-end justify-between gap-2">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-xl">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+        <h1 className="text-2xl sm:text-[1.75rem]">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
       </div>
       {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
     </header>
@@ -43,34 +43,34 @@ const TONES = {
 /** One headline number. `hint` is plain text under it, e.g. the change from the period before. */
 export function Stat({ label, value, hint, icon, tone = "primary" }: { label: string; value: string; hint?: string; icon?: IconName; tone?: keyof typeof TONES }) {
   return (
-    <Card className="flex items-start justify-between gap-2 p-3">
+    <Card className="flex items-start justify-between gap-3 p-4">
       <div className="min-w-0">
-        <p className="truncate text-[0.68rem] font-medium uppercase tracking-wider text-muted">{label}</p>
-        <p className="df-price mt-0.5 truncate text-lg leading-tight">{value}</p>
-        {hint && <p className="mt-0.5 text-[0.7rem] text-muted">{hint}</p>}
+        <p className="truncate text-xs font-medium text-muted">{label}</p>
+        <p className="df-price mt-1 truncate text-xl leading-tight xl:text-2xl">{value}</p>
+        {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
       </div>
-      {icon && <span className={cx("hidden size-8 shrink-0 place-items-center rounded-md sm:grid", TONES[tone])}><Icon name={icon} size={16} /></span>}
+      {icon && <span className={cx("hidden size-10 shrink-0 place-items-center rounded-md sm:grid", TONES[tone])}><Icon name={icon} size={19} /></span>}
     </Card>
   );
 }
 
-export const Stats = ({ children }: { children: ReactNode }) => <div className="mb-3 grid grid-cols-2 gap-2 xl:grid-cols-4">{children}</div>;
+export const Stats = ({ children }: { children: ReactNode }) => <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">{children}</div>;
 
 export function Panel({ title, action, children, className, flush }: { title: string; action?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) {
   return (
     <Card className={cx("flex min-w-0 flex-col overflow-hidden", className)}>
-      <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line px-3 py-1.5">
-        <h2 className="text-xs font-semibold uppercase tracking-wider">{title}</h2>
+      <div className="flex min-h-13 items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+        <h2 className="text-base">{title}</h2>
         {action}
       </div>
-      <div className={cx("min-w-0 flex-1", !flush && "p-3")}>{children}</div>
+      <div className={cx("min-w-0 flex-1", !flush && "p-4")}>{children}</div>
     </Card>
   );
 }
 
 export function Empty({ icon = "box", children }: { icon?: IconName; children: ReactNode }) {
   return (
-    <Card className="grid justify-items-center gap-2 p-6 text-center text-xs text-muted">
+    <Card className="grid justify-items-center gap-3 p-10 text-center text-sm text-muted">
       <span className="grid size-12 place-items-center rounded-full bg-low"><Icon name={icon} /></span>
       {children}
     </Card>

@@ -23,23 +23,32 @@ import { RestaurantPage } from "./pages/RestaurantPage";
 import { Restaurants } from "./pages/Restaurants";
 import type { Me } from "./types";
 
-interface NavItem { to: string; label: string; icon: IconName; end?: boolean; needs: string }
+type NavGroup = "Overview" | "Customers" | "Money" | "Equity" | "Platform";
+interface NavItem { to: string; label: string; icon: IconName; end?: boolean; needs: string; group: NavGroup }
+/** Sidebar sections, in order. A section is hidden when none of its pages is allowed. */
+const GROUPS: { id: NavGroup; label: string }[] = [
+  { id: "Overview", label: tr("Overview") },
+  { id: "Customers", label: tr("Restaurants and support") },
+  { id: "Money", label: tr("Money") },
+  { id: "Equity", label: tr("Owners") },
+  { id: "Platform", label: tr("Platform") },
+];
 /** Every entry names the permission that shows it. The server checks the same permission on each request. */
 const ALL_NAV: NavItem[] = [
-  { to: "/", label: tr("Overview"), icon: "home", end: true, needs: "overview.view" },
-  { to: "/restaurants", label: tr("Restaurants"), icon: "table", needs: "restaurants.view" },
-  { to: "/subscriptions", label: tr("Subscriptions"), icon: "card", needs: "plans.view" },
-  { to: "/plans", label: tr("Plans"), icon: "book", needs: "plans.view" },
-  { to: "/invoices", label: tr("Invoices"), icon: "bill", needs: "payments.view" },
-  { to: "/finance", label: tr("Revenue and expenses"), icon: "cash", needs: "finance.view" },
-  { to: "/accounts", label: tr("Cash and accounts"), icon: "coin", needs: "finance.view" },
-  { to: "/support", label: tr("Support center"), icon: "orders", needs: "support.view|requests.view" },
-  { to: "/profit", label: tr("Profit and loss"), icon: "chart", needs: "reports.view" },
-  { to: "/shareholders", label: tr("Shareholders and commissions"), icon: "users", needs: "shareholders.view" },
-  { to: "/usage", label: tr("Usage and costs"), icon: "chart", needs: "usage.view" },
-  { to: "/settings", label: tr("Settings"), icon: "settings", needs: "settings.manage" },
-  { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view" },
-  { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage" },
+  { to: "/", label: tr("Overview"), icon: "home", end: true, needs: "overview.view", group: "Overview" as NavGroup },
+  { to: "/restaurants", label: tr("Restaurants"), icon: "table", needs: "restaurants.view", group: "Customers" as NavGroup },
+  { to: "/subscriptions", label: tr("Subscriptions"), icon: "card", needs: "plans.view", group: "Customers" as NavGroup },
+  { to: "/plans", label: tr("Plans"), icon: "book", needs: "plans.view", group: "Customers" as NavGroup },
+  { to: "/invoices", label: tr("Invoices"), icon: "bill", needs: "payments.view", group: "Customers" as NavGroup },
+  { to: "/finance", label: tr("Revenue and expenses"), icon: "cash", needs: "finance.view", group: "Money" as NavGroup },
+  { to: "/accounts", label: tr("Cash and accounts"), icon: "coin", needs: "finance.view", group: "Money" as NavGroup },
+  { to: "/support", label: tr("Support center"), icon: "orders", needs: "support.view|requests.view", group: "Customers" as NavGroup },
+  { to: "/profit", label: tr("Profit and loss"), icon: "chart", needs: "reports.view", group: "Money" as NavGroup },
+  { to: "/shareholders", label: tr("Shareholders and commissions"), icon: "users", needs: "shareholders.view", group: "Equity" as NavGroup },
+  { to: "/usage", label: tr("Usage and costs"), icon: "chart", needs: "usage.view", group: "Platform" as NavGroup },
+  { to: "/settings", label: tr("Settings"), icon: "settings", needs: "settings.manage", group: "Platform" as NavGroup },
+  { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view", group: "Platform" as NavGroup },
+  { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage", group: "Platform" as NavGroup },
 ];
 
 export function App() {
@@ -85,16 +94,22 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const leave = () => { void api("/platform/auth/logout", { method: "POST" }).catch(() => {}); onSignOut(); };
   const current = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
   const links = (dark: boolean) => (
+    <div className="grid gap-3">
+      {GROUPS.map((g) => { const items = NAV.filter((n) => n.group === g.id); return items.length === 0 ? null : (
+      <section key={g.id} aria-label={g.label}>
+        <p className={cx("px-3 pb-1 text-[0.7rem] font-semibold uppercase tracking-wider", dark ? "opacity-50" : "text-muted")}>{g.label}</p>
     <ul className="grid gap-0.5">
-      {NAV.map((n) => (
+      {items.map((n) => (
         <li key={n.to}>
-          <NavLink to={n.to} end={n.end} className={({ isActive }) => cx("flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[0.8125rem] transition",
+          <NavLink to={n.to} end={n.end} className={({ isActive }) => cx("flex items-center gap-3 rounded-md px-3 py-2 text-sm transition",
             isActive ? "bg-primary font-semibold text-primary-fg shadow-card" : dark ? "opacity-80 hover:bg-white/10 hover:opacity-100" : "text-muted hover:bg-fg/8 hover:text-fg")}>
             <Icon name={n.icon} size={18} /><span className="flex-1">{n.label}</span>
           </NavLink>
         </li>
       ))}
     </ul>
+      </section>); })}
+    </div>
   );
   const account = (dark: boolean) => (
     <div className={cx("flex items-center gap-3 border-t pt-3", dark ? "border-white/15" : "border-line")}>
@@ -106,7 +121,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const mark = <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary text-primary-fg shadow-card"><Icon name="chart" size={20} /></span>;
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <nav aria-label={tr("Main")} className="df-ink hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5">
         <div className="flex items-center gap-3">
           {mark}
@@ -139,7 +154,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           <div className="grid gap-4">{links(false)}{account(false)}</div>
         </Sheet>
 
-        <main className="mx-auto w-full max-w-[110rem] min-w-0 p-3 pb-24 sm:p-4 sm:pb-24 lg:p-5 lg:pb-8">
+        <main className="mx-auto w-full max-w-[100rem] min-w-0 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-10">
           <PermissionProvider value={me.permissions}><Routes>
             {allowed("overview.view") && <Route path="/" element={<Overview />} />}
             {allowed("restaurants.view") && <Route path="/restaurants" element={<Restaurants />} />}
