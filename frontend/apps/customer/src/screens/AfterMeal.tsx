@@ -159,7 +159,7 @@ export function SettledThanks({ orders, onMenu, onTrack }: { orders: DinerOrder[
               <p className="truncate text-sm text-muted">{table}</p>
             </div>
           </div>
-          <Badge tone="success">{tr("Paid")} {formatMoney(total)}</Badge>
+          <span className="shrink-0"><Badge tone="success">{tr("Paid")} {formatMoney(total)}</Badge></span>
         </header>
 
         <section className="df-card relative grid justify-items-center gap-4 overflow-hidden px-5 pb-8 pt-8 text-center">
