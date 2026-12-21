@@ -192,7 +192,13 @@ class DemoPlatformSeeder extends Seeder
             $current = end($periods);
             $currentEnd = $current[1];
             if ($scenario === 'canceled') {
-                $periods = array_values(array_filter($periods, fn (array $p) => $p[0]->lessThan($canceledAt)));
+                $kept = [];
+                foreach ($periods as $period) {
+                    if ($period[0]->lessThan($canceledAt)) {
+                        $kept[] = $period;
+                    }
+                }
+                $periods = $kept;
                 $currentEnd = $canceledAt;
             }
 
