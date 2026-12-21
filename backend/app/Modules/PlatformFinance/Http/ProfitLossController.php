@@ -4,10 +4,10 @@ namespace App\Modules\PlatformFinance\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\PlatformFinance\ProfitLoss;
-use Illuminate\Validation\Rule;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Profit and loss for a period. Read only: nothing here changes a record. */
 class ProfitLossController extends Controller

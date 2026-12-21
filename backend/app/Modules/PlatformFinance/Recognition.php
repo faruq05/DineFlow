@@ -12,8 +12,9 @@ use Carbon\CarbonImmutable;
 class Recognition
 {
     /**
+     * Minor units earned per month. Invoices are not void and use Y-m-d dates; cut_at is the day an immediate cancellation took effect, or null.
+     *
      * @param  list<array{id: int, tenant_id: int, total_minor: int, period_start: string, period_end: string, cut_at: ?string}>  $invoices
-     *         Y-m-d dates, not void. cut_at is the day an immediate cancellation took effect, or null.
      * @return array<string, int> month (YYYY-MM) => minor units earned in that month, counting only days from $from to $to (Y-m-d)
      */
     public static function byMonth(array $invoices, string $from, string $to): array
