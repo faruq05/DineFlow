@@ -265,7 +265,7 @@ class DemoPlatformSeeder extends Seeder
     {
         $this->paymentSeq++;
         $method = ['bank', 'mfs', 'cash', 'bank', 'mfs', 'gateway'][$this->paymentSeq % 6];
-        $isTest = $method === 'gateway' && $this->paymentSeq % 2 === 0;
+        $isTest = $method === 'gateway';
         $account = match ($method) {
             'bank' => $this->accounts['Demo bank'], 'mfs' => $this->accounts['Demo bKash'], 'cash' => $this->accounts['Demo cash drawer'], default => null,
         };
