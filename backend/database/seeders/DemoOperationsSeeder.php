@@ -166,12 +166,16 @@ class DemoOperationsSeeder extends Seeder
      */
     private function pickItems(array $menu): array
     {
+        /** @var array<int, array{id: int, name: string, price: int, prep: ?int, qty: int}> $picked */
         $picked = [];
         $count = mt_rand(2, 4);
         for ($i = 0; $i < $count; $i++) {
             $item = $menu[mt_rand(0, count($menu) - 1)];
-            $picked[$item->id] ??= ['id' => (int) $item->id, 'name' => (string) $item->name_en, 'price' => (int) $item->price_minor, 'prep' => $item->prep_minutes, 'qty' => 0];
-            $picked[$item->id]['qty'] += mt_rand(1, 10) > 8 ? 2 : 1;
+            $id = (int) $item->id;
+            if (! isset($picked[$id])) {
+                $picked[$id] = ['id' => $id, 'name' => (string) $item->name_en, 'price' => (int) $item->price_minor, 'prep' => $item->prep_minutes === null ? null : (int) $item->prep_minutes, 'qty' => 0];
+            }
+            $picked[$id]['qty'] += mt_rand(1, 10) > 8 ? 2 : 1;
         }
 
         return array_values($picked);
