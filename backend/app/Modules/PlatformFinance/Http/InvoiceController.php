@@ -56,7 +56,7 @@ class InvoiceController extends Controller
             $refunded = (int) DB::table('platform_refunds')->where('payment_id', $p->id)->sum('amount_minor');
 
             return ['id' => $p->public_id, 'amount_minor' => (int) $p->amount_minor, 'refunded_minor' => $refunded, 'method' => $p->method, 'reference' => $p->reference,
-                'received_at' => $p->received_at, 'recorded_by' => $p->recorded_by];
+                'received_at' => $p->received_at, 'recorded_by' => $p->recorded_by, 'is_test' => (bool) $p->is_test];
         })->all();
         $refunds = DB::table('platform_refunds')->where('invoice_id', $row->id)->orderBy('id')->get()
             ->map(fn (stdClass $r) => ['amount_minor' => (int) $r->amount_minor, 'reason' => $r->reason, 'refunded_at' => $r->refunded_at, 'recorded_by' => $r->recorded_by])->all();
@@ -146,6 +146,7 @@ class InvoiceController extends Controller
     {
         $pay = DB::table('platform_payments')->where('public_id', $payment)->first();
         abort_if($pay === null, 404);
+        abort_if((bool) $pay->is_test, 422, 'This was a test payment. No money moved, so there is nothing to refund.');
         $data = $request->validate([
             'amount_minor' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'max:200'],
@@ -190,7 +191,7 @@ class InvoiceController extends Controller
         return response()->json(['data' => $q->limit(500)->get()->map(fn (stdClass $p) => [
             'id' => $p->public_id, 'invoice' => $p->number, 'invoice_id' => $p->invoice_public, 'restaurant' => $p->restaurant, 'restaurant_id' => $p->restaurant_id,
             'amount_minor' => (int) $p->amount_minor, 'currency' => $p->currency, 'refunded_minor' => (int) DB::table('platform_refunds')->where('payment_id', $p->id)->sum('amount_minor'),
-            'method' => $p->method, 'reference' => $p->reference, 'received_at' => $p->received_at, 'recorded_by' => $p->recorded_by,
+            'method' => $p->method, 'reference' => $p->reference, 'received_at' => $p->received_at, 'recorded_by' => $p->recorded_by, 'is_test' => (bool) $p->is_test,
         ])->all(), 'currency' => Billing::currency()]);
     }
 

@@ -121,7 +121,7 @@ class IncomeController extends Controller
 
         $invoiced = DB::table('platform_invoices')->where('status', '<>', 'void')->where('issued_at', '>=', $from)->where('issued_at', '<', $until)
             ->selectRaw('kind, sum(total_minor) as total')->groupBy('kind')->pluck('total', 'kind');
-        $collected = DB::table('platform_payments as p')->join('platform_invoices as i', 'i.id', '=', 'p.invoice_id')->where('p.received_at', '>=', $from)->where('p.received_at', '<', $until)
+        $collected = DB::table('platform_payments as p')->join('platform_invoices as i', 'i.id', '=', 'p.invoice_id')->where('p.is_test', false)->where('p.received_at', '>=', $from)->where('p.received_at', '<', $until)
             ->selectRaw('i.kind, sum(p.amount_minor) as total')->groupBy('i.kind')->pluck('total', 'kind');
         $refunded = DB::table('platform_refunds as r')->join('platform_invoices as i', 'i.id', '=', 'r.invoice_id')->where('r.refunded_at', '>=', $from)->where('r.refunded_at', '<', $until)
             ->selectRaw('i.kind, sum(r.amount_minor) as total')->groupBy('i.kind')->pluck('total', 'kind');

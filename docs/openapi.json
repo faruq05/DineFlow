@@ -653,6 +653,35 @@
                 }
             }
         },
+        "/api/v1/dashboard/help/invoices/{invoice}/pay": {
+            "post": {
+                "operationId": "post_dashboard_help_invoices_invoice_pay",
+                "summary": "OnlinePaymentController@start",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/help/notifications": {
             "get": {
                 "operationId": "get_dashboard_help_notifications",
@@ -683,6 +712,93 @@
                 ],
                 "x-roles": [
                     "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/payments/{attempt}": {
+            "get": {
+                "operationId": "get_dashboard_help_payments_attempt_",
+                "summary": "OnlinePaymentController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "attempt",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/payments/{attempt}/check": {
+            "post": {
+                "operationId": "post_dashboard_help_payments_attempt_check",
+                "summary": "OnlinePaymentController@check",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "attempt",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/help/payments/{attempt}/mock": {
+            "post": {
+                "operationId": "post_dashboard_help_payments_attempt_mock",
+                "summary": "OnlinePaymentController@mock",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "attempt",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -2068,6 +2184,48 @@
                 }
             }
         },
+        "/api/v1/platform/credentials": {
+            "post": {
+                "operationId": "post_platform_credentials",
+                "summary": "PlatformSettingsController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/credentials/{credential}": {
+            "delete": {
+                "operationId": "delete_platform_credentials_credential_",
+                "summary": "PlatformSettingsController@destroy",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "credential",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/finance/accounts": {
             "get": {
                 "operationId": "get_platform_finance_accounts",
@@ -3096,6 +3254,36 @@
                 }
             }
         },
+        "/api/v1/platform/settings": {
+            "get": {
+                "operationId": "get_platform_settings",
+                "summary": "PlatformSettingsController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "patch_platform_settings",
+                "summary": "PlatformSettingsController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/shareholders": {
             "get": {
                 "operationId": "get_platform_shareholders",
@@ -3701,6 +3889,38 @@
                         "schema": {
                             "type": "string"
                         }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/usage": {
+            "get": {
+                "operationId": "get_platform_usage",
+                "summary": "PlatformUsageController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/usage/records": {
+            "get": {
+                "operationId": "get_platform_usage_records",
+                "summary": "PlatformUsageController@records",
+                "security": [
+                    {
+                        "staffToken": []
                     }
                 ],
                 "responses": {

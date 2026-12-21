@@ -33,7 +33,7 @@ class HelpSubscriptionController extends Controller
         $billing = new Billing;
         $plan = $sub ? $this->planRow((int) $sub->plan_id) : null;
         $invoices = DB::table('platform_invoices')->where('tenant_id', $tid)->where('status', '<>', 'void')->orderByDesc('id')->limit(24)->get()->map(fn (stdClass $i) => [
-            'number' => $i->number, 'status' => $i->status, 'total_minor' => (int) $i->total_minor, 'balance_minor' => $billing->balance($i),
+            'id' => $i->public_id, 'number' => $i->number, 'status' => $i->status, 'total_minor' => (int) $i->total_minor, 'balance_minor' => $billing->balance($i),
             'issued_at' => $i->issued_at, 'due_at' => $i->due_at, 'paid_at' => $i->paid_at, 'period_start' => $i->period_start, 'period_end' => $i->period_end,
         ])->all();
         $history = DB::table('platform_subscription_events')->where('tenant_id', $tid)->orderByDesc('id')->limit(40)->get()->map(function (stdClass $e) {

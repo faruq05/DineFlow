@@ -23,6 +23,9 @@ return [
         'per_restaurant_per_day' => (int) env('SMS_DAILY_PER_RESTAURANT', 500),
     ],
 
+    // Key that encrypts provider credentials stored in the database. Set it in .env ("base64:" plus 32 random bytes); never commit it.
+    'credentials_key' => env('PLATFORM_CREDENTIALS_KEY', ''),
+
     // Provider drivers. Checked at boot: 'mock' is refused when APP_ENV=production.
     'drivers' => [
         'sms' => env('SMS_DRIVER', 'mock'),

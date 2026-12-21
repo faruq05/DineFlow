@@ -186,7 +186,7 @@ class ProfitLoss
     private function cashRows(string $from, string $until): array
     {
         $rows = [];
-        foreach (DB::table('platform_payments')->whereBetween('received_at', [$from, $until])->get(['amount_minor']) as $r) {
+        foreach (DB::table('platform_payments')->where('is_test', false)->whereBetween('received_at', [$from, $until])->get(['amount_minor']) as $r) {
             $rows[] = ['sign' => 1, 'amount_minor' => (int) $r->amount_minor];
         }
         foreach (DB::table('platform_refunds')->whereBetween('refunded_at', [$from, $until])->get(['amount_minor']) as $r) {
@@ -252,7 +252,7 @@ class ProfitLoss
     private function cashRecords(string $from, string $until): array
     {
         $rows = DB::table('platform_payments as p')->join('platform_invoices as i', 'i.id', '=', 'p.invoice_id')
-            ->whereBetween('p.received_at', [$from, $until])
+            ->where('p.is_test', false)->whereBetween('p.received_at', [$from, $until])
             ->get(['p.public_id', 'p.amount_minor', 'p.received_at', 'p.method', 'i.number'])
             ->map(fn ($r) => ['type' => 'payment', 'id' => $r->public_id, 'number' => $r->number, 'label' => 'Payment · '.$r->method,
                 'date' => substr((string) $r->received_at, 0, 10), 'amount_minor' => (int) $r->amount_minor])->all();

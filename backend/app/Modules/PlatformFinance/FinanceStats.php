@@ -27,9 +27,9 @@ class FinanceStats
         $outstanding = (int) $open->sum(fn (stdClass $i) => max(0, (int) $i->total_minor - (int) $i->paid));
         $overdueAmount = (int) $open->filter(fn (stdClass $i) => strtotime((string) $i->due_at) < $now->getTimestamp())->sum(fn (stdClass $i) => max(0, (int) $i->total_minor - (int) $i->paid));
 
-        $collectedIn = (int) DB::table('platform_payments')->where('received_at', '>=', $since)->sum('amount_minor');
+        $collectedIn = (int) DB::table('platform_payments')->where('is_test', false)->where('received_at', '>=', $since)->sum('amount_minor');
         $refundedIn = (int) DB::table('platform_refunds')->where('refunded_at', '>=', $since)->sum('amount_minor');
-        $collectedAll = (int) DB::table('platform_payments')->sum('amount_minor') - (int) DB::table('platform_refunds')->sum('amount_minor');
+        $collectedAll = (int) DB::table('platform_payments')->where('is_test', false)->sum('amount_minor') - (int) DB::table('platform_refunds')->sum('amount_minor');
 
         $renewals = DB::table('platform_subscriptions as s')->join('tenants as t', 't.id', '=', 's.tenant_id')->whereIn('s.status', ['active', 'past_due', 'trialing'])
             ->where('s.current_period_end', '<=', $now->addDays(14))->orderBy('s.current_period_end')->limit(10)

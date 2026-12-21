@@ -26,6 +26,8 @@ use App\Modules\Platform\Http\AccessController;
 use App\Modules\Platform\Http\ActivityController;
 use App\Modules\Platform\Http\OverviewController;
 use App\Modules\Platform\Http\PlatformAuthController;
+use App\Modules\Platform\Http\PlatformSettingsController;
+use App\Modules\Platform\Http\PlatformUsageController;
 use App\Modules\Platform\Http\RestaurantController;
 use App\Modules\PlatformFinance\Http\AccountController;
 use App\Modules\PlatformFinance\Http\CommissionController;
@@ -40,6 +42,7 @@ use App\Modules\PlatformFinance\Http\SubscriptionController;
 use App\Modules\QRManagement\Http\TableController;
 use App\Modules\Support\Http\HelpController;
 use App\Modules\Support\Http\HelpSubscriptionController;
+use App\Modules\Support\Http\OnlinePaymentController;
 use App\Modules\Support\Http\PlatformNotificationController;
 use App\Modules\Support\Http\RequestCenterController;
 use App\Modules\Support\Http\SupportCenterController;
@@ -92,6 +95,14 @@ Route::prefix('v1')->group(function () {
             Route::post('auth/logout', [PlatformAuthController::class, 'logout']);
             Route::get('overview', [OverviewController::class, 'index'])->middleware('platform.can:overview.view');
             Route::get('activity', [ActivityController::class, 'index'])->middleware('platform.can:audit.view');
+            Route::get('usage', [PlatformUsageController::class, 'index'])->middleware('platform.can:usage.view');
+            Route::get('usage/records', [PlatformUsageController::class, 'records'])->middleware('platform.can:usage.view');
+            Route::middleware('platform.can:settings.manage')->group(function () {
+                Route::get('settings', [PlatformSettingsController::class, 'show']);
+                Route::patch('settings', [PlatformSettingsController::class, 'update']);
+                Route::post('credentials', [PlatformSettingsController::class, 'store']);
+                Route::delete('credentials/{credential}', [PlatformSettingsController::class, 'destroy']);
+            });
             Route::get('restaurants', [RestaurantController::class, 'index'])->middleware('platform.can:restaurants.view');
             Route::get('restaurants/{restaurant}', [RestaurantController::class, 'show'])->middleware('platform.can:restaurants.view');
             Route::middleware('platform.can:restaurants.manage')->group(function () {
@@ -289,6 +300,10 @@ Route::prefix('v1')->group(function () {
                     Route::get('plans', [HelpSubscriptionController::class, 'plans']);
                     Route::get('requests', [HelpSubscriptionController::class, 'index']);
                     Route::post('requests', [HelpSubscriptionController::class, 'store'])->middleware('throttle:10,1,help-request');
+                    Route::post('invoices/{invoice}/pay', [OnlinePaymentController::class, 'start'])->middleware('throttle:20,1,help-pay');
+                    Route::get('payments/{attempt}', [OnlinePaymentController::class, 'show']);
+                    Route::post('payments/{attempt}/check', [OnlinePaymentController::class, 'check'])->middleware('throttle:60,1,help-pay-check');
+                    Route::post('payments/{attempt}/mock', [OnlinePaymentController::class, 'mock'])->middleware('throttle:20,1,help-pay-mock');
                     Route::get('requests/{subscriptionRequest}', [HelpSubscriptionController::class, 'showRequest']);
                     Route::post('requests/{subscriptionRequest}/reply', [HelpSubscriptionController::class, 'reply'])->middleware('throttle:30,1,help-request-reply');
                     Route::post('requests/{subscriptionRequest}/withdraw', [HelpSubscriptionController::class, 'withdraw']);
