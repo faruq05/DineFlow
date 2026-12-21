@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, Field, Select, Sheet } from "@dineflow/ui";
 import { api } from "../api";
-import { Empty, PageHeader, Panel, Pills, StateBadge, dateText, fromMinor, money, toMinor, useAction, useCan, useLoad } from "../kit";
+import { Empty, PageHeader, Panel, Pills, StatusTiles, StateBadge, dateText, fromMinor, money, toMinor, useAction, useCan, useLoad } from "../kit";
 import type { InvoiceDetail, InvoiceRow, PaymentRow, Restaurant } from "../types";
 
 const METHODS = [{ value: "cash", label: "Cash" }, { value: "bank", label: "Bank transfer" }, { value: "mfs", label: "Mobile money" }];
@@ -22,6 +22,7 @@ export function Invoices() {
   if (status === "overdue") params.set("overdue", "1"); else if (status !== "all") params.set("status", status);
   if (query.trim()) params.set("q", query.trim());
   const [invoices, reload] = useLoad<InvoiceRow[]>(`/platform/invoices?${params}`);
+  const [invoiceAll] = useLoad<InvoiceRow[]>("/platform/invoices");
 
   return (
     <>
@@ -34,7 +35,13 @@ export function Invoices() {
         <>
           <div className="mb-3 flex flex-wrap items-end gap-3">
             <div className="w-full sm:w-72"><Field label={tr("Search invoice or restaurant")} value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-            <Pills label={tr("Status")} value={status} onChange={setStatus} items={[{ value: "all", label: tr("All") }, { value: "open", label: tr("Open") }, { value: "overdue", label: tr("Overdue") }, { value: "paid", label: tr("Paid") }, { value: "void", label: tr("Void") }]} />
+            <StatusTiles label={tr("Filter by status")} value={status} onChange={setStatus} items={[
+              { value: "all", label: tr("All invoices"), count: (invoiceAll ?? []).length, tone: "primary", icon: "bill" },
+              { value: "open", label: tr("Open"), count: (invoiceAll ?? []).filter((i) => i.status === "open" && !i.overdue).length, tone: "info", icon: "clock" },
+              { value: "overdue", label: tr("Overdue"), count: (invoiceAll ?? []).filter((i) => i.overdue).length, tone: "danger", icon: "orders" },
+              { value: "void", label: tr("Void"), count: (invoiceAll ?? []).filter((i) => i.status === "void").length, tone: "warning", icon: "undo" },
+              { value: "paid", label: tr("Paid"), count: (invoiceAll ?? []).filter((i) => i.status === "paid").length, tone: "success", icon: "check" },
+            ]} />
           </div>
           {!invoices ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : invoices.length === 0 ? <Empty icon="bill">{tr("No invoices match.")}</Empty> : (
             <Card className="overflow-x-auto">

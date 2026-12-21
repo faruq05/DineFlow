@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, Field, Select, Sheet } from "@dineflow/ui";
 import { api } from "../api";
-import { Empty, PageHeader, Panel, Pills, StateBadge, dateText, fromMinor, money, toMinor, useAction, useCan, useLoad } from "../kit";
+import { Empty, PageHeader, Panel, StatusTiles, StateBadge, dateText, fromMinor, money, toMinor, useAction, useCan, useLoad } from "../kit";
 import { InvoiceSheet } from "./Invoices";
 import type { Interval, PlanCatalog, PlanRow, Restaurant, RestaurantBilling, SubscriptionRow } from "../types";
 
@@ -23,6 +23,9 @@ export function Subscriptions() {
   if (status !== "all") params.set("status", status);
   if (query.trim()) params.set("q", query.trim());
   const [rows, reload] = useLoad<SubscriptionRow[]>(`/platform/subscriptions?${params}`);
+  // Unfiltered list, only for the tile counts.
+  const [everything] = useLoad<SubscriptionRow[]>("/platform/subscriptions");
+  const count = (s: string) => (everything ?? []).filter((r) => s === "all" || r.status === s).length;
 
   return (
     <>
@@ -30,7 +33,14 @@ export function Subscriptions() {
         action={can("plans.manage") && <Button onClick={() => setAssigning(true)}>{tr("Assign a plan")}</Button>} />
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <div className="w-full sm:w-72"><Field label={tr("Search by restaurant")} value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-        <Pills label={tr("Status")} value={status} onChange={setStatus} items={[{ value: "all", label: tr("All") }, { value: "active", label: tr("Active") }, { value: "past_due", label: tr("Past due") }, { value: "canceled", label: tr("Canceled") }]} />
+      </div>
+      <div className="mb-4">
+        <StatusTiles label={tr("Filter by status")} value={status} onChange={setStatus} items={[
+          { value: "all", label: tr("All subscriptions"), count: count("all"), tone: "primary", icon: "card" },
+          { value: "active", label: tr("Active"), count: count("active"), tone: "success", icon: "check" },
+          { value: "past_due", label: tr("Past due"), count: count("past_due"), tone: "warning", icon: "clock" },
+          { value: "canceled", label: tr("Canceled"), count: count("canceled"), tone: "danger", icon: "close" },
+        ]} />
       </div>
       {!rows ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : rows.length === 0 ? <Empty icon="card">{tr("No subscriptions match.")}</Empty> : (
         <Card className="overflow-x-auto">
