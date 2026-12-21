@@ -107,7 +107,7 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
   const shown = open && data && data.id === id ? data : null;
 
   return (
-    <Sheet open={open} onClose={onClose} title={shown ? shown.number : tr("Invoice")} side="right">
+    <Sheet open={open} onClose={onClose} title={shown ? shown.number : tr("Invoice")} side="center">
       {!shown ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : (
         <div className="grid gap-4 text-sm">
           <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +179,7 @@ function NewInvoice({ onClose, onCreated }: { onClose: () => void; onCreated: (i
   const { run, busy } = useAction();
   const unit = toMinor(form.unit);
   return (
-    <Sheet open={open} onClose={onClose} title={tr("New invoice")} side="right">
+    <Sheet open={open} onClose={onClose} title={tr("New invoice")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!unit) return;
         void run(async () => {
           const r = await api<{ data: { id: string } }>("/platform/invoices", { method: "POST", body: { restaurant: form.restaurant, kind: form.kind, lines: [{ description: form.description, qty: Number(form.qty), unit_minor: unit }], discount_minor: form.discount ? toMinor(form.discount) ?? 0 : 0 } });

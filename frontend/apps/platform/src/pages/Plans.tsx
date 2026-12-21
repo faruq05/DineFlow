@@ -77,7 +77,7 @@ function PlanSheet({ plan, catalog, onClose, onSaved }: { plan: PlanRow | "new" 
   }, tr("Plan saved"));
 
   return (
-    <Sheet open={plan !== null} onClose={onClose} title={existing ? tr("Edit plan") : tr("New plan")} side="right">
+    <Sheet open={plan !== null} onClose={onClose} title={existing ? tr("Edit plan") : tr("New plan")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <Field label={tr("Name")} required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <Field label={tr("Code")} required maxLength={40} hint={tr("Lowercase letters, numbers and dashes")} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />

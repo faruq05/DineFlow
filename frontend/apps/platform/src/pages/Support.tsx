@@ -145,7 +145,7 @@ function TicketSheet({ id, onClose, onChanged }: { id: string; onClose: () => vo
     void run(async () => { await api(`/platform/support/tickets/${id}/messages`, { method: "POST", body: form }); setBody(""); setFiles([]); setInternal(false); setAfter(""); await reload(); onChanged(); }, internal ? tr("Note added") : tr("Reply sent"));
   };
   return (
-    <Sheet open onClose={onClose} title={t ? `${t.number} · ${t.subject}` : tr("Ticket")} side="right">
+    <Sheet open onClose={onClose} title={t ? `${t.number} · ${t.subject}` : tr("Ticket")} side="center">
       {!t ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : (
         <div className="grid gap-4 text-sm">
           <div className="grid gap-1">
@@ -244,7 +244,7 @@ function RequestSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
   const interval = f.interval || r?.interval || "month";
 
   return (
-    <Sheet open onClose={onClose} title={r ? `${r.number} · ${tr(TYPES[r.type] ?? r.type)}` : tr("Request")} side="right">
+    <Sheet open onClose={onClose} title={r ? `${r.number} · ${tr(TYPES[r.type] ?? r.type)}` : tr("Request")} side="center">
       {!r ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : (
         <div className="grid gap-4 text-sm">
           <div className="grid gap-1">
@@ -327,7 +327,7 @@ export function Bell() {
         <Icon name="bell" size={18} />
         {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 font-mono text-[0.65rem] text-primary-fg">{unread > 99 ? "99+" : unread}</span>}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={tr("Notifications")} side="right">
+      <Sheet open={open} onClose={() => setOpen(false)} title={tr("Notifications")} side="center">
         <div className="grid gap-3 text-sm">
           {unread > 0 && <Button size="sm" variant="outline" className="justify-self-start" loading={busy} onClick={() => void run(async () => { await api("/platform/notifications/read", { method: "POST" }); await reload(); })}>{tr("Mark all as read")}</Button>}
           {!state || state.length === 0 ? <p className="text-muted">{tr("Nothing new.")}</p> : (

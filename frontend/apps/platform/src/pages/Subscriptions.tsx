@@ -78,7 +78,7 @@ export function AssignSheet({ restaurant, onClose, onDone }: { restaurant?: { id
   const price = custom ?? (list ? Math.round((list * (100 - discount)) / 100) : null);
 
   return (
-    <Sheet open onClose={onClose} title={tr("Assign a plan")} side="right">
+    <Sheet open onClose={onClose} title={tr("Assign a plan")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api("/platform/subscriptions", { method: "POST", body: { restaurant: form.restaurant, plan_id: Number(form.plan_id), interval: form.interval, discount_percent: discount, custom_price_minor: custom } });
         onDone();
@@ -105,7 +105,7 @@ function ChangeSheet({ sub, onClose, onDone }: { sub: SubscriptionRow; onClose: 
   const [form, setForm] = useState({ plan_id: String(sub.plan_id), interval: sub.interval as string, discount: String(sub.discount_percent), custom: fromMinor(sub.custom_price_minor) });
   const { run, busy } = useAction();
   return (
-    <Sheet open onClose={onClose} title={tr("Change subscription")} side="right">
+    <Sheet open onClose={onClose} title={tr("Change subscription")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api(`/platform/subscriptions/${sub.id}`, { method: "PATCH", body: { plan_id: Number(form.plan_id), interval: form.interval, discount_percent: Math.min(100, Math.max(0, Math.floor(Number(form.discount) || 0))), custom_price_minor: form.custom ? toMinor(form.custom) : null } });
         onDone();
@@ -188,7 +188,7 @@ export function BillingPanel({ restaurant }: { restaurant: { id: string; name: s
       {sheet === "assign" && <AssignSheet restaurant={restaurant} onClose={() => setSheet(null)} onDone={after} />}
       {sheet === "change" && s && <ChangeSheet sub={s} onClose={() => setSheet(null)} onDone={after} />}
       {sheet === "cancel" && s && (
-        <Sheet open onClose={() => setSheet(null)} title={tr("Cancel subscription")} side="right">
+        <Sheet open onClose={() => setSheet(null)} title={tr("Cancel subscription")} side="center">
           <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => { await api(`/platform/subscriptions/${s.id}/cancel`, { method: "POST", body: cancel }); after(); }, tr("Subscription canceled")); }}>
             <Field label={tr("Reason")} required maxLength={200} value={cancel.reason} onChange={(e) => setCancel({ ...cancel, reason: e.target.value })} />
             <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-primary" checked={cancel.immediately} onChange={(e) => setCancel({ ...cancel, immediately: e.target.checked })} />{tr("End it now instead of at the end of the paid period")}</label>

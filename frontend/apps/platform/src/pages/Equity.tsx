@@ -174,7 +174,7 @@ export function Equity() {
 function LedgerSheet({ holder, onClose }: { holder: Holder; onClose: () => void }) {
   const [ledger] = useLoad<Ledger>(`/platform/shareholders/${holder.id}/ledger`);
   return (
-    <Sheet open onClose={onClose} title={tr("{0}'s shares", holder.name)} side="right">
+    <Sheet open onClose={onClose} title={tr("{0}'s shares", holder.name)} side="center">
       {!ledger ? <p className="text-sm text-muted">{tr("Loading…")}</p> : ledger.data.length === 0 ? <p className="text-sm text-muted">{tr("No share records yet.")}</p> : (
         <ul className="divide-y divide-line text-sm">
           {ledger.data.map((r) => (
@@ -196,7 +196,7 @@ function HolderSheet({ onClose, onDone }: { onClose: () => void; onDone: () => v
   const [form, setForm] = useState({ name: "", email: "" });
   const { run, busy } = useAction();
   return (
-    <Sheet open onClose={onClose} title={tr("Add shareholder")} side="right">
+    <Sheet open onClose={onClose} title={tr("Add shareholder")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api("/platform/shareholders", { method: "POST", body: { name: form.name, email: form.email || null } });
         onDone();
@@ -215,7 +215,7 @@ function ShareSheet({ holders, onClose, onDone }: { holders: Holder[]; onClose: 
   const opts = holders.map((h) => ({ value: String(h.id), label: h.name }));
   const transfer = form.kind === "transfer";
   return (
-    <Sheet open onClose={onClose} title={tr("Issue or move shares")} side="right">
+    <Sheet open onClose={onClose} title={tr("Issue or move shares")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         const common = { shares: Number(form.shares), transacted_on: form.date, note: form.note || null };
         if (transfer) {
@@ -242,7 +242,7 @@ function InvestmentSheet({ holders, accounts, onClose, onDone }: { holders: Hold
   const [form, setForm] = useState({ holder: "", account: "", amount: "", shares: "", date: "", note: "" });
   const { run, busy } = useAction();
   return (
-    <Sheet open onClose={onClose} title={tr("Record investment")} side="right">
+    <Sheet open onClose={onClose} title={tr("Record investment")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api("/platform/shareholders/investments", { method: "POST", body: {
           shareholder_id: Number(form.holder), account_id: Number(form.account), amount_minor: toMinor(form.amount) ?? 0,
@@ -266,7 +266,7 @@ function DistributionSheet({ onClose, onDone }: { onClose: () => void; onDone: (
   const [form, setForm] = useState({ from: "", to: "", record: "", amount: "" });
   const { run, busy } = useAction();
   return (
-    <Sheet open onClose={onClose} title={tr("Declare distribution")} side="right">
+    <Sheet open onClose={onClose} title={tr("Declare distribution")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api("/platform/shareholders/distributions", { method: "POST", body: { period_from: form.from, period_to: form.to, record_date: form.record, amount_minor: toMinor(form.amount) ?? 0 } });
         onDone();
@@ -287,7 +287,7 @@ function AgreementSheet({ onClose, onDone }: { onClose: () => void; onDone: () =
   const { run, busy } = useAction();
   const percent = form.type === "percent";
   return (
-    <Sheet open onClose={onClose} title={tr("New commission agreement")} side="right">
+    <Sheet open onClose={onClose} title={tr("New commission agreement")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api("/platform/commissions/agreements", { method: "POST", body: percent
           ? { recipient: form.recipient, type: "percent", basis: form.basis, rate_bp: Math.round(Number(form.rate) * 100), starts_on: form.starts, ends_on: form.ends || null }
@@ -312,7 +312,7 @@ function AccrueSheet({ agreement, onClose, onDone }: { agreement: Agreement; onC
   const [form, setForm] = useState({ from: "", to: "" });
   const { run, busy } = useAction();
   return (
-    <Sheet open onClose={onClose} title={tr("Accrue commission for {0}", agreement.recipient)} side="right">
+    <Sheet open onClose={onClose} title={tr("Accrue commission for {0}", agreement.recipient)} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api(`/platform/commissions/agreements/${agreement.id}/accrue`, { method: "POST", body: { period_from: form.from, period_to: form.to } });
         onDone();
@@ -332,7 +332,7 @@ function PaySheet({ kind, id, amount, currency, accounts, onClose, onDone }: { k
   const { run, busy } = useAction();
   const path = kind === "distribution" ? `/platform/shareholders/distributions/${id}/pay` : `/platform/commissions/entries/${id}/pay`;
   return (
-    <Sheet open onClose={onClose} title={kind === "distribution" ? tr("Pay distribution") : tr("Pay commission")} side="right">
+    <Sheet open onClose={onClose} title={kind === "distribution" ? tr("Pay distribution") : tr("Pay commission")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api(path, { method: "POST", body: { account_id: Number(form.account), paid_on: form.date } });
         onDone();

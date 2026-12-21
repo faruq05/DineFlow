@@ -145,7 +145,7 @@ export function ProfitLoss() {
       </div>
 
       {open && (
-        <Sheet open onClose={() => setOpen(null)} title={open.title} side="right">
+        <Sheet open onClose={() => setOpen(null)} title={open.title} side="center">
           <div className="grid gap-5">
             {open.lines.map((line) => <RecordList key={line} line={line} from={open.from} to={open.to} currency={report.currency} />)}
           </div>

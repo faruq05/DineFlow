@@ -78,7 +78,7 @@ function RoleSheet({ role, groups, onClose, onSaved }: { role: RoleRow | "new" |
   const { run, busy } = useAction();
   const toggle = (k: string) => setPerms((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
   return (
-    <Sheet open={role !== null} onClose={onClose} title={existing ? tr("Edit role") : tr("New role")} side="right">
+    <Sheet open={role !== null} onClose={onClose} title={existing ? tr("Edit role") : tr("New role")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api(existing ? `/platform/roles/${existing.id}` : "/platform/roles", { method: existing ? "PATCH" : "POST", body: { name, description, permissions: perms } });
         onSaved();
@@ -105,7 +105,7 @@ function StaffSheet({ open, roles, onClose, onCreated }: { open: boolean; roles:
   const [form, setForm] = useState({ name: "", email: "", role_id: "" });
   const { run, busy } = useAction();
   return (
-    <Sheet open={open} onClose={onClose} title={tr("Add staff")} side="right">
+    <Sheet open={open} onClose={onClose} title={tr("Add staff")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         const r = await api<{ password: string }>("/platform/admins", { method: "POST", body: { ...form, role_id: Number(form.role_id) } });
         onCreated(form.email, r.password);

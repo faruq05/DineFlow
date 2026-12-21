@@ -75,7 +75,7 @@ export function Usage() {
 function LogSheet({ kind, row, month, onClose }: { kind: "ai" | "sms"; row: Row; month: string; onClose: () => void }) {
   const [log] = useLoad<Log[]>(`/platform/usage/records?kind=${kind}&restaurant_id=${row.restaurant_id}&month=${month}`);
   return (
-    <Sheet open onClose={onClose} title={`${row.restaurant} · ${kind === "ai" ? tr("AI calls") : tr("SMS codes")}`} side="right">
+    <Sheet open onClose={onClose} title={`${row.restaurant} · ${kind === "ai" ? tr("AI calls") : tr("SMS codes")}`} side="center">
       {!log ? <p className="text-sm text-muted">{tr("Loading…")}</p> : log.length === 0 ? <p className="text-sm text-muted">{tr("No records in this period.")}</p> : (
         <ul className="divide-y divide-line text-sm">
           {log.map((r, i) => (

@@ -147,10 +147,10 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           <button type="button" onClick={() => setLookOpen(true)} aria-label={tr("Appearance")} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface"><Icon name="settings" size={18} /></button>
           <LangSwitch />
         </header>
-        <Sheet open={lookOpen} onClose={() => setLookOpen(false)} title={tr("Appearance")} side="right">
+        <Sheet open={lookOpen} onClose={() => setLookOpen(false)} title={tr("Appearance")} side="center">
           <ThemePanel />
         </Sheet>
-        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={tr("Menu")} side="right">
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={tr("Menu")} side="center">
           <div className="grid gap-4">{links(false)}{account(false)}</div>
         </Sheet>
 

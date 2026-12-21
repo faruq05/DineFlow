@@ -95,7 +95,7 @@ function IncomeSheet({ onClose, onDone }: { onClose: () => void; onDone: () => v
   const amount = toMinor(form.amount);
   const usable = (cats ?? []).filter((c) => c.active && c.name !== "Subscriptions");
   return (
-    <Sheet open onClose={onClose} title={tr("Record other income")} side="right">
+    <Sheet open onClose={onClose} title={tr("Record other income")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!amount) return; void run(async () => {
         await api("/platform/finance/incomes", { method: "POST", body: { category_id: Number(form.category), account_id: Number(form.account), description: form.description, amount_minor: amount, received_on: form.date } });
         onDone();
@@ -192,7 +192,7 @@ function ExpenseSheet({ onClose, onDone }: { onClose: () => void; onDone: () => 
   const { run, busy } = useAction();
   const amount = toMinor(form.amount);
   return (
-    <Sheet open onClose={onClose} title={tr("Record expense")} side="right">
+    <Sheet open onClose={onClose} title={tr("Record expense")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!amount) return; void run(async () => {
         const body = new FormData();
         body.set("category_id", form.category); body.set("description", form.description); body.set("amount_minor", String(amount)); body.set("incurred_on", form.date);
@@ -226,7 +226,7 @@ function PaySheet({ expense, onClose, onDone }: { expense: Expense; onClose: () 
   const [form, setForm] = useState({ account: "", date: today(), reference: "" });
   const { run, busy } = useAction();
   return (
-    <Sheet open onClose={onClose} title={tr("Mark as paid")} side="right">
+    <Sheet open onClose={onClose} title={tr("Mark as paid")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api(`/platform/finance/expenses/${expense.id}/pay`, { method: "POST", body: { account_id: Number(form.account), paid_on: form.date, reference: form.reference || null } });
         onDone();
@@ -272,7 +272,7 @@ function RecurringSheet({ onClose, onDone }: { onClose: () => void; onDone: () =
   const { run, busy } = useAction();
   const amount = toMinor(form.amount);
   return (
-    <Sheet open onClose={onClose} title={tr("New recurring expense")} side="right">
+    <Sheet open onClose={onClose} title={tr("New recurring expense")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!amount) return; void run(async () => {
         await api("/platform/finance/recurring", { method: "POST", body: { category_id: Number(form.category), description: form.description, vendor: form.vendor || null, amount_minor: amount, interval: form.interval, next_due_on: form.next } });
         onDone();

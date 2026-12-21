@@ -75,7 +75,7 @@ function NewAccount({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const [form, setForm] = useState({ name: "", type: "cash", opening: "" });
   const { run, busy } = useAction();
   return (
-    <Sheet open onClose={onClose} title={tr("New account")} side="right">
+    <Sheet open onClose={onClose} title={tr("New account")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => {
         await api("/platform/finance/accounts", { method: "POST", body: { name: form.name, type: form.type, opening_balance_minor: form.opening ? toMinor(form.opening) ?? 0 : 0 } });
         onDone();
@@ -95,7 +95,7 @@ function TransferSheet({ accounts, onClose, onDone }: { accounts: Account[]; onC
   const amount = toMinor(form.amount);
   const opts = accounts.map((a) => ({ value: String(a.id), label: `${a.name} (${money(a.balance_minor, a.currency)})` }));
   return (
-    <Sheet open onClose={onClose} title={tr("Transfer between accounts")} side="right">
+    <Sheet open onClose={onClose} title={tr("Transfer between accounts")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!amount) return; void run(async () => {
         await api("/platform/finance/transfers", { method: "POST", body: { from_account_id: Number(form.from), to_account_id: Number(form.to), amount_minor: amount, transferred_on: form.date || null, note: form.note || null } });
         onDone();
@@ -114,7 +114,7 @@ function TransferSheet({ accounts, onClose, onDone }: { accounts: Account[]; onC
 function TransactionsSheet({ account, onClose }: { account: Account; onClose: () => void }) {
   const [rows] = useLoad<AccountTx[]>(`/platform/finance/accounts/${account.id}/transactions`);
   return (
-    <Sheet open onClose={onClose} title={account.name} side="right">
+    <Sheet open onClose={onClose} title={account.name} side="center">
       {!rows ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : rows.length === 0 ? <Empty icon="cash">{tr("No movements yet.")}</Empty> : (
         <ul className="divide-y divide-line rounded-md border border-line text-sm">
           {rows.map((r, i) => (
