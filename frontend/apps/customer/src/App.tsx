@@ -95,7 +95,7 @@ export function App() {
   } else if (screen === "thanks") {
     view = <ThankYou onBack={() => go("track")} onMenu={() => go("menu")} />;
   } else if (screen === "menu" && settled.pending) {
-    view = <SettledThanks onMenu={settled.dismiss} onTrack={() => { settled.dismiss(); go("track"); }} />;
+    view = <SettledThanks orders={orders.saved.filter((s) => paid.includes(s.id) && s.order).map((s) => s.order!)} onMenu={settled.dismiss} onTrack={() => { settled.dismiss(); go("track"); }} />;
   } else if (screen === "menu" || screen === "item") {
     view = <MenuScreen tags={tags} setTags={setTags} onOpenItem={openItem} onAdd={quickAdd} onAsk={askChef} assistant={bot.enabled ? botName : null} onCart={() => go("cart")} onTrack={onTrack} onHome={() => go("")} />;
   } else {

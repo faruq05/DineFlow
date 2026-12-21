@@ -1,8 +1,8 @@
 import { tr } from "@dineflow/i18n";
 import { useEffect, useState } from "react";
-import { formatMoney } from "@dineflow/mocks";
-import { Button, Icon, Photo, cx, scene, useToast } from "@dineflow/ui";
-import { reviewable, type Orders, type TableBill } from "../orders";
+import { formatMoney, restaurant } from "@dineflow/mocks";
+import { Badge, Button, Icon, Photo, cx, scene, useToast } from "@dineflow/ui";
+import { reviewable, type DinerOrder, type Orders, type TableBill } from "../orders";
 import { BillRows, TopBar, useTableLabel } from "../parts";
 
 /** The table has asked to pay with cash: the final bill, and what happens next. */
@@ -137,29 +137,82 @@ export function ThankYou({ onMenu, onBack }: { onMenu: () => void; onBack: () =>
   );
 }
 
-/** Shown on the menu once the whole bill is paid. The check draws itself and the sparkles twinkle. */
-export function SettledThanks({ onMenu, onTrack }: { onMenu: () => void; onTrack: () => void }) {
+/** Shown on the menu once the whole bill is paid. Every figure and name comes from the restaurant's own data. */
+export function SettledThanks({ orders, onMenu, onTrack }: { orders: DinerOrder[]; onMenu: () => void; onTrack: () => void }) {
   const table = useTableLabel();
+  const [open, setOpen] = useState(false);
+  const subtotal = orders.reduce((sum, o) => sum + o.totals.subtotal, 0);
+  const total = orders.reduce((sum, o) => sum + o.totals.total, 0);
+  const discount = orders.reduce((sum, o) => sum + (o.totals.discount ?? 0), 0);
+  const charges = total - subtotal + discount;
+  const numbers = orders.map((o) => o.number).join(", ");
+  const date = new Date().toLocaleDateString(restaurant.locale, { day: "numeric", month: "short", year: "numeric" });
   return (
     <div className="pb-10">
       <TopBar title={tr("Thank you")} subtitle={table} onBack={onTrack} />
-      <main className="mx-auto max-w-xl px-4 py-6">
-        <section className="df-card df-pop relative grid justify-items-center gap-4 overflow-hidden px-5 pb-8 pt-10 text-center">
+      <main className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-6">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-white"><Icon name="cart" size={18} /></span>
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{restaurant.name}</p>
+              <p className="truncate text-sm text-muted">{table}</p>
+            </div>
+          </div>
+          <Badge tone="success">{tr("Paid")} {formatMoney(total)}</Badge>
+        </header>
+
+        <section className="df-card relative grid justify-items-center gap-4 overflow-hidden px-5 pb-8 pt-8 text-center">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <span key={i} aria-hidden className="df-sparkle absolute size-2 rounded-full bg-primary" style={{ left: `${12 + i * 14}%`, top: `${8 + (i % 3) * 12}%`, animationDelay: `${i * 0.18}s` }} />
           ))}
-          <svg viewBox="0 0 96 96" className="df-rise size-28 text-primary" aria-hidden>
-            <circle cx="48" cy="48" r="44" fill="currentColor" opacity=".12" />
-            <path d="M28 50 L42 64 L68 36" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1} className="df-draw" />
-          </svg>
-          <h2 className="df-rise text-2xl">{tr("Thank you for dining with us!")}</h2>
-          <p className="df-rise px-5 text-muted">{tr("Your payment is complete. We hope you enjoyed your meal.")}</p>
-          <p className="df-rise text-lg font-semibold text-primary">{tr("Visit us again soon!")}</p>
-          <div className="df-rise flex flex-wrap justify-center gap-2 px-5">
+          <div className="df-pop grid size-16 place-items-center rounded-full bg-primary/10 text-primary">
+            <svg viewBox="0 0 36 36" className="size-9" fill="none" aria-hidden>
+              <path d="M9 18.5L15 24.5L27 12.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1} className="df-draw" />
+            </svg>
+          </div>
+          <h2 className="df-rise text-2xl">{tr("Thank you for sharing a meal with us!")}</h2>
+          <p className="df-rise text-muted">{tr("We're truly happy you chose to spend part of your day with us.")}</p>
+          <Photo src={scene("feast")} className="df-rise h-48 w-full rounded-xl" />
+        </section>
+
+        <section className="df-card grid gap-3 p-5">
+          <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary">
+            <Icon name="heart" size={18} />{tr("From our table to yours")}
+          </div>
+          <p className="text-base">{tr("We hope you enjoyed every bite, every conversation and every little moment at our table. Thank you for choosing us today and we look forward to welcoming you back soon.")}</p>
+          <div className="flex items-center justify-between border-t border-line pt-3 text-sm text-muted">
+            <span>{tr("The {0} team", restaurant.name)}</span>
+            <span className="tabular-nums">{date}</span>
+          </div>
+        </section>
+
+        <section className="df-card overflow-hidden">
+          <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left">
+            <span className="flex items-center gap-2 text-sm font-semibold"><Icon name="bill" size={18} />{tr("View bill summary")}</span>
+            <span className="flex items-center gap-2 text-sm text-muted tabular-nums">
+              {formatMoney(total)}
+              <Icon name="chevron" size={16} className={cx("transition-transform", open && "rotate-90")} />
+            </span>
+          </button>
+          {open && (
+            <div className="grid gap-2 border-t border-line px-5 pb-5 pt-3 text-sm">
+              {numbers && <p className="text-muted">#{numbers}</p>}
+              <div className="flex justify-between text-muted"><span>{tr("Items subtotal")}</span><span className="tabular-nums">{formatMoney(subtotal)}</span></div>
+              {charges !== 0 && <div className="flex justify-between text-muted"><span>{tr("Tax and service")}</span><span className="tabular-nums">{formatMoney(charges)}</span></div>}
+              <div className="flex justify-between border-t border-line pt-2 font-semibold"><span>{tr("Total paid")}</span><span className="tabular-nums">{formatMoney(total)}</span></div>
+            </div>
+          )}
+        </section>
+
+        <footer className="df-rise grid gap-3 text-center">
+          <div className="flex flex-wrap justify-center gap-2">
             <Button onClick={onMenu}>{tr("Browse the menu")}</Button>
             <Button variant="outline" onClick={onTrack}>{tr("Back to my order")}</Button>
           </div>
-        </section>
+          <p className="text-sm text-muted">{tr("Thank you for dining with {0}", restaurant.name)}</p>
+          <p className="text-lg font-semibold text-primary">{tr("Visit us again soon!")}</p>
+        </footer>
       </main>
     </div>
   );

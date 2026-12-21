@@ -862,4 +862,13 @@ export const bn: Record<string, string> = {
   "setup, add-on and other invoices on the day issued, and other income on the day received.": "সেটআপ, অ্যাড-অন ও অন্যান্য ইনভয়েস ইস্যুর দিনে, আর অন্যান্য আয় পাওয়ার দিনে।",
   "Your payment is complete. We hope you enjoyed your meal.": "পেমেন্ট সম্পন্ন হয়েছে। আশা করি খাবার উপভোগ করেছেন।",
   "Visit us again soon!": "আবার আসবেন, আমরা অপেক্ষায় থাকব!",
+  "Thank you for sharing a meal with us!": "আমাদের সাথে একটি খাবার ভাগ করে নেওয়ার জন্য ধন্যবাদ!",
+  "We're truly happy you chose to spend part of your day with us.": "আপনি আমাদের সাথে সময় কাটাতে বেছে নিয়েছেন, এজন্য আমরা সত্যিই খুশি।",
+  "From our table to yours": "আমাদের টেবিল থেকে আপনার জন্য",
+  "We hope you enjoyed every bite, every conversation and every little moment at our table. Thank you for choosing us today and we look forward to welcoming you back soon.": "আমাদের টেবিলে প্রতিটি কামড়, প্রতিটি কথা ও ছোট মুহূর্ত আপনার ভালো লেগেছে বলে আমরা আশা করি। আজ আমাদের বেছে নেওয়ার জন্য ধন্যবাদ, আবার স্বাগত জানানোর অপেক্ষায় রইলাম।",
+  "The {0} team": "{0} দল",
+  "View bill summary": "বিলের সারাংশ দেখুন",
+  "Total paid": "মোট পরিশোধিত",
+  "Tax and service": "কর ও সার্ভিস",
+  "Thank you for dining with {0}": "{0}-এ খাওয়ার জন্য ধন্যবাদ",
 };
