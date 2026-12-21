@@ -85,3 +85,22 @@ it('reports earned subscription revenue and cost lines from the books, with a co
         ->and($now->json('data.expenses.incurred_unpaid_minor'))->toBe(30000)
         ->and($now->json('data.cash.collected_minor'))->toBe(0);
 });
+
+it('lists the records behind each figure, and they add up to the figure', function () {
+    $h = platformHeaders();
+    $plan = newPlan($h, 'trace-plan', ['month' => 100000]);
+    $rid = restaurantId('Trace Kitchen');
+    $this->postJson('/api/v1/platform/subscriptions', ['restaurant' => $rid, 'plan_id' => $plan, 'interval' => 'month'], $h)->assertCreated();
+    $today = CarbonImmutable::now('UTC')->toDateString();
+    $to = CarbonImmutable::now('UTC')->addDays(40)->toDateString();
+    $this->postJson('/api/v1/platform/finance/expenses', ['category_id' => expenseCategory('hosting'), 'description' => 'Trace server', 'amount_minor' => 30000, 'incurred_on' => $today], $h)->assertCreated();
+
+    $report = $this->getJson("/api/v1/platform/finance/profit-loss?from=$today&to=$to", $h)->assertOk()->json('data');
+    $subs = $this->getJson("/api/v1/platform/finance/profit-loss/records?line=subscriptions&from=$today&to=$to", $h)->assertOk()->json('data');
+    expect(array_sum(array_column($subs, 'amount_minor')))->toBe($report['totals']['revenue']['subscriptions_minor'])
+        ->and($subs[0]['number'])->toStartWith('INV-');
+    $direct = $this->getJson("/api/v1/platform/finance/profit-loss/records?line=direct&from=$today&to=$to", $h)->assertOk()->json('data');
+    expect(array_sum(array_column($direct, 'amount_minor')))->toBe($report['totals']['direct_costs_minor']);
+    $this->getJson("/api/v1/platform/finance/profit-loss/records?line=nonsense&from=$today&to=$to", $h)->assertUnprocessable();
+    $this->getJson("/api/v1/platform/finance/profit-loss/records?line=cash&from=$today&to=$to", staffWith(['finance.view'], 'tr1@dineflow.test'))->assertForbidden();
+});

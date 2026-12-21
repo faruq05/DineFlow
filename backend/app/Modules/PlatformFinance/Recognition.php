@@ -18,12 +18,44 @@ class Recognition
      */
     public static function byMonth(array $invoices, string $from, string $to): array
     {
+        $months = [];
+        foreach (self::dailyByInvoice($invoices, $from, $to) as $days) {
+            foreach ($days as $day => $amount) {
+                $month = substr($day, 0, 7);
+                $months[$month] = ($months[$month] ?? 0) + $amount;
+            }
+        }
+        ksort($months);
+
+        return $months;
+    }
+
+    /**
+     * What each invoice earned inside the window, by invoice id. The drill-down lists these same invoices.
+     *
+     * @return array<int, int> invoice id => minor units earned in $from..$to
+     */
+    public static function byInvoice(array $invoices, string $from, string $to): array
+    {
+        $out = [];
+        foreach (self::dailyByInvoice($invoices, $from, $to) as $id => $days) {
+            $out[$id] = array_sum($days);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<int, array<string, int>> invoice id => (day => minor units earned that day)
+     */
+    private static function dailyByInvoice(array $invoices, string $from, string $to): array
+    {
         $byTenant = [];
         foreach ($invoices as $invoice) {
             $byTenant[$invoice['tenant_id']][] = $invoice;
         }
 
-        $months = [];
+        $out = [];
         foreach ($byTenant as $list) {
             usort($list, fn (array $a, array $b) => [$a['period_start'], $a['id']] <=> [$b['period_start'], $b['id']]);
             foreach ($list as $i => $invoice) {
@@ -37,15 +69,11 @@ class Recognition
                 if ($invoice['cut_at'] !== null && $invoice['cut_at'] < $stop) {
                     $stop = max($start, $invoice['cut_at']);
                 }
-                foreach (self::spread((int) $invoice['total_minor'], $start, $invoice['period_end'], $stop, $from, $to) as $day => $amount) {
-                    $month = substr($day, 0, 7);
-                    $months[$month] = ($months[$month] ?? 0) + $amount;
-                }
+                $out[$invoice['id']] = self::spread((int) $invoice['total_minor'], $start, $invoice['period_end'], $stop, $from, $to);
             }
         }
-        ksort($months);
 
-        return $months;
+        return $out;
     }
 
     /**

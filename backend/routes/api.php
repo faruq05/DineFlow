@@ -135,6 +135,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('transfers', [AccountController::class, 'transfers']);
             });
             Route::get('finance/profit-loss', [ProfitLossController::class, 'show'])->middleware('platform.can:reports.view');
+            Route::get('finance/profit-loss/records', [ProfitLossController::class, 'records'])->middleware('platform.can:reports.view');
             Route::middleware('platform.can:finance.manage')->prefix('finance')->group(function () {
                 Route::post('categories', [IncomeController::class, 'storeCategory']);
                 Route::patch('categories/{category}', [IncomeController::class, 'updateCategory']);

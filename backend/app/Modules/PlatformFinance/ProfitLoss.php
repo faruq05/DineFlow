@@ -8,12 +8,17 @@ use Illuminate\Support\Facades\DB;
 /**
  * DineFlow's profit and loss for a period, in the platform currency.
  *
- * Revenue is earned, not collected: subscription invoices are spread over the days they cover (see Recognition), other
+ * Revenue is earned, not collected: subscription invoices are spread over the days they were served (see Recognition), other
  * invoices count on their issue date, and other income on the date received. Costs count on the date incurred, paid or not.
  * Cash collected is shown beside the profit but never added to it. Net profit is not reported until costs are set up.
+ *
+ * Every figure here is summed from the records that `records()` lists, so a figure can always be traced to its rows.
  */
 class ProfitLoss
 {
+    /** The lines a figure can be opened on, and what each one lists. */
+    public const LINES = ['subscriptions', 'other', 'direct', 'operating', 'cash'];
+
     /** @return array<string, mixed> */
     public function report(string $from, string $to): array
     {
@@ -46,50 +51,51 @@ class ProfitLoss
         ];
     }
 
+    /**
+     * The records behind one line of the report, for the same period. Amounts are what that line counted.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function records(string $line, string $from, string $to): array
+    {
+        $until = CarbonImmutable::parse($to)->addDay()->toDateString();
+
+        return match ($line) {
+            'subscriptions' => $this->subscriptionRecords($from, $to),
+            'other' => $this->otherRecords($from, $to, $until),
+            'direct', 'operating' => $this->costRecords($line, $from, $to),
+            'cash' => $this->cashRecords($from, $until),
+            default => [],
+        };
+    }
+
     /** @return array{months: list<array<string, mixed>>, totals: array<string, mixed>, cash: array<string, int>, expenses: array<string, int>} */
     private function period(string $from, string $to): array
     {
-        $until = CarbonImmutable::parse($to)->addDay()->toDateString();
         $setUp = (new Books)->isSetUp();
-
-        // Subscription invoices for every restaurant that has one overlapping the period, so a plan change is seen with its neighbour.
-        $subs = DB::table('platform_invoices as i')->leftJoin('platform_subscriptions as s', 's.id', '=', 'i.subscription_id')
-            ->where('i.kind', 'subscription')->where('i.status', '<>', 'void')
-            ->whereIn('i.tenant_id', DB::table('platform_invoices')->where('kind', 'subscription')->where('status', '<>', 'void')
-                ->where('period_start', '<', $until)->where('period_end', '>', $from)->select('tenant_id'))
-            ->get(['i.id', 'i.tenant_id', 'i.total_minor', 'i.period_start', 'i.period_end', 's.status as sub_status', 's.canceled_at'])
-            ->map(fn ($r) => ['id' => (int) $r->id, 'tenant_id' => (int) $r->tenant_id, 'total_minor' => (int) $r->total_minor,
-                'period_start' => substr((string) $r->period_start, 0, 10), 'period_end' => substr((string) $r->period_end, 0, 10),
-                'cut_at' => $r->sub_status === 'canceled' && $r->canceled_at !== null ? substr((string) $r->canceled_at, 0, 10) : null])->all();
-        $subscriptionRevenue = Recognition::byMonth($subs, $from, $to);
+        $subscriptionRevenue = Recognition::byMonth($this->subscriptionInvoices($from, $to), $from, $to);
 
         $otherRevenue = [];
-        foreach (DB::table('platform_invoices')->where('kind', '<>', 'subscription')->where('status', '<>', 'void')
-            ->where('issued_at', '>=', $from)->where('issued_at', '<', $until)->get(['total_minor', 'issued_at']) as $r) {
-            $month = substr((string) $r->issued_at, 0, 7);
-            $otherRevenue[$month] = ($otherRevenue[$month] ?? 0) + (int) $r->total_minor;
-        }
-        foreach (DB::table('platform_incomes')->where('status', 'posted')->whereBetween('received_on', [$from, $to])->get(['amount_minor', 'received_on']) as $r) {
-            $month = substr((string) $r->received_on, 0, 7);
-            $otherRevenue[$month] = ($otherRevenue[$month] ?? 0) + (int) $r->amount_minor;
+        foreach ($this->otherRevenueRows($from, $to) as $r) {
+            $month = substr((string) $r['date'], 0, 7);
+            $otherRevenue[$month] = ($otherRevenue[$month] ?? 0) + $r['amount_minor'];
         }
 
         $direct = [];
         $operating = [];
         $unpaid = 0;
         $paid = 0;
-        foreach (DB::table('platform_expenses as e')->join('finance_categories as c', 'c.id', '=', 'e.category_id')
-            ->where('e.status', '<>', 'void')->whereBetween('e.incurred_on', [$from, $to])->get(['e.amount_minor', 'e.incurred_on', 'e.status', 'c.kind']) as $r) {
-            $month = substr((string) $r->incurred_on, 0, 7);
-            if ($r->kind === 'direct') {
-                $direct[$month] = ($direct[$month] ?? 0) + (int) $r->amount_minor;
+        foreach ($this->costRows($from, $to) as $r) {
+            $month = substr((string) $r['date'], 0, 7);
+            if ($r['kind'] === 'direct') {
+                $direct[$month] = ($direct[$month] ?? 0) + $r['amount_minor'];
             } else {
-                $operating[$month] = ($operating[$month] ?? 0) + (int) $r->amount_minor;
+                $operating[$month] = ($operating[$month] ?? 0) + $r['amount_minor'];
             }
-            if ($r->status === 'paid') {
-                $paid += (int) $r->amount_minor;
+            if ($r['status'] === 'paid') {
+                $paid += $r['amount_minor'];
             } else {
-                $unpaid += (int) $r->amount_minor;
+                $unpaid += $r['amount_minor'];
             }
         }
 
@@ -98,24 +104,140 @@ class ProfitLoss
         $last = CarbonImmutable::parse($to)->startOfMonth();
         while ($cursor->lessThanOrEqualTo($last)) {
             $key = $cursor->format('Y-m');
-            $sub = $subscriptionRevenue[$key] ?? 0;
-            $other = $otherRevenue[$key] ?? 0;
-            $directCost = $setUp ? ($direct[$key] ?? 0) : null;
-            $operatingCost = $setUp ? ($operating[$key] ?? 0) : null;
-            $months[] = $this->line($key, $sub, $other, $directCost, $operatingCost);
+            $months[] = $this->line($key, $subscriptionRevenue[$key] ?? 0, $otherRevenue[$key] ?? 0,
+                $setUp ? ($direct[$key] ?? 0) : null, $setUp ? ($operating[$key] ?? 0) : null);
             $cursor = $cursor->addMonth();
         }
 
-        $totals = $this->sum($months, $setUp);
-        $collected = (int) DB::table('platform_payments')->whereBetween('received_at', [$from, $until])->sum('amount_minor')
-            - (int) DB::table('platform_refunds')->whereBetween('refunded_at', [$from, $until])->sum('amount_minor');
+        $collected = array_sum(array_map(fn (array $r) => $r['sign'] * $r['amount_minor'], $this->cashRows($from, CarbonImmutable::parse($to)->addDay()->toDateString())));
 
         return [
             'months' => $months,
-            'totals' => $totals,
-            'cash' => ['collected_minor' => $collected],
+            'totals' => $this->sum($months, $setUp),
+            'cash' => ['collected_minor' => (int) $collected],
             'expenses' => ['incurred_paid_minor' => $paid, 'incurred_unpaid_minor' => $unpaid],
         ];
+    }
+
+    /**
+     * Subscription invoices for every restaurant with one overlapping the period, so a plan change is seen with its neighbour.
+     *
+     * @return list<array{id: int, tenant_id: int, total_minor: int, period_start: string, period_end: string, cut_at: ?string}>
+     */
+    private function subscriptionInvoices(string $from, string $to): array
+    {
+        $until = CarbonImmutable::parse($to)->addDay()->toDateString();
+
+        return DB::table('platform_invoices as i')->leftJoin('platform_subscriptions as s', 's.id', '=', 'i.subscription_id')
+            ->where('i.kind', 'subscription')->where('i.status', '<>', 'void')
+            ->whereIn('i.tenant_id', DB::table('platform_invoices')->where('kind', 'subscription')->where('status', '<>', 'void')
+                ->where('period_start', '<', $until)->where('period_end', '>', $from)->select('tenant_id'))
+            ->get(['i.id', 'i.tenant_id', 'i.total_minor', 'i.period_start', 'i.period_end', 's.status as sub_status', 's.canceled_at'])
+            ->map(fn ($r) => ['id' => (int) $r->id, 'tenant_id' => (int) $r->tenant_id, 'total_minor' => (int) $r->total_minor,
+                'period_start' => substr((string) $r->period_start, 0, 10), 'period_end' => substr((string) $r->period_end, 0, 10),
+                'cut_at' => $r->sub_status === 'canceled' && $r->canceled_at !== null ? substr((string) $r->canceled_at, 0, 10) : null])->all();
+    }
+
+    /** @return list<array{date: string, amount_minor: int}> */
+    private function otherRevenueRows(string $from, string $to): array
+    {
+        $until = CarbonImmutable::parse($to)->addDay()->toDateString();
+        $rows = [];
+        foreach (DB::table('platform_invoices')->where('kind', '<>', 'subscription')->where('status', '<>', 'void')
+            ->where('issued_at', '>=', $from)->where('issued_at', '<', $until)->get(['total_minor', 'issued_at']) as $r) {
+            $rows[] = ['date' => substr((string) $r->issued_at, 0, 10), 'amount_minor' => (int) $r->total_minor];
+        }
+        foreach (DB::table('platform_incomes')->where('status', 'posted')->whereBetween('received_on', [$from, $to])->get(['amount_minor', 'received_on']) as $r) {
+            $rows[] = ['date' => substr((string) $r->received_on, 0, 10), 'amount_minor' => (int) $r->amount_minor];
+        }
+
+        return $rows;
+    }
+
+    /** @return list<array{kind: string, status: string, date: string, amount_minor: int}> */
+    private function costRows(string $from, string $to): array
+    {
+        return DB::table('platform_expenses as e')->join('finance_categories as c', 'c.id', '=', 'e.category_id')
+            ->where('e.status', '<>', 'void')->whereBetween('e.incurred_on', [$from, $to])
+            ->get(['e.amount_minor', 'e.incurred_on', 'e.status', 'c.kind'])
+            ->map(fn ($r) => ['kind' => (string) $r->kind, 'status' => (string) $r->status, 'date' => substr((string) $r->incurred_on, 0, 10), 'amount_minor' => (int) $r->amount_minor])->all();
+    }
+
+    /**
+     * Cash in and out of the period: payments count plus, refunds minus.
+     *
+     * @return list<array{sign: int, amount_minor: int}>
+     */
+    private function cashRows(string $from, string $until): array
+    {
+        $rows = [];
+        foreach (DB::table('platform_payments')->whereBetween('received_at', [$from, $until])->get(['amount_minor']) as $r) {
+            $rows[] = ['sign' => 1, 'amount_minor' => (int) $r->amount_minor];
+        }
+        foreach (DB::table('platform_refunds')->whereBetween('refunded_at', [$from, $until])->get(['amount_minor']) as $r) {
+            $rows[] = ['sign' => -1, 'amount_minor' => (int) $r->amount_minor];
+        }
+
+        return $rows;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function subscriptionRecords(string $from, string $to): array
+    {
+        $earned = Recognition::byInvoice($this->subscriptionInvoices($from, $to), $from, $to);
+        $ids = array_keys(array_filter($earned, fn (int $v) => $v !== 0));
+        if ($ids === []) {
+            return [];
+        }
+
+        return DB::table('platform_invoices as i')->join('tenants as t', 't.id', '=', 'i.tenant_id')->whereIn('i.id', $ids)
+            ->orderBy('i.period_start')->get(['i.id', 'i.number', 'i.public_id', 'i.total_minor', 'i.period_start', 'i.period_end', 't.name as restaurant'])
+            ->map(fn ($r) => ['type' => 'invoice', 'id' => $r->public_id, 'number' => $r->number, 'label' => $r->restaurant,
+                'period_start' => substr((string) $r->period_start, 0, 10), 'period_end' => substr((string) $r->period_end, 0, 10),
+                'invoice_total_minor' => (int) $r->total_minor, 'amount_minor' => $earned[(int) $r->id]])->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function otherRecords(string $from, string $to, string $until): array
+    {
+        $invoices = DB::table('platform_invoices as i')->join('tenants as t', 't.id', '=', 'i.tenant_id')->where('i.kind', '<>', 'subscription')
+            ->where('i.status', '<>', 'void')->where('i.issued_at', '>=', $from)->where('i.issued_at', '<', $until)
+            ->get(['i.public_id', 'i.number', 'i.kind', 'i.total_minor', 'i.issued_at', 't.name as restaurant'])
+            ->map(fn ($r) => ['type' => 'invoice', 'id' => $r->public_id, 'number' => $r->number, 'label' => $r->restaurant.' · '.$r->kind,
+                'date' => substr((string) $r->issued_at, 0, 10), 'amount_minor' => (int) $r->total_minor]);
+        $incomes = DB::table('platform_incomes as n')->join('finance_categories as c', 'c.id', '=', 'n.category_id')->where('n.status', 'posted')
+            ->whereBetween('n.received_on', [$from, $to])->get(['n.id', 'n.description', 'n.received_on', 'n.amount_minor', 'c.name as category'])
+            ->map(fn ($r) => ['type' => 'income', 'id' => (string) $r->id, 'number' => null, 'label' => $r->description.' · '.$r->category,
+                'date' => substr((string) $r->received_on, 0, 10), 'amount_minor' => (int) $r->amount_minor]);
+
+        return $invoices->concat($incomes)->sortBy('date')->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function costRecords(string $line, string $from, string $to): array
+    {
+        return DB::table('platform_expenses as e')->join('finance_categories as c', 'c.id', '=', 'e.category_id')
+            ->where('e.status', '<>', 'void')->whereBetween('e.incurred_on', [$from, $to])->where('c.kind', $line === 'direct' ? 'direct' : 'operating')
+            ->orderBy('e.incurred_on')->get(['e.id', 'e.description', 'e.vendor', 'e.amount_minor', 'e.incurred_on', 'e.status', 'c.name as category'])
+            ->map(fn ($r) => ['type' => 'expense', 'id' => (string) $r->id, 'number' => null, 'label' => $r->category.' · '.($r->vendor ? $r->vendor.' · ' : '').$r->description,
+                'date' => substr((string) $r->incurred_on, 0, 10), 'amount_minor' => (int) $r->amount_minor, 'status' => $r->status])->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function cashRecords(string $from, string $until): array
+    {
+        $rows = DB::table('platform_payments as p')->join('platform_invoices as i', 'i.id', '=', 'p.invoice_id')
+            ->whereBetween('p.received_at', [$from, $until])
+            ->get(['p.public_id', 'p.amount_minor', 'p.received_at', 'p.method', 'i.number'])
+            ->map(fn ($r) => ['type' => 'payment', 'id' => $r->public_id, 'number' => $r->number, 'label' => 'Payment · '.$r->method,
+                'date' => substr((string) $r->received_at, 0, 10), 'amount_minor' => (int) $r->amount_minor])->all();
+        $refunds = DB::table('platform_refunds as r')->join('platform_invoices as i', 'i.id', '=', 'r.invoice_id')
+            ->whereBetween('r.refunded_at', [$from, $until])
+            ->get(['r.id', 'r.amount_minor', 'r.refunded_at', 'r.reason', 'i.number'])
+            ->map(fn ($r) => ['type' => 'refund', 'id' => (string) $r->id, 'number' => $r->number, 'label' => 'Refund · '.$r->reason,
+                'date' => substr((string) $r->refunded_at, 0, 10), 'amount_minor' => -(int) $r->amount_minor])->all();
+
+        return collect($rows)->concat($refunds)->sortBy('date')->values()->all();
     }
 
     /** @return array<string, mixed> */

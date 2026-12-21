@@ -68,7 +68,7 @@ Every financial number the admin sees must open to the records that produced it.
 Each figure is computed from these records only. A drill-down endpoint returns the same records the total was summed from, so the two cannot drift apart.
 
 **Status (2026-12-21):**
-- Profit and loss (Phase 5): figures are computed from the records; the monthly table shows the rows behind each total. Drill-down from each figure to its records is **not built yet** and is the next item in Phase 5.
+- Profit and loss (Phase 5): figures are computed from the records; the monthly table shows the rows behind each total. Drill-down is built: `GET /platform/finance/profit-loss/records?line=…&from=…&to=…` returns the invoices (with the share of each service period earned), other income, expenses and payments/refunds behind each line. Subscriptions, other revenue, direct costs, operating costs and cash are clickable on the Profit and loss page.
 - Overview, receivables and cash: computed from the records; drill-down to be added.
 - Shareholders, commissions and distributions (Phase 6): must be built to these rules from the start, with entries rather than totals.
 
