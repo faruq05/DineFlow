@@ -1,21 +1,9 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Parameter \#1 \$tenant of method App\\Support\\Tenancy\\TenantContext\:\:set\(\) expects App\\Modules\\Tenancy\\Models\\Tenant\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Middleware/ResolveTableFromToken.php
-
-		-
-			message: '#^Parameter \#1 \$tenant of method App\\Support\\Tenancy\\TenantContext\:\:set\(\) expects App\\Modules\\Tenancy\\Models\\Tenant\|null, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Middleware/SetTenantFromUser.php
-
-		-
 			message: '#^Parameter \#1 \$tenant of method App\\Modules\\Auth\\Http\\AuthController\:\:tenantPayload\(\) expects App\\Modules\\Tenancy\\Models\\Tenant\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
-			count: 4
+			count: 3
 			path: app/Modules/Auth/Http/AuthController.php
 
 		-

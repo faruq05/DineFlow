@@ -1,15 +1,39 @@
 import { priceLabel } from "../parts";
 import { tr } from "@dineflow/i18n";
-import { useState } from "react";
-import { Badge, Button, Chip, Icon, Quantity, useToast, type IconName } from "@dineflow/ui";
-import { estimateTotals, formatMoney, type MenuItem } from "@dineflow/mocks";
+import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Button, Icon, useToast } from "@dineflow/ui";
+import type { MenuItem } from "@dineflow/mocks";
 import { FoodVisual } from "../FoodVisual";
-import { api } from "../api";
 import { useCart } from "../cart";
 import { useMenu } from "../data";
-import type { Tag } from "./engine";
 
-/** Menu-specific assistant cards. They read prices and availability from the menu, never from the assistant. */
+/**
+ * Lets a mouse drag the row sideways, as a finger does on a phone. Touch already scrolls natively.
+ * A drag does not count as a click, so releasing over a button after dragging adds nothing.
+ */
+function useMouseDragScroll() {
+  const el = useRef<HTMLUListElement>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const onPointerDown = (e: ReactPointerEvent<HTMLUListElement>) => {
+    if (e.pointerType !== "mouse" || !el.current) return;
+    drag.current = { x: e.clientX, left: el.current.scrollLeft, moved: false };
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLUListElement>) => {
+    const d = drag.current;
+    if (!d || !el.current) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 5) return;
+    d.moved = true;
+    el.current.scrollLeft = d.left - dx;
+  };
+  const end = () => { if (drag.current) window.setTimeout(() => { drag.current = null; }, 0); };
+  const onClickCapture = (e: ReactMouseEvent) => {
+    if (drag.current?.moved) { e.preventDefault(); e.stopPropagation(); }
+  };
+  return { el, handlers: { onPointerDown, onPointerMove, onPointerUp: end, onPointerLeave: end, onClickCapture } };
+}
+
+/** Dish cards in the chat. They read prices and availability from the menu, never from the assistant. */
 
 export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: string[]; onOpenItem: (i: MenuItem) => void }) {
   const { add } = useCart();
@@ -17,10 +41,11 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
   const toast = useToast();
   const [added, setAdded] = useState<Set<string>>(new Set());
   const items = ids.map((id) => menu.find((m) => m.id === id)).filter((m): m is MenuItem => !!m);
+  const row = useMouseDragScroll();
   return (
     <div className="grid gap-2">
       <p className="px-1 text-xs font-medium uppercase tracking-wide text-muted">{title}</p>
-      <ul className="no-scrollbar -mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-1">
+      <ul ref={row.el} {...row.handlers} className="-mx-4 flex cursor-grab scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-2 select-none active:cursor-grabbing">
         {items.map((it) => {
           const needsChoice = it.options?.some((o) => o.min > 0);
           return (
@@ -46,55 +71,18 @@ export function ItemsCard({ title, ids, onOpenItem }: { title: string; ids: stri
   );
 }
 
-export function FiltersCard({ tags, onApply }: { tags: Tag[]; onApply: (t: Tag[]) => void }) {
-  const [sel, setSel] = useState<Tag[]>([]);
-  const toast = useToast();
-  return (
-    <div className="df-glass-inner grid gap-3 rounded-lg p-3">
-      <h3 className="text-sm">{tr("Dietary filters")}</h3>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Dietary filters")}>
-        {tags.map((t) => <Chip key={t} pressed={sel.includes(t)} onClick={() => setSel((s) => (s.includes(t) ? s.filter((x) => x !== t) : [...s, t]))}>{tr(t)}</Chip>)}
-      </div>
-      <Button size="sm" variant="soft" onClick={() => { onApply(sel); toast(sel.length ? tr("Menu filtered") : tr("Filters cleared")); }}>{tr("Apply to menu")}</Button>
-    </div>
-  );
-}
-
-export function CartCard({ onOpenCart }: { onOpenCart: () => void }) {
-  const { lines, setQty, subtotal } = useCart();
-  if (lines.length === 0) return <p className="df-glass-inner rounded-lg px-4 py-3 text-sm">{tr("Your cart is empty. Ask me for ideas!")}</p>;
-  const t = estimateTotals(subtotal);
-  return (
-    <div className="df-glass-inner grid gap-3 rounded-lg p-3">
-      <h3 className="text-sm">{tr("Your cart")}</h3>
-      <ul className="grid gap-2">
-        {lines.map((l) => (
-          <li key={l.key} className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-sm"><span aria-hidden>{l.item.emoji} </span>{l.item.name}</span>
-            <Quantity label={l.item.name} value={l.qty} onChange={(n) => setQty(l.key, n)} />
-          </li>
-        ))}
-      </ul>
-      <div className="flex items-center justify-between border-t border-[var(--df-glass-line)] pt-2 text-sm">
-        <span className="text-muted">{tr("Estimated total")}</span><Badge tone="primary" className="text-sm tabular-nums">{formatMoney(t.total)}</Badge>
-      </div>
-      <Button size="sm" onClick={onOpenCart}>{tr("Review and order")}</Button>
-    </div>
-  );
-}
-
-export function ActionsCard({ actions }: { actions: { id: "call-waiter" | "request-bill"; label: string; icon: IconName }[] }) {
-  const toast = useToast();
-  const { token } = useMenu();
-  const send = (id: "call-waiter" | "request-bill") => {
-    api(`/t/${token}/requests`, { method: "POST", body: { type: id === "call-waiter" ? "call_server" : "bill" } })
-      .then(() => toast(id === "call-waiter" ? tr("A server is coming over") : tr("The bill is on its way")), (e: Error) => toast(e.message));
+/** Confirm or cancel a change the assistant proposed. The reply text above already says what it is. */
+export function ConfirmCard({ onDecide }: { onDecide: (decision: "confirm" | "cancel") => Promise<string> }) {
+  const [state, setState] = useState<"ask" | "busy" | { done: string }>("ask");
+  const decide = (d: "confirm" | "cancel") => {
+    setState("busy");
+    onDecide(d).then((text) => setState({ done: text })).catch(() => setState({ done: tr("Something went wrong. Please try again.") }));
   };
+  if (typeof state === "object") return <p role="status" className="df-glass-inner max-w-[92%] rounded-lg px-4 py-3 text-sm">{state.done}</p>;
   return (
-    <div className="df-glass-inner grid gap-2 rounded-lg p-3">
-      {actions.map((a) => (
-        <Button key={a.id} variant="soft" block onClick={() => send(a.id)}><Icon name={a.icon} size={18} />{tr(a.label)}</Button>
-      ))}
+    <div className="flex gap-2">
+      <Button size="sm" disabled={state === "busy"} onClick={() => decide("confirm")}>{tr("Confirm")}</Button>
+      <Button size="sm" variant="outline" disabled={state === "busy"} onClick={() => decide("cancel")}>{tr("Cancel")}</Button>
     </div>
   );
 }

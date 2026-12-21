@@ -1,6 +1,22 @@
-# AI Waiter: Architecture Plan (revised 2026-12-14 with owner decisions, nothing built yet)
+# AI Waiter: Architecture Plan (revised 2026-12-14 with owner decisions)
 
-Status: plan only. Branch `dev` (checked at `52bce96`). Spec: owner's "DineFlow AI" brief, plus the owner's **AI Waiter Architecture & Implementation Decisions** (8 decisions, 2026-12-14).
+**Build status (2026-12-14).** Implemented = code is on `dev`. Tested = a test ran and passed. Real Gemini turns (`gemini-3.5-flash-lite`, free tier) run against the local menu tools; the full flow in the browser is still to be confirmed.
+
+| Part | Implemented | Tested |
+|---|---|---|
+| Guest tokens and cart ownership (Phase 0) | yes | Pest, E2E (owner's machine) |
+| `ai-service/` sidecar: config guard, signed requests, opaque signed envelope, Gemini and Groq providers (LangChain.js), 5 tools, `POST /internal/ai/turn` | yes | 25 unit tests pass; real Gemini calls with tool use |
+| Laravel: signed internal tool routes, envelope, circuit breaker, `POST/GET t/{token}/assistant/messages`, usage tables, caps, owner usage endpoint | yes | Pest: full backend suite 118 passed on the owner's machine, including the 18 new `tests/Feature/Assistant` tests (the AI service is replaced by `Http::fake` there; no model is called) |
+| Customer chat UI on the server (keyword engine removed), history, retry, dish cards, add button | yes | 5 + 1 unit tests pass; typecheck, lint, build pass; **no confirmed browser run against a real model** |
+| nginx internal listener (port 8081), Compose profile `ai` | yes | Image builds; the AI service reaches Laravel on 8081 |
+| Real model run: QR, message, menu tool, add to cart, cart; Bangla and Banglish; quota; timeout | partly | Real calls: English, Bangla, Banglish, menu search, dish cards, add-to-cart call (the cart write itself was faked). Still open: QR to cart in the browser, quota, timeout |
+| Dashboard AI settings screen, usage panel UI, combos, specials, discounts, `bill_snapshot`, kitchen notes, Groq live run | no | |
+
+> Update 2026-12-17: specials, discounts, combos, `bill_snapshot` and kitchen notes are now built. A combo is a dish with `combo_items` rather than separate `combos` tables, and a note is added on the guest's request without a separate yes (the owner asked for no Confirm steps).
+
+Model IDs are configuration (`AI_GEMINI_MODEL`, `AI_GROQ_MODEL`, `AI_FREE_MODELS_*`). The defaults are candidates only: free-tier availability is not confirmed by the providers' public docs and must be checked in AI Studio and the Groq console.
+
+Spec status when written: plan only. Branch `dev` (checked at `52bce96`). Spec: owner's "DineFlow AI" brief, plus the owner's **AI Waiter Architecture & Implementation Decisions** (8 decisions, 2026-12-14).
 Rules this must keep: `CLAUDE.md` §6 (backend-only prices and totals, tenant from QR token, external services behind interfaces, no secrets in frontend).
 
 **Superseded by the owner's decisions:** the earlier draft's mock provider, keyword fallback and "AI deferred" framing. There is **no Mock AI at any stage**. `CLAUDE.md` §1 and §3 must be updated to match at session end.
@@ -75,7 +91,7 @@ Responsibilities:
 - A shared secret per environment (`AI_INTERNAL_SECRET`, 32+ random bytes) is set in `.env` / Docker secrets for both services. It never reaches the frontend or the image layers.
 - Each internal request is signed with HMAC-SHA256 over method, path, timestamp and a SHA-256 of the body. Laravel and Node both reject signatures older than 60 seconds and keep a short replay cache of request ids. Comparison uses constant-time equality.
 - The internal routes are not on the public `/api` group and are reachable only on the Docker network. Nginx must not proxy `/internal`.
-- The tenant and diner come from a signed envelope created by Laravel for each turn: `{tenant_id, dining_table_id, diner_key, conversation_id, exp}`. Node passes the envelope back unchanged. Laravel rejects an envelope that has expired or whose conversation does not belong to it.
+- The tenant and diner come from a signed envelope created by Laravel for each turn: `{tenant_id, dining_table_id, guest_id, conversation_id, exp}` (`guest_id` is the server-issued guest from §4; the earlier `diner_key` no longer exists). As built, the envelope is one opaque string signed with a key only Laravel has (derived from `APP_KEY`), so the AI service cannot read or change it. Node passes the envelope back unchanged. Laravel rejects an envelope that has expired or whose conversation does not belong to it.
 
 ### 2.4 Provider switching without code change
 

@@ -6,6 +6,9 @@ import { unitPrice, useCart, type NewLine } from "../cart";
 import { FoodVisual } from "../FoodVisual";
 import { useMenu } from "../data";
 import { BottomBar, useTableLabel, priceLabel } from "../parts";
+import { Marks, WasPrice } from "../marks";
+
+const SPICE = { none: "Not spicy", mild: "Mild", medium: "Medium", hot: "Hot" } as const;
 
 /** Says how many to pick, when it is not simply "one" or "any". */
 function pickHint({ min, max }: OptionGroup) {
@@ -50,7 +53,14 @@ export function ItemScreen({ item, onBack, onAdd, onOpenItem }: { item: MenuItem
               <span className="df-price shrink-0 text-2xl text-primary">{priceLabel(item)}</span>
             </div>
             <p className="text-base text-muted">{item.description}</p>
+            <p className="flex flex-wrap items-center gap-2"><WasPrice item={item} /><Marks item={item} /></p>
+            {item.sellingPoint && <p className="text-sm font-medium">{item.sellingPoint}</p>}
+            {!!item.includes?.length && <p className="text-sm"><span className="font-semibold">{tr("Includes")}:</span>{" "}{item.includes.map((x) => `${x.qty} × ${x.name}`).join(", ")}</p>}
+            {!!item.ingredients?.length && <p className="text-sm"><span className="font-semibold">{tr("Ingredients")}:</span>{" "}{item.ingredients.join(", ")}</p>}
+            {item.spiceLevel && <p className="text-sm"><span className="font-semibold">{tr("Spice level")}:</span>{" "}{tr(SPICE[item.spiceLevel])}</p>}
+            {!!item.dietary?.length && <p className="flex flex-wrap gap-1">{item.dietary.map((d) => <Badge key={d}>{tr(d.charAt(0).toUpperCase() + d.slice(1))}</Badge>)}</p>}
             {!!item.allergens?.length && <p className="text-sm"><span className="font-semibold">{tr("Allergens:")}</span>{" "}{item.allergens.map((a) => tr(a)).join(", ")}</p>}
+            {item.allergensMissing && <p role="note" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">{tr("Allergen information has not been recorded for this dish. If you have an allergy, ask a member of staff before ordering.")}</p>}
             <div className="flex flex-wrap gap-2">
               {item.prepMinutes && <Badge tone="neutral">{item.prepMinutes}{" "}{tr("mins")}</Badge>}
               {item.calories && <Badge tone="neutral">{item.calories}{" "}{tr("kcal")}</Badge>}

@@ -7,7 +7,8 @@ Read this file at session start; open other docs only for the current task. Upda
 ## 1. Current plan (simplified MVP, ~8 wks)
 - Scope: one branch per restaurant, roles `owner|waiter|kitchen`, polling (no Reverb), minimal admin.
 - In MVP (Omor, 2026-12-13): dish sizes, add-ons and allergens, set up and switched on or off by each restaurant (`Menu\DishOptions`, `settings.allergens`).
-- Deferred: AI, embeds, loyalty, CRM, WhatsApp, plans/metering, WP plugin, Postgres RLS, custom roles, multi-branch.
+- AI waiter (Omor, 2026-12-14): real model only, no mock. Node sidecar `ai-service/` (LangChain.js, Gemini primary, Groq alternative) calls signed Laravel tool routes; see `docs/AI_WAITER_PLAN.md` for what is built and tested. Free tiers only in development (`AI_ALLOW_PAID=false`).
+- Deferred: embeds, loyalty, CRM, WhatsApp, plans/metering, WP plugin, Postgres RLS, custom roles, multi-branch.
 - **S1 (wk 1–2)** scaffold ✅, Docker ✅, auth + signup ✅, menu + images ✅, tables + QR ✅, seed ✅, mock guard ✅, frontend shell ✅ (Omor, PR #2), wired to API ✅.
 - **S2 (wk 3–4)** ✅ QR menu, cart, mock OTP, pay-at-restaurant order, live board + tracking (polling), restaurant settings + theme.
 - **S3 (wk 5–6)** running bill, cash, close table, receipt, EN/BN, tax/service-charge settings.
@@ -20,7 +21,7 @@ Read this file at session start; open other docs only for the current task. Upda
 
 ## 2. Done
 - Repo `E:\projects\DineFlow`, branch `claude/stage1-scaffold` (pushed). Docs in `docs/`.
-- Docker dev env verified: Postgres 17 (host **5433**), Redis, Mailpit (8025), Nginx (8000 → `/up`), app + queue. Migrations on Postgres.
+- Docker dev env verified: Postgres 17 (host **5434**), Redis, Mailpit (8025), Nginx (8000 → `/up`), app + queue. Migrations on Postgres.
 - Tenancy: `tenants` (ulid `public_id`), `users.tenant_id` (null = platform admin) + `role` (not mass-assignable; set explicitly). `App\Support\Tenancy\{TenantContext, BelongsToTenant}` fails closed.
 - Auth: `POST /api/v1/auth/signup` (tenant + owner, token), `login`, `logout`, `GET me`. Sanctum tokens. Throttled.
 - Dashboard (`/api/v1/dashboard`, `SetTenantFromUser`): `restaurant`; `role:owner` gate for writes.
@@ -47,6 +48,20 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Coupons and follow-up (2026-12-14, Omor moved these ahead of MVP):** `Modules/Marketing`; single-use coupons, consented email follow-up (off until the owner switches it on), `scheduler` service. SMS/WhatsApp wait for a provider.
 - **Order board and after the meal (2026-12-14):** one board (Submitted, Accepted, Preparing, Ready, Served) with drag to the next step and a details panel; the counter cannot settle until everything is served; cash confirmation, one review per order (`order_reviews`) and thank-you screens.
 
+- **AI Waiter control center (2026-12-14, Phase 2, on `dev`):** memory, summaries and references; model only proposes cart changes (guest confirms); reply checks; typo/Banglish search; owner "AI Waiter" page (behaviour, instructions, versions, playground, chats, usage); 30-day purge; dashboard keyword mock removed. Laravel is the source of truth for all of it (`Modules/Assistant`); the prompt is `ai-service/src/prompt`. Tests: 142 backend, 30 ai-service, 4 Playwright.
+- **AI waiter behaviour, speed, streaming (2026-12-15, on `dev`):** adding never shows a Confirm button (Omor): it is added at once unless the message is a question or a no (`OrderIntent::isHeld`), then nothing happens; removing and reducing are instant too, when the words ask for it (`isRemoval`). Replies are plain text (links and dish codes stripped). Cards for every dish a reply names. Matching dishes are sent with the message. `ReplyGuard` checks each sentence against menu data. Replies stream (Node NDJSON → Laravel SSE → React, with Stop). Optional Groq fallback and stronger model (`AI_FALLBACK_PROVIDER`, `AI_STRONG_MODEL`). Tests: 191 backend, 38 ai-service, 4 Playwright.
+- **Floating AI chef (2026-12-15):** icon on every guest screen, welcome opens once per dining session, minimise keeps the chat; one chat per tab (`X-Chat-Session`), ended when the bill is paid (`assistant/session.ts`).
+
+- **Offers and dish details (2026-12-15, Omor):** owner "Offers" page (today's special, % off with start and end) lowers the charged price, worked out only in `Menu\Offers` (menu, cart, order agree; add-ons never discounted). Dish ingredients, spice, diet, recommend; popular only from real sales (top 3, 30+ orders in 30 days, owner can override); AI settings announcements and policies. `ReplyGuard` allows these claims only when the data says so. Tests: 213 backend, 38 ai-service, 5 Playwright.
+
+- **Combos, kitchen notes, fixed bill, allergen warning (2026-12-17, Omor):** a combo is a dish with `combo_items` and its own price (`Menu\Combos`; sold out when any part is; allergens of its parts). The AI writes requests no option covers as cart line notes and says the kitchen cannot promise them. Settling writes `table_sessions.bill_snapshot`, which closed bills read. Dishes with no allergen data are flagged to the owner and the guest. Tests: 238 backend, 38 ai-service, 5 Playwright.
+
+- **Platform Admin, first slice (2026-12-17, Omor):** separate app `frontend/apps/platform` (port 5175, own `platform` token, 12 h) for DineFlow staff: overview, restaurant list with compare, per-restaurant monitoring, add/edit/suspend/activate, activity log (`Modules/Platform`, `platform_audit_logs`, `tenants.status`). Subscriptions, SMS/WhatsApp usage and system health are shown as "not set up yet", never as numbers. Next, in Omor's order: AI management and messaging (credentials encrypted in the DB, key in `.env`, shown masked), subscriptions, monitoring. The old platform list inside the restaurant dashboard is gone.
+
+- **Platform finance (2026-12-17, Omor):** design and rules in `docs/PLATFORM_FINANCE.md`. Done: staff roles and permissions (`platform_roles`, `platform.can:` middleware, Super admin built in), appearance panel, plans, subscriptions, invoices, payments, refunds, daily `dineflow:billing-cycle`, finance cards on the platform overview (`Modules/PlatformFinance`). Phase 4 done: finance categories, expenses (incurred vs paid, private attachments, recurring via `dineflow:recurring-expenses`), other income, accounts, transfers, revenue summary. Stage 8 done: owner "Help and subscription" (tickets, subscription requests) and platform "Support center" with a bell (`Modules/Support`, `docs/SUPPORT_REQUESTS.md`); a request never changes a plan: approve issues an invoice, paying it confirms, staff then Process. Next: profit and loss, shareholders and commissions, usage and settings. Net profit stays not set up until the P&L phase. Backend packages cannot be installed in the cloud session, so backend tests run in CI.
+
+- **Platform finance, Phases 5 to 7 (2026-12-21, Omor):** profit and loss with drill-down to records (`Recognition`, earned only for served days); shareholders, share ledger, investments, distributions and commissions (`Ownership`, `Http/{Equity,Distribution,Commission}Controller`); settings, encrypted credentials (`PLATFORM_CREDENTIALS_KEY`), usage and costs, online invoice payment through a gateway interface (mock now, SSLCommerz stub). Test payments are flagged and kept out of cash. Notes in `docs/PLATFORM_FINANCE.md`. Platform app restyled denser (kit + `index.css`).
+
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
@@ -56,8 +71,17 @@ Read this file at session start; open other docs only for the current task. Upda
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
 - [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
 
+- [ ] AI reply quality (Omor's chat, 2026-12-17), to fix later:
+  - Groq (`gpt-oss-20b`, the fallback) ignores prompt rules (bullet lists); its reply then went into history and Gemini copied the style. List replies are now tidied in `ReplyBuilder`, but Groq stays weak.
+  - Partial data answers are blunt ("Kacchi Biryani has a spicy tag"): the prompt rule did not take effect with Gemini.
+  - The quick request "Ask how spicy" asks about spice for a dish with no spice option, and a following "kacchi" added it to the cart.
+  - The guard's canned fallbacks ("no specials or offers recorded") can answer a different question than the guest asked.
+  - Demo dishes mostly lack spice level, ingredients and dietary data, which limits answers.
+  - Groq streaming shows 0 tokens in Usage.
+- [ ] AI replies: usually 2 to 8 s on the free tier, sometimes 15 s (targets were 2 to 5 s); Groq reports no token counts when streaming
+
 ## 4. Errors faced (open)
-- Host port 5432 is used by native Windows PostgreSQL (14, 19). Docker Postgres is on 5433. Don't stop those services without asking.
+- Host port 5432 is used by native Windows PostgreSQL (14, 19). Docker Postgres is on 5434 (5433 is a native service too). Don't stop those services without asking.
 - Host-side tools use `127.0.0.1` (`backend/.env`); containers get `postgres`/`redis`/`mailpit` from compose `environment:`.
 
 ## 5. Errors solved
@@ -75,7 +99,10 @@ Read this file at session start; open other docs only for the current task. Upda
 - **`User` not mass-assignable** (`tenant_id`, `role`) → set explicitly in code; factories `make()` then assign.
 - **GD missing** for real image uploads → added `gd` to `docker/php/Dockerfile`.
 - **Overwrote Omor's existing `frontend/` (PR #2, b201969) while scaffolding.** Restored with `git checkout -- frontend` before any commit; nothing lost. Rule: inspect the tree before creating files. Verified after restore: frozen install, typecheck, 9 tests, build all pass.
+- **AI waiter "not available"** (2026-12-14), three causes in turn: migration not run on the dev DB; nginx still on its old config (after changing `docker/nginx/default.conf`: `docker compose -f docker/compose.yml restart nginx`); Gemini 400 on tool schemas (no `.positive()` or `z.record` in tool inputs). The real reason is in `logs ai`.
 - A stuck `docker compose build` ran >30 min; killed, rebuilt with `--progress=plain` (done in <1 min).
+
+- AI turns timing out: free-tier calls sometimes stall 15 s; `agent.ts` abandons a silent call after 4 s when a fallback exists, else 7 s (`AI_CALL_TIMEOUT_MS`), and hands over or retries once. After editing `ai-service/`, rebuild: `docker compose -f docker/compose.yml --profile ai up -d --build ai`.
 
 ## Dev env (Docker, Windows + Docker Desktop + WSL 2)
 Secrets: `docker/.env` (`DB_PASSWORD`) and `backend/.env` (gitignored); copy from `docker/.env.example`.
@@ -86,7 +113,7 @@ docker compose -f docker/compose.yml exec app php artisan migrate
 docker compose -f docker/compose.yml exec app php artisan db:seed --class=UrbanPlateSeeder
 docker compose -f docker/compose.yml exec app php vendor/bin/pest    # PostgreSQL dineflow_test
 ```
-URLs: API `http://localhost:8000/api/v1` · Mailpit `http://localhost:8025` · Postgres `127.0.0.1:5433`, Redis `6379`.
+URLs: API `http://localhost:8000/api/v1` · Mailpit `http://localhost:8025` · Postgres `127.0.0.1:5434`, Redis `6379`.
 Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner approval only.
 
 ## 6. Do's / Don'ts
@@ -119,7 +146,7 @@ Vendor is in named volume `backend_vendor`. `down -v` deletes pgdata: owner appr
 Wrap new screen text in `tr()` from `@dineflow/i18n` and add the Bangla to `packages/i18n/src/bn.ts`.
 `frontend/` pnpm workspace (Node 22+; pnpm 12 works). Both apps use the real API; `packages/mocks` holds types, the demo menu and `formatMoney`.
 Design system (2026-12-12 redesign): all looks come from theme tokens in `packages/theme`; `AppearancePanel` edits them;
-glass `Assistant` in `packages/ui` takes a `respond` provider. Its replies are a **mock** (`apps/*/src/brain.ts`); real AI stays deferred.
+glass `Assistant` in `packages/ui` takes a `respond` provider; the customer app wires it to the server's AI waiter (`apps/customer/src/assistant/live.tsx`). The old keyword mock is gone.
 ```
 cd frontend && pnpm install --frozen-lockfile
 pnpm dev:customer    # http://localhost:5173  (/t/{token} = real menu and ordering)

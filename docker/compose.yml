@@ -100,6 +100,31 @@ services:
     depends_on:
       e2e-db: { condition: service_completed_successfully }
 
+  # AI waiter sidecar (Node.js + LangChain.js). Off by default so the normal stack is unchanged:
+  #   docker compose -f docker/compose.yml --profile ai up -d ai
+  # It has no database credentials and publishes no port. Keys live in docker/.env.
+  ai:
+    profiles: [ ai ]
+    build: { context: ../ai-service }
+    image: dineflow-ai:local
+    environment:
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      AI_ALLOW_PAID: ${AI_ALLOW_PAID:-false}
+      AI_GEMINI_MODEL: ${AI_GEMINI_MODEL:-gemini-3.5-flash-lite}
+      AI_GROQ_MODEL: ${AI_GROQ_MODEL:-openai/gpt-oss-20b}
+      # A second free provider for when the first stalls or is out of quota. Empty turns it off.
+      AI_FALLBACK_PROVIDER: ${AI_FALLBACK_PROVIDER-groq}
+      AI_CALL_TIMEOUT_MS: ${AI_CALL_TIMEOUT_MS:-7000}
+      # Optional stronger model of the main provider for involved messages only.
+      AI_STRONG_MODEL: ${AI_STRONG_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      AI_INTERNAL_SECRET: ${AI_INTERNAL_SECRET:-}
+      LARAVEL_INTERNAL_URL: http://nginx:8081
+    expose: [ "3000" ]
+    read_only: true
+    restart: unless-stopped
+
   nginx:
     image: nginx:1.27-alpine
     ports: [ "8000:80" ]
@@ -118,8 +143,8 @@ services:
       POSTGRES_DB: dineflow
       POSTGRES_USER: dineflow
       POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in docker/.env}
-    # Host port 5433: 5432 is used by a native Windows PostgreSQL service.
-    ports: [ "5433:5432" ]
+    # Host port 5434: 5432 and 5433 are used by native Windows PostgreSQL services.
+    ports: [ "5434:5432" ]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro

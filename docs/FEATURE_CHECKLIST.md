@@ -25,7 +25,7 @@ Checked by hand on localhost: QR link → order with mock OTP → diner tracking
 
 ## 0. Foundation (Phase 0)
 - ✅ **Monorepo layout** — `backend/` (Laravel), `frontend/` (pnpm), `docker/`, `docs/`.
-- ✅ **Docker dev stack** — app (php-fpm), queue, Nginx on :8000, Postgres 17 on host :5433 (5432 is taken by Windows Postgres), Redis, Mailpit on :8025.
+- ✅ **Docker dev stack** — app (php-fpm), queue, Nginx on :8000, Postgres 17 on host :5434 (5432 and 5433 are taken by Windows Postgres), Redis, Mailpit on :8025.
 - ✅ **Laravel 13 API + Sanctum + Pest 4** — tests run on PostgreSQL `dineflow_test`; the test base refuses any non-`_test` database.
 - ✅ **Tenancy core** — `TenantContext` (fails closed), `BelongsToTenant` (adds tenant scope and fills tenant_id), `SetTenantFromUser` middleware.
 - ✅ **Money** — integer minor units; basis-point percent, rounded half-up.

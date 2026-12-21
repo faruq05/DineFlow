@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { restaurant } from "@dineflow/mocks";
 import { defaultTheme, mergeTheme, useTheme, type ThemePatch } from "@dineflow/theme";
-import { Assistant, Button, Icon, LangSwitch, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
-import { api, ApiError, session, toOrder, type ApiOrder, type ServiceRequest } from "./api";
-import { staffReply } from "./brain";
+import { Button, Icon, LangSwitch, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
+import { api, ApiError, session, type ApiOrder, type ServiceRequest } from "./api";
 import { Login } from "./Login";
-import { Platform } from "./pages/Platform";
+import { AiWaiter } from "./pages/AiWaiter";
 import { Kitchen, Pipeline } from "./pages/Board";
 import { Coupons } from "./pages/Coupons";
+import { Offers } from "./pages/Offers";
 import { Floor } from "./pages/Floor";
 import { History } from "./pages/History";
 import { MenuEditor } from "./pages/MenuEditor";
@@ -17,17 +17,19 @@ import { Overview } from "./pages/Overview";
 import { Cancellations, Cashier } from "./pages/Money";
 import { Activity, Alerts, Report } from "./pages/Office";
 import { Reviews } from "./pages/Reviews";
+import { Subscription } from "./pages/Subscription";
+import { Support, TicketPage } from "./pages/Support";
 import { QrTables } from "./pages/QrTables";
 import { SettingsPage, type RestaurantSettings } from "./pages/Settings";
 import { TakeOrder } from "./pages/TakeOrder";
 
 type Role = "owner" | "waiter" | "kitchen";
-type Me = { name: string; role: Role | "platform_admin" };
+type Me = { name: string; role: Role };
 const ALL: Role[] = ["owner", "waiter", "kitchen"];
 const FLOOR: Role[] = ["owner", "waiter"];
 const OWNER: Role[] = ["owner"];
 
-type Group = "Service" | "Manage" | "Insights";
+type Group = "Service" | "Manage" | "Insights" | "Help";
 const NAV: { to: string; label: string; short?: string; icon: IconName; roles: Role[]; group: Group }[] = [
   { to: "/overview", label: tr("Overview"), icon: "home", roles: FLOOR, group: "Service" },
   { to: "/tables", label: tr("Table floor"), short: tr("Tables"), icon: "table", roles: FLOOR, group: "Service" },
@@ -38,13 +40,17 @@ const NAV: { to: string; label: string; short?: string; icon: IconName; roles: R
   { to: "/history", label: tr("Order history"), icon: "clock", roles: FLOOR, group: "Manage" },
   { to: "/cancellations", label: tr("Cancel and refund"), icon: "undo", roles: FLOOR, group: "Manage" },
   { to: "/menu", label: tr("Menu editor"), short: tr("Menu"), icon: "book", roles: ALL, group: "Manage" },
+  { to: "/offers", label: tr("Offers"), icon: "spark", roles: OWNER, group: "Manage" },
   { to: "/coupons", label: tr("Coupons"), icon: "coin", roles: OWNER, group: "Manage" },
+  { to: "/ai-waiter", label: tr("AI Waiter"), icon: "spark", roles: OWNER, group: "Manage" },
   { to: "/qr", label: tr("QR management"), icon: "qr", roles: OWNER, group: "Manage" },
   { to: "/settings", label: tr("Settings"), icon: "settings", roles: OWNER, group: "Manage" },
   { to: "/report", label: tr("Daily report"), icon: "chart", roles: OWNER, group: "Insights" },
   { to: "/reviews", label: tr("Reviews"), icon: "heart", roles: OWNER, group: "Insights" },
   { to: "/alerts", label: tr("Notifications"), short: tr("Alerts"), icon: "bell", roles: ALL, group: "Insights" },
   { to: "/activity", label: tr("Activity log"), icon: "log", roles: OWNER, group: "Insights" },
+  { to: "/help/support", label: tr("Support tickets"), short: tr("Support"), icon: "orders", roles: OWNER, group: "Help" },
+  { to: "/help/subscription", label: tr("Subscription"), icon: "card", roles: OWNER, group: "Help" },
 ];
 const HOME: Record<Role, string> = { owner: "/overview", waiter: "/overview", kitchen: "/kitchen" };
 /** The four destinations kept within thumb reach on phones. */
@@ -56,7 +62,7 @@ export function App() {
   return <Account onSignOut={() => { session.set(null); setSignedIn(false); }} />;
 }
 
-/** A platform admin has no restaurant, so they get their own page instead of the restaurant workspace. */
+/** Restaurant staff only: DineFlow's own staff sign in to the separate platform app. */
 function Account({ onSignOut }: { onSignOut: () => void }) {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
@@ -75,11 +81,9 @@ function Account({ onSignOut }: { onSignOut: () => void }) {
   }, []);
 
   if (!me) return <StateScreen busy icon="table" title={tr("Opening your workspace")}>{failed ? tr("Can’t reach the server. Retrying…") : tr("One moment…")}</StateScreen>;
-  const leave = () => { void api("/auth/logout", { method: "POST" }).catch(() => {}); onSignOut(); };
-  if (me.role === "platform_admin") return <Platform name={me.name} onSignOut={leave} />;
   return (
     <BrowserRouter>
-      <Shell me={{ name: me.name, role: me.role }} onSignOut={onSignOut} />
+      <Shell me={me} onSignOut={onSignOut} />
     </BrowserRouter>
   );
 }
@@ -95,6 +99,7 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
   const [settings, setSettings] = useState<RestaurantSettings | null>(null);
   const [offline, setOffline] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [helpUnread, setHelpUnread] = useState(0);
   const signOut = useRef(onSignOut);
   signOut.current = onSignOut;
 
@@ -121,6 +126,16 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
     return () => clearInterval(timer);
   }, [applySettings, refresh, fail, setTheme]);
 
+  // Replies and decisions from DineFlow, for the owner. Read now and then; it does not need the fast board refresh.
+  const loadHelp = useCallback(() => {
+    if (me.role === "owner") void api<{ unread: number }>("/dashboard/help/notifications").then((r) => setHelpUnread(r.unread), () => {});
+  }, [me.role]);
+  useEffect(() => {
+    loadHelp();
+    const timer = setInterval(() => { if (!document.hidden) loadHelp(); }, 30000);
+    return () => clearInterval(timer);
+  }, [loadHelp]);
+
   useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [pathname]);
 
   if (!settings) return <StateScreen busy icon="table" title={tr("Opening your workspace")}>{offline ? tr("Can’t reach the server. Retrying…") : tr("One moment…")}</StateScreen>;
@@ -128,17 +143,17 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
   const role = me.role;
   const nav = NAV.filter((n) => n.roles.includes(role));
   const alerts = requests.length + orders.filter((o) => o.status === "New").length;
-  const badge = (to: string) => (to === "/alerts" && alerts > 0 ? alerts : null);
+  const badge = (to: string) => (to === "/alerts" && alerts > 0 ? alerts : to.startsWith("/help/") && helpUnread > 0 ? helpUnread : null);
   const allow = (to: string, element: React.ReactNode) => (nav.some((n) => n.to === to) ? element : <Navigate to={HOME[role]} replace />);
   const leave = () => { void api("/auth/logout", { method: "POST" }).catch(() => {}); onSignOut(); };
 
   const links = (dark: boolean) => (
     <div className="grid gap-4">
-      {(["Service", "Manage", "Insights"] as const).map((group) => {
+      {(["Service", "Manage", "Insights", "Help"] as const).map((group) => {
         const items = nav.filter((n) => n.group === group);
         return items.length === 0 ? null : (
           <div key={group}>
-            <p className={cx("df-eyebrow mb-1.5 px-3", dark ? "opacity-55" : "text-muted")}>{tr(group)}</p>
+            <p className={cx("df-eyebrow mb-1.5 px-3", dark ? "opacity-55" : "text-muted")}>{group === "Help" ? tr("Help and subscription") : tr(group)}</p>
             <ul className="grid gap-0.5">
               {items.map((n) => (
                 <li key={n.to}>
@@ -214,12 +229,17 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
           <Route path="/bills" element={allow("/bills", <Cashier />)} />
           <Route path="/cancellations" element={allow("/cancellations", <Cancellations orders={orders} refresh={refresh} owner={role === "owner"} />)} />
           <Route path="/menu" element={<MenuEditor owner={role === "owner"} />} />
+          <Route path="/offers" element={allow("/offers", <Offers />)} />
           <Route path="/coupons" element={allow("/coupons", <Coupons />)} />
+          <Route path="/ai-waiter" element={allow("/ai-waiter", <AiWaiter />)} />
           <Route path="/qr" element={allow("/qr", <QrTables owner />)} />
           <Route path="/report" element={allow("/report", <Report />)} />
           <Route path="/alerts" element={<Alerts orders={orders} requests={requests} refresh={refresh} />} />
           <Route path="/reviews" element={allow("/reviews", <Reviews />)} />
           <Route path="/activity" element={allow("/activity", <Activity />)} />
+          <Route path="/help/support" element={allow("/help/support", <Support onRead={loadHelp} />)} />
+          <Route path="/help/support/:id" element={allow("/help/support", <TicketPage onRead={loadHelp} />)} />
+          <Route path="/help/subscription" element={allow("/help/subscription", <Subscription onRead={loadHelp} />)} />
           <Route path="/settings" element={allow("/settings", <SettingsPage settings={settings} onSaved={applySettings} />)} />
           <Route path="*" element={<Navigate to={HOME[role]} replace />} />
         </Routes>
@@ -234,19 +254,6 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
           </NavLink>
         ))}
       </nav>
-
-      {/* Kept off the till, order and form screens so it never covers their buttons. */}
-      {["/overview", "/tables", "/orders", "/alerts"].includes(pathname) && (
-        <Assistant title={tr("Service assistant")} note={tr("Demo assistant · reads the live orders, changes nothing")} storageKey="dineflow.dashboard.assistant"
-          greeting={<>{tr("Ask about")}{" "}<span className="text-primary">{tr("orders or a table.")}</span></>} placeholder={tr("Try “Table 4”")}
-          quickStarts={[
-            { icon: "clock", label: tr("Who is waiting longest?"), prompt: "Who is waiting longest?" },
-            { icon: "bill", label: tr("Unpaid bills"), prompt: "Summary of unpaid bills" },
-            { icon: "table", label: tr("Table 4"), prompt: "Table 4" },
-            { icon: "orders", label: tr("Open orders"), prompt: "What orders are open?" },
-          ]}
-          respond={(p) => staffReply(p, orders.map(toOrder), go)} />
-      )}
     </div>
   );
 }

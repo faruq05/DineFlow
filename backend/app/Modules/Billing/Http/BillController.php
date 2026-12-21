@@ -66,7 +66,10 @@ class BillController extends Controller
         $payments = Payment::query()->whereIn('status', ['Paid', 'Refunded'])->latest('id')->limit(50)->get();
         $orders = Order::query()->whereIn('payment_id', $payments->modelKeys())->orderBy('id')->get()->groupBy('payment_id');
 
+        $bills = TableSession::query()->whereIn('id', $payments->pluck('table_session_id'))->get()->keyBy('id');
+
         return response()->json(['data' => $payments->map(fn (Payment $p) => BillingService::payload($p) + [
+            'bill' => $bills->get($p->table_session_id)?->bill_snapshot,
             'table' => $orders->get($p->id)?->first()?->table_name,
             'orders' => $orders->get($p->id, collect())->map(fn ($o) => '#'.$o->number)->values(),
         ])]);

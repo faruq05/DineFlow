@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Platform\Models\PlatformRole;
 
 function signupOwner(string $restaurant): array
 {
@@ -16,6 +17,7 @@ function bearer(string $role): array
     $user = User::factory()->make();
     $user->tenant_id = null;
     $user->role = $role;
+    $user->platform_role_id = $role === 'platform_admin' ? PlatformRole::superAdmin()->id : null;
     $user->save();
 
     return ['Authorization' => 'Bearer '.$user->createToken('t')->plainTextToken];

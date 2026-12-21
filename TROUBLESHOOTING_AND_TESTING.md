@@ -12,7 +12,7 @@ Legend: **Verified** means someone ran it and saw the result. **Reviewed** means
 
 | Issue | Root cause | Fix | Status |
 |---|---|---|---|
-| Host port 5432 in use | Native Windows PostgreSQL (14 and 19) listens on 5432 | Docker Postgres is mapped to host **5433**. Do not stop the native services without asking. | Fixed |
+| Host port 5432 in use | Native Windows PostgreSQL (14 and 19) listens on 5432 | Docker Postgres is mapped to host **5434** (5433 is also a native service). Do not stop the native services without asking. | Fixed |
 | `docker compose build` hangs for 30+ min | Stuck build output | Rebuild with `--progress=plain` (finished in under a minute) | Fixed |
 | Commands hang, Docker unresponsive | Docker Desktop stuck | Start it from the CLI | Fixed |
 | `queue` service fails to start | Compose service had `image` but no `build` | Added `build` | Fixed |
@@ -23,9 +23,9 @@ Useful commands (CMD):
 
 ```bat
 docker desktop start
-docker compose -f docker\compose.yml up -d
-docker compose -f docker\compose.yml ps
-docker compose -f docker\compose.yml logs --tail=100 app
+docker compose -f docker/compose.yml up -d
+docker compose -f docker/compose.yml ps
+docker compose -f docker/compose.yml logs --tail=100 app
 ```
 
 ### 1.2 Composer and dependency installation
@@ -42,8 +42,8 @@ docker compose -f docker\compose.yml logs --tail=100 app
 Install and test (CMD):
 
 ```bat
-docker compose -f docker\compose.yml run --rm app composer install
-docker compose -f docker\compose.yml exec app php artisan migrate
+docker compose -f docker/compose.yml run --rm app composer install
+docker compose -f docker/compose.yml exec app php artisan migrate
 ```
 
 ### 1.3 Git branch sync and merge conflicts
@@ -92,11 +92,26 @@ Note: `OpenApiTest` also needs `POST /t/{token}/guests` in `docs/openapi.json`. 
 The E2E stack needs `e2e-db` (creates `dineflow_e2e`) and `api-e2e` (port 8010). Neither runs with a plain `up -d`.
 
 ```bat
-docker compose -f docker\compose.yml --profile e2e up -d e2e-db api-e2e
+docker compose -f docker/compose.yml --profile e2e up -d e2e-db api-e2e
 curl http://127.0.0.1:8010/up
 ```
 
 Check that `/up` answers before running the browser tests.
+
+### 1.8 `Could not open input file: vendor\bin\pest`
+
+| Issue | Root cause | Fix | Status |
+|---|---|---|---|
+| Pest "cannot open input file" inside the app container | The path after `docker compose exec app php` runs inside the Linux container, where `\` is not a path separator. A Windows-style `vendor\bin\pest` names a file that does not exist. | Use forward slashes for every path inside the container: `php vendor/bin/pest`. Windows-side paths such as `-f docker/compose.yml` also accept forward slashes. | Fixed (docs had the wrong form) |
+
+If it still fails with forward slashes, check that dependencies are installed in the `backend_vendor` volume:
+
+```bat
+docker compose -f docker/compose.yml exec app ls vendor/bin/pest
+docker compose -f docker/compose.yml run --rm app composer install
+```
+
+`composer install` only fills the volume. It does not delete it or the database.
 
 ---
 
@@ -137,7 +152,8 @@ Reviewed at `25b85be` by reading `backend/app` and the tests. The review did not
 
 | Suite | Result | Where run | Command |
 |---|---|---|---|
-| Pest backend (PostgreSQL `dineflow_test`) | Passed | Omor's machine, Docker, after `25b85be` | `docker compose -f docker\compose.yml exec app php vendor\bin\pest` |
+| Pest backend (PostgreSQL `dineflow_test`) | Passed | Omor's machine, Docker, after `25b85be` | `docker compose -f docker/compose.yml exec app php vendor/bin/pest` |
+| Pest backend after the AI waiter Laravel side (`597db74`+) | 118 passed, no errors (owner's machine, 2026-12-14) | Owner's machine, Docker | `docker compose -f docker/compose.yml exec app php vendor/bin/pest` |
 | Playwright E2E | 3 of 3 passed | Omor's machine, after the `e2e` profile was started | see below |
 | Frontend unit tests | Passed (api-client 3/3, theme 10/10, i18n 2/2, mocks 5/5, ui 6/6, dashboard 3/3). Customer app result not captured in the last run. | Sandbox | `cd frontend` then `pnpm test` |
 | Typecheck | Passed after the merge | Sandbox | `cd frontend` then `pnpm -r typecheck` |
@@ -154,7 +170,7 @@ Reviewed at `25b85be` by reading `backend/app` and the tests. The review did not
 Start the E2E stack once:
 
 ```bat
-docker compose -f docker\compose.yml --profile e2e up -d e2e-db api-e2e
+docker compose -f docker/compose.yml --profile e2e up -d e2e-db api-e2e
 ```
 
 Run the browser tests:
@@ -169,7 +185,7 @@ Use `--trace on` only to debug a failure. Tracing slows the run.
 Run the backend suite:
 
 ```bat
-docker compose -f docker\compose.yml exec app php vendor\bin\pest
+docker compose -f docker/compose.yml exec app php vendor/bin/pest
 ```
 
 Run frontend checks:
