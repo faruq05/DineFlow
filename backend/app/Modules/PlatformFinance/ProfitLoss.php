@@ -4,6 +4,7 @@ namespace App\Modules\PlatformFinance;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * DineFlow's profit and loss for a period, in the platform currency.
