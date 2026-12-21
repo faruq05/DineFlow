@@ -56,5 +56,14 @@ export const graphite: Theme = {
     primaryForeground: "#0b1530", secondaryForeground: "#052e2b" },
 };
 
-export const presets: Theme[] = [warmBistro, deepForest, espresso, sunlitOat, softFlat, slate, graphite];
+/** Platform Admin default: deep pine on cool alabaster, with white data cards and hairline borders. */
+export const platformPine: Theme = {
+  ...shared, id: "platform-pine", name: "Platform Pine", mode: "light", radius: 10, elevation: "soft", borderWidth: 1, density: 1,
+  typography: { fontSans: font("commissioner"), fontDisplay: font("albert-sans"), baseSize: 15, headingWeight: 600 },
+  colors: { background: "#f8faf8", surface: "#ffffff", foreground: "#191c1c", muted: "#3f4947", border: "#bec9c7",
+    primary: "#004541", secondary: "#4a6360", accent: "#8fd3cc", success: "#15803d", warning: "#b45309", danger: "#ba1a1a",
+    primaryForeground: "#ffffff", secondaryForeground: "#ffffff" },
+};
+
+export const presets: Theme[] = [warmBistro, deepForest, espresso, sunlitOat, softFlat, slate, graphite, platformPine];
 export const defaultTheme = warmBistro;
