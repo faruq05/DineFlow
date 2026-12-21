@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use App\Modules\Menu\Models\MenuItem;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\DB;
