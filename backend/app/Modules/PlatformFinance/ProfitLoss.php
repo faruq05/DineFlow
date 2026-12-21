@@ -53,12 +53,14 @@ class ProfitLoss
         $setUp = (new Books)->isSetUp();
 
         // Subscription invoices for every restaurant that has one overlapping the period, so a plan change is seen with its neighbour.
-        $subs = DB::table('platform_invoices')->where('kind', 'subscription')->where('status', '<>', 'void')
-            ->whereIn('tenant_id', DB::table('platform_invoices')->where('kind', 'subscription')->where('status', '<>', 'void')
+        $subs = DB::table('platform_invoices as i')->leftJoin('platform_subscriptions as s', 's.id', '=', 'i.subscription_id')
+            ->where('i.kind', 'subscription')->where('i.status', '<>', 'void')
+            ->whereIn('i.tenant_id', DB::table('platform_invoices')->where('kind', 'subscription')->where('status', '<>', 'void')
                 ->where('period_start', '<', $until)->where('period_end', '>', $from)->select('tenant_id'))
-            ->get(['id', 'tenant_id', 'total_minor', 'period_start', 'period_end'])
+            ->get(['i.id', 'i.tenant_id', 'i.total_minor', 'i.period_start', 'i.period_end', 's.status as sub_status', 's.canceled_at'])
             ->map(fn ($r) => ['id' => (int) $r->id, 'tenant_id' => (int) $r->tenant_id, 'total_minor' => (int) $r->total_minor,
-                'period_start' => substr((string) $r->period_start, 0, 10), 'period_end' => substr((string) $r->period_end, 0, 10)])->all();
+                'period_start' => substr((string) $r->period_start, 0, 10), 'period_end' => substr((string) $r->period_end, 0, 10),
+                'cut_at' => $r->sub_status === 'canceled' && $r->canceled_at !== null ? substr((string) $r->canceled_at, 0, 10) : null])->all();
         $subscriptionRevenue = Recognition::byMonth($subs, $from, $to);
 
         $otherRevenue = [];

@@ -111,7 +111,7 @@ export function ProfitLoss() {
         </Panel>
         <Panel title={tr("How these are worked out")}>
           <ul className="grid gap-2 text-sm">
-            <li><b>{tr("Subscriptions")}:</b> {tr("each invoice is spread evenly over the days it covers. A plan change ends the old period on the day the new one starts, so no day is counted twice.")}</li>
+            <li><b>{tr("Subscriptions")}:</b> {tr("each invoice is spread evenly over its paid period, and only the days it was served are earned. A plan change ends the old period on the day the new one starts, and a cancellation stops service that day. Unused days are not earned.")}</li>
             <li><b>{tr("Other revenue")}:</b> {tr("setup, add-on and other invoices on the day issued, and other income on the day received.")}</li>
             <li><b>{tr("Direct costs")}:</b> {tr("expenses in categories marked direct, such as hosting, AI usage and SMS, on the day incurred.")}</li>
             <li><b>{tr("Gross profit")}</b> = {tr("revenue − direct costs")}.</li>

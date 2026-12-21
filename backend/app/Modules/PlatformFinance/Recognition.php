@@ -12,7 +12,8 @@ use Carbon\CarbonImmutable;
 class Recognition
 {
     /**
-     * @param  list<array{id: int, tenant_id: int, total_minor: int, period_start: string, period_end: string}>  $invoices  Y-m-d dates, not void
+     * @param  list<array{id: int, tenant_id: int, total_minor: int, period_start: string, period_end: string, cut_at: ?string}>  $invoices
+     *         Y-m-d dates, not void. cut_at is the day an immediate cancellation took effect, or null.
      * @return array<string, int> month (YYYY-MM) => minor units earned in that month, counting only days from $from to $to (Y-m-d)
      */
     public static function byMonth(array $invoices, string $from, string $to): array
@@ -27,12 +28,16 @@ class Recognition
             usort($list, fn (array $a, array $b) => [$a['period_start'], $a['id']] <=> [$b['period_start'], $b['id']]);
             foreach ($list as $i => $invoice) {
                 $start = $invoice['period_start'];
-                $end = $invoice['period_end'];
-                // The next period for this restaurant takes over from the day it starts.
-                if (isset($list[$i + 1]) && $list[$i + 1]['period_start'] < $end) {
-                    $end = max($start, $list[$i + 1]['period_start']);
+                $stop = $invoice['period_end'];
+                // The next period for this restaurant takes over from the day it starts (a plan change clips the old one).
+                if (isset($list[$i + 1]) && $list[$i + 1]['period_start'] < $stop) {
+                    $stop = max($start, $list[$i + 1]['period_start']);
                 }
-                foreach (self::spread((int) $invoice['total_minor'], $start, $end, $from, $to) as $day => $amount) {
+                // An immediate cancellation stops service on the day it took effect.
+                if ($invoice['cut_at'] !== null && $invoice['cut_at'] < $stop) {
+                    $stop = max($start, $invoice['cut_at']);
+                }
+                foreach (self::spread((int) $invoice['total_minor'], $start, $invoice['period_end'], $stop, $from, $to) as $day => $amount) {
                     $month = substr($day, 0, 7);
                     $months[$month] = ($months[$month] ?? 0) + $amount;
                 }
@@ -44,27 +49,25 @@ class Recognition
     }
 
     /**
-     * Shares one total over the days from $start up to $end (exclusive), keeping only days inside $from..$to.
-     * Whole minor units only: the remainder goes to the first days, so the shares add up to the total exactly.
+     * The total is shared over the days of the whole paid period, and only the days up to $stop are earned.
+     * A cut-off period therefore never earns more than the service it delivered: the rest stays unearned (deferred).
+     * Whole minor units only: the remainder goes to the first days, so the shares of a full period add up to the total exactly.
      *
-     * @return array<string, int> day (Y-m-d) => minor units
+     * @return array<string, int> day (Y-m-d) => minor units earned that day
      */
-    private static function spread(int $total, string $start, string $end, string $from, string $to): array
+    private static function spread(int $total, string $start, string $end, string $stop, string $from, string $to): array
     {
         $startDay = CarbonImmutable::parse($start, 'UTC');
-        $days = (int) round($startDay->diffInDays(CarbonImmutable::parse($end, 'UTC'), false));
-
-        if ($days <= 0) {
-            // A period cut off the day it starts earns its whole total that day, so nothing is lost.
-            $day = $startDay->toDateString();
-
-            return $day >= $from && $day <= $to ? [$day => $total] : [];
+        $fullDays = (int) round($startDay->diffInDays(CarbonImmutable::parse($end, 'UTC'), false));
+        $earnedDays = (int) round($startDay->diffInDays(CarbonImmutable::parse($stop, 'UTC'), false));
+        if ($fullDays <= 0 || $earnedDays <= 0) {
+            return [];
         }
 
-        $base = intdiv($total, $days);
-        $extra = $total % $days;
+        $base = intdiv($total, $fullDays);
+        $extra = $total % $fullDays;
         $out = [];
-        for ($k = 0; $k < $days; $k++) {
+        for ($k = 0; $k < $earnedDays; $k++) {
             $day = $startDay->addDays($k)->toDateString();
             if ($day < $from || $day > $to) {
                 continue;

@@ -7,38 +7,46 @@ use Carbon\CarbonImmutable;
 
 it('spreads an invoice total over its days so the shares add up to the total exactly', function () {
     // 31 days, 3100 minor units: 100 a day across January, none outside the window.
-    $months = Recognition::byMonth([['id' => 1, 'tenant_id' => 1, 'total_minor' => 3100, 'period_start' => '2026-01-01', 'period_end' => '2026-02-01']], '2026-01-01', '2026-12-31');
+    $months = Recognition::byMonth([['id' => 1, 'tenant_id' => 1, 'total_minor' => 3100, 'period_start' => '2026-01-01', 'period_end' => '2026-02-01', 'cut_at' => null]], '2026-01-01', '2026-12-31');
     expect($months)->toBe(['2026-01' => 3100]);
 
     // 10 days with a remainder of 5: the first five days get one extra unit, and the total still matches.
-    $sum = Recognition::byMonth([['id' => 2, 'tenant_id' => 1, 'total_minor' => 105, 'period_start' => '2026-03-01', 'period_end' => '2026-03-11']], '2026-01-01', '2026-12-31');
+    $sum = Recognition::byMonth([['id' => 2, 'tenant_id' => 1, 'total_minor' => 105, 'period_start' => '2026-03-01', 'period_end' => '2026-03-11', 'cut_at' => null]], '2026-01-01', '2026-12-31');
     expect($sum)->toBe(['2026-03' => 105]);
 });
 
 it('counts only the days inside the window', function () {
     // 31 days, 3100: January 1 to 15 is 15 days, so 1500 of it falls in this window.
-    $part = Recognition::byMonth([['id' => 3, 'tenant_id' => 1, 'total_minor' => 3100, 'period_start' => '2026-01-01', 'period_end' => '2026-02-01']], '2026-01-01', '2026-01-15');
+    $part = Recognition::byMonth([['id' => 3, 'tenant_id' => 1, 'total_minor' => 3100, 'period_start' => '2026-01-01', 'period_end' => '2026-02-01', 'cut_at' => null]], '2026-01-01', '2026-01-15');
     expect($part)->toBe(['2026-01' => 1500]);
 });
 
 it('never counts a day twice when a plan changes part way through a period', function () {
-    // A runs Jan 1 to Feb 1 (3100). B starts Jan 16 (3000, 31 days). A stops on Jan 16, so A earns for 15 days.
+    // A runs Jan 1 to Feb 1 (3100, 100 a day). B starts Jan 16 (3000 over 31 days). A stops on Jan 16, so it earns 15 days.
     $months = Recognition::byMonth([
-        ['id' => 1, 'tenant_id' => 9, 'total_minor' => 3100, 'period_start' => '2026-01-01', 'period_end' => '2026-02-01'],
-        ['id' => 2, 'tenant_id' => 9, 'total_minor' => 3000, 'period_start' => '2026-01-16', 'period_end' => '2026-02-16'],
+        ['id' => 1, 'tenant_id' => 9, 'total_minor' => 3100, 'period_start' => '2026-01-01', 'period_end' => '2026-02-01', 'cut_at' => null],
+        ['id' => 2, 'tenant_id' => 9, 'total_minor' => 3000, 'period_start' => '2026-01-16', 'period_end' => '2026-02-16', 'cut_at' => null],
     ], '2026-01-01', '2026-12-31');
-    // Total recognised is every invoice's total in full: 6100, not 3100 + 3000 for the overlap plus extra days.
-    expect(array_sum($months))->toBe(6100);
-    // January: A's 3100 over its 15 days, plus B's share of Jan 16 to 31 (16 days of 3000 over 31 days, 97 each).
-    expect($months['2026-01'])->toBe(3100 + 16 * 97);
+    // Earned: A's 15 days (1500) plus B's 31 days (3000). A's 16 unused days (1600) are not earned, so nothing is counted twice.
+    expect(array_sum($months))->toBe(4500);
+    // January: A's 1500 plus B's share of Jan 16 to 31 (16 of its 31 days, 97 each).
+    expect($months['2026-01'])->toBe(1500 + 16 * 97);
 });
 
-it('recognises a period cut off on the day it starts in full that day', function () {
+it('recognises nothing for a period cut off the day it starts, and the later period in full', function () {
     $months = Recognition::byMonth([
-        ['id' => 1, 'tenant_id' => 4, 'total_minor' => 1000, 'period_start' => '2026-05-01', 'period_end' => '2026-06-01'],
-        ['id' => 2, 'tenant_id' => 4, 'total_minor' => 3000, 'period_start' => '2026-05-01', 'period_end' => '2026-06-01'],
+        ['id' => 1, 'tenant_id' => 4, 'total_minor' => 1000, 'period_start' => '2026-05-01', 'period_end' => '2026-06-01', 'cut_at' => null],
+        ['id' => 2, 'tenant_id' => 4, 'total_minor' => 3000, 'period_start' => '2026-05-01', 'period_end' => '2026-06-01', 'cut_at' => null],
     ], '2026-01-01', '2026-12-31');
-    expect(array_sum($months))->toBe(4000);
+    expect(array_sum($months))->toBe(3000);
+});
+
+it('stops earning at an immediate cancellation and leaves the rest unearned', function () {
+    // 3100 for a 31-day period, cancelled on Jan 11: 10 days of service = 1000 earned, 2100 stays unearned.
+    $months = Recognition::byMonth([
+        ['id' => 1, 'tenant_id' => 7, 'total_minor' => 3100, 'period_start' => '2026-01-01', 'period_end' => '2026-02-01', 'cut_at' => '2026-01-11'],
+    ], '2026-01-01', '2026-12-31');
+    expect($months)->toBe(['2026-01' => 1000]);
 });
 
 it('only lets staff with reports.view read profit and loss', function () {

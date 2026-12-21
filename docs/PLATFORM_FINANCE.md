@@ -30,6 +30,48 @@ DineFlow is the vendor; restaurants are its customers. Everything here is **plat
 - **Ownership %** = holder shares ÷ total issued shares, as of a date, from the share ledger. **Distributable profit** = net profit for the period − already distributed; distributions pay by ownership % at the record date.
 - **Commission** = percent × basis (revenue collected / net profit / subscription revenue of referred restaurants) or fixed per period, calculated per period and stored as entries; outstanding = earned − paid.
 
+## Critical rules (Omor, 2026-12-21)
+These rules prevent wrong financial results. Every phase must keep them.
+
+| Event | Financial effect |
+|---|---|
+| Subscription invoice issued | Revenue recognised over the service period, not on issue |
+| Subscription payment received | Cash increases; receivable decreases |
+| Invoice remains unpaid | Receivable remains |
+| Refund processed | Cash decreases; refund reduces collected cash |
+| Expense incurred | Expense increases, whether paid or unpaid |
+| Expense paid | Cash decreases; payable decreases if previously recorded |
+| Account transfer | One account decreases, another increases; no revenue or expense |
+| Restaurant subscription cancelled | Stop future service-period recognition; keep revenue already earned |
+| Restaurant upgrade | Clip the overlapping service periods (the newer period takes over on its start day) |
+| Shareholder invests | Cash and shareholder capital increase; not revenue |
+| Shareholder receives distribution | Cash and distributable profit decrease; not an operating expense |
+| Commission earned | Commission liability increases; P&L expense treatment starts in Phase 6 |
+| Commission paid | Cash and outstanding commission decrease |
+
+**How the code applies them (Phase 5, `Modules/PlatformFinance/Recognition.php`):**
+- A subscription invoice's total is shared over the days of its whole paid period. Only days up to the point it stops (a plan change or an immediate cancellation) are earned. Earned days never exceed the service delivered; the rest stays **unearned (deferred)**.
+- Upgrade: the older period is clipped on the newer period's start day. Its days after that are not earned, and the newer period earns from its own start.
+- Immediate cancellation: service stops on the cancellation day. Revenue already earned stays earned. The unearned remainder is **not** recognised.
+- Open decision for Omor: what happens to the unearned remainder of a cancelled or upgraded period (refund, credit on the next invoice, or recognise on cancellation as non-refundable). Until he decides, it stays deferred and is shown as such, never as revenue.
+
+## Traceability (required for every figure)
+Every financial number the admin sees must open to the records that produced it. No typed totals, no duplicate accounting entries, and no figures that disagree with the transaction records.
+- Earned revenue → the invoices (with their service-period share) and other income records behind it.
+- Receivables → the unpaid invoice balances.
+- Expenses → the individual expense records.
+- Direct costs → the hosting, AI and messaging expense records.
+- Cash → the account transactions behind it.
+- Commission outstanding → the earned and paid commission records.
+- Shareholder distributions → the distribution entries.
+
+Each figure is computed from these records only. A drill-down endpoint returns the same records the total was summed from, so the two cannot drift apart.
+
+**Status (2026-12-21):**
+- Profit and loss (Phase 5): figures are computed from the records; the monthly table shows the rows behind each total. Drill-down from each figure to its records is **not built yet** and is the next item in Phase 5.
+- Overview, receivables and cash: computed from the records; drill-down to be added.
+- Shareholders, commissions and distributions (Phase 6): must be built to these rules from the start, with entries rather than totals.
+
 ## Validations
 Amounts > 0 integers; paid expense needs account + date; payment cannot exceed invoice balance; refund ≤ payment − prior refunds; transfer needs two different accounts of the same currency; ownership shares ≥ 0 and issued total > 0; distribution ≤ distributable; plan price per interval unique; one open subscription per restaurant.
 

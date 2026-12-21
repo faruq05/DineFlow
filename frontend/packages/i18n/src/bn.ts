@@ -679,7 +679,7 @@ export const bn: Record<string, string> = {
   "Transfers between accounts and profit distributions are not costs.": "হিসাবের মধ্যে স্থানান্তর ও লাভের বণ্টন খরচ নয়।",
   "What DineFlow earned, what it cost, and what was left.": "DineFlow কী আয় করেছে, কত খরচ হয়েছে, আর কী বাকি থেকেছে।",
   "all other expenses, on the day incurred.": "বাকি সব ব্যয়, যেদিন খরচ হয়েছে সেদিন।",
-  "each invoice is spread evenly over the days it covers. A plan change ends the old period on the day the new one starts, so no day is counted twice.": "প্রতিটি ইনভয়েস যতদিনের জন্য, ততদিনে সমানভাবে ভাগ হয়। প্ল্যান বদলালে নতুন মেয়াদ যেদিন শুরু হয়, পুরোনোটি সেদিন শেষ, তাই কোনো দিন দু'বার গোনা হয় না।",
+  "each invoice is spread evenly over its paid period, and only the days it was served are earned. A plan change ends the old period on the day the new one starts, and a cancellation stops service that day. Unused days are not earned.": "প্রতিটি ইনভয়েসের মূল্য পুরো পরিশোধিত মেয়াদে সমানভাবে ভাগ হয়, আর যতদিন সেবা দেওয়া হয়েছে শুধু ততদিনের আয় ধরা হয়। প্ল্যান বদলালে নতুন মেয়াদ যেদিন শুরু হয় পুরোনোটি সেদিন শেষ হয়, আর বাতিল করলে সেদিন থেকে সেবা বন্ধ। ব্যবহার না হওয়া দিনের আয় ধরা হয় না।",
   "expenses in categories marked direct, such as hosting, AI usage and SMS, on the day incurred.": "সরাসরি চিহ্নিত খাতের ব্যয়, যেমন হোস্টিং, এআই ব্যবহার ও এসএমএস, যেদিন খরচ হয়েছে সেদিন।",
   "gross profit − operating costs": "মোট লাভ − পরিচালন খরচ",
   "net profit ÷ revenue.": "নিট লাভ ÷ আয়।",
