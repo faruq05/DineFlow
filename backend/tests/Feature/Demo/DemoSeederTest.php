@@ -31,11 +31,6 @@ it('keeps each demo restaurant menu inside its own tenant', function () {
 });
 
 it('refuses to run in production', function () {
-    $original = app()->environment();
-    app()->instance('env', 'production');
-    try {
-        expect(fn () => $this->seed(DemoSeeder::class))->toThrow(RuntimeException::class);
-    } finally {
-        app()->instance('env', $original);
-    }
+    config(['app.env' => 'production']);
+    expect(fn () => $this->seed(DemoSeeder::class))->toThrow(RuntimeException::class);
 });

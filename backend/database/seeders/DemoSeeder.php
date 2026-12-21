@@ -66,7 +66,7 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
-        if (app()->isProduction()) {
+        if (app()->isProduction() || config('app.env') === 'production') {
             throw new \RuntimeException('DemoSeeder refuses to run in production.');
         }
 
