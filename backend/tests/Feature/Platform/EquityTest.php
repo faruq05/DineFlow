@@ -72,7 +72,7 @@ it('records an investment as cash and shares, never as revenue', function () {
 
     $balance = collect($this->getJson('/api/v1/platform/finance/accounts', $h)->json('data'))->firstWhere('id', $account)['balance_minor'];
     expect($balance)->toBe(51000);
-    $pl = $this->getJson('/api/v1/platform/finance/profit-loss?from=2026-03-01&to=2026-03-31', $h)->assertOk()->json();
+    $pl = $this->getJson('/api/v1/platform/finance/profit-loss?from=2026-03-01&to=2026-03-31', $h)->assertOk()->json('data');
     expect($pl['totals']['revenue']['total_minor'])->toBe(0);
     expect($this->getJson('/api/v1/platform/shareholders', $h)->json('capital_minor'))->toBe(50000);
     expect(collect($this->getJson('/api/v1/platform/shareholders', $h)->json('data'))->firstWhere('id', $asha)['shares'])->toBe(10);
@@ -87,12 +87,11 @@ it('pays a distribution by shares, only out of distributable profit, and leaves 
     $account = equityAccount(0);
     equityIncome($account, 10000, '2026-03-10');
 
-    // Net profit to 31 March is 10000, so 6000 is distributable and 4001 is not.
-    $this->postJson('/api/v1/platform/shareholders/distributions', ['period_from' => '2026-03-01', 'period_to' => '2026-03-31', 'record_date' => '2026-03-31', 'amount_minor' => 4001], $h)
-        ->assertUnprocessable()->assertJsonValidationErrors('amount_minor');
-
+    // Net profit to 31 March is 10000. Declaring 6000 leaves 4000, so a further 4001 is refused.
     $id = $this->postJson('/api/v1/platform/shareholders/distributions', ['period_from' => '2026-03-01', 'period_to' => '2026-03-31', 'record_date' => '2026-03-31', 'amount_minor' => 6000], $h)
         ->assertCreated()->json('data.id');
+    $this->postJson('/api/v1/platform/shareholders/distributions', ['period_from' => '2026-03-01', 'period_to' => '2026-03-31', 'record_date' => '2026-03-31', 'amount_minor' => 4001], $h)
+        ->assertUnprocessable()->assertJsonValidationErrors('amount_minor');
     $dist = collect($this->getJson('/api/v1/platform/shareholders/distributions', $h)->json('data'))->firstWhere('id', $id);
     expect(collect($dist['payouts'])->sum('amount_minor'))->toBe(6000)
         ->and(collect($dist['payouts'])->firstWhere('shareholder', 'Asha')['amount_minor'])->toBe(4500)
@@ -103,7 +102,7 @@ it('pays a distribution by shares, only out of distributable profit, and leaves 
 
     $balance = collect($this->getJson('/api/v1/platform/finance/accounts', $h)->json('data'))->firstWhere('id', $account)['balance_minor'];
     expect($balance)->toBe(4000);
-    $pl = $this->getJson('/api/v1/platform/finance/profit-loss?from=2026-03-01&to=2026-03-31', $h)->assertOk()->json();
+    $pl = $this->getJson('/api/v1/platform/finance/profit-loss?from=2026-03-01&to=2026-03-31', $h)->assertOk()->json('data');
     expect($pl['totals']['net_profit_minor'])->toBe(10000);
 });
 
@@ -124,7 +123,7 @@ it('accrues a percentage commission from the P&L, adds it to operating costs, an
     $this->postJson("/api/v1/platform/commissions/agreements/{$agreement}/accrue", ['period_from' => '2026-03-15', 'period_to' => '2026-04-10'], $h)->assertUnprocessable();
 
     // Earned commission is an operating cost, so net profit falls by it. It is not a distribution.
-    $pl = $this->getJson('/api/v1/platform/finance/profit-loss?from=2026-03-01&to=2026-03-31', $h)->assertOk()->json();
+    $pl = $this->getJson('/api/v1/platform/finance/profit-loss?from=2026-03-01&to=2026-03-31', $h)->assertOk()->json('data');
     expect($pl['totals']['net_profit_minor'])->toBe(9000);
     expect($this->getJson('/api/v1/platform/commissions/entries', $h)->json('outstanding_minor'))->toBe(1000);
 
@@ -151,6 +150,6 @@ it('lets a viewer see equity but not change it', function () {
     $this->postJson('/api/v1/platform/shareholders', ['name' => 'Nope'], $view)->assertForbidden();
     $this->postJson('/api/v1/platform/commissions/agreements', ['recipient' => 'Nope', 'type' => 'fixed', 'fixed_minor' => 1, 'starts_on' => '2026-01-01'], $view)->assertForbidden();
 
-    $none = staffWith(['finance.view']);
+    $none = staffWith(['finance.view'], 'finance@dineflow.test');
     $this->getJson('/api/v1/platform/shareholders', $none)->assertForbidden();
 });
