@@ -136,3 +136,31 @@ export function ThankYou({ onMenu, onBack }: { onMenu: () => void; onBack: () =>
     </div>
   );
 }
+
+/** Shown on the menu once the whole bill is paid. The check draws itself and the sparkles twinkle. */
+export function SettledThanks({ onMenu, onTrack }: { onMenu: () => void; onTrack: () => void }) {
+  const table = useTableLabel();
+  return (
+    <div className="pb-10">
+      <TopBar title={tr("Thank you")} subtitle={table} onBack={onTrack} />
+      <main className="mx-auto max-w-xl px-4 py-6">
+        <section className="df-card df-pop relative grid justify-items-center gap-4 overflow-hidden px-5 pb-8 pt-10 text-center">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <span key={i} aria-hidden className="df-sparkle absolute size-2 rounded-full bg-primary" style={{ left: `${12 + i * 14}%`, top: `${8 + (i % 3) * 12}%`, animationDelay: `${i * 0.18}s` }} />
+          ))}
+          <svg viewBox="0 0 96 96" className="df-rise size-28 text-primary" aria-hidden>
+            <circle cx="48" cy="48" r="44" fill="currentColor" opacity=".12" />
+            <path d="M28 50 L42 64 L68 36" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1} className="df-draw" />
+          </svg>
+          <h2 className="df-rise text-2xl">{tr("Thank you for dining with us!")}</h2>
+          <p className="df-rise px-5 text-muted">{tr("Your payment is complete. We hope you enjoyed your meal.")}</p>
+          <p className="df-rise text-lg font-semibold text-primary">{tr("Visit us again soon!")}</p>
+          <div className="df-rise flex flex-wrap justify-center gap-2 px-5">
+            <Button onClick={onMenu}>{tr("Browse the menu")}</Button>
+            <Button variant="outline" onClick={onTrack}>{tr("Back to my order")}</Button>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

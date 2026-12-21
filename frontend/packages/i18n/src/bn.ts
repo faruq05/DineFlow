@@ -860,4 +860,6 @@ export const bn: Record<string, string> = {
   "net profit ÷ revenue.": "নিট লাভ ÷ আয়।",
   "revenue − direct costs": "আয় − সরাসরি খরচ",
   "setup, add-on and other invoices on the day issued, and other income on the day received.": "সেটআপ, অ্যাড-অন ও অন্যান্য ইনভয়েস ইস্যুর দিনে, আর অন্যান্য আয় পাওয়ার দিনে।",
+  "Your payment is complete. We hope you enjoyed your meal.": "পেমেন্ট সম্পন্ন হয়েছে। আশা করি খাবার উপভোগ করেছেন।",
+  "Visit us again soon!": "আবার আসবেন, আমরা অপেক্ষায় থাকব!",
 };

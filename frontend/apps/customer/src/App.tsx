@@ -15,7 +15,8 @@ import { Entry } from "./screens/Entry";
 import { ItemScreen } from "./screens/ItemScreen";
 import { MenuScreen } from "./screens/MenuScreen";
 import { Tracking } from "./screens/Tracking";
-import { CashConfirm, Review, ThankYou } from "./screens/AfterMeal";
+import { CashConfirm, Review, SettledThanks, ThankYou } from "./screens/AfterMeal";
+import { useSettledThanks } from "./thanks";
 
 /** Screens live in the URL hash, so the phone's back button works and /t/{token} stays intact. */
 function useRoute() {
@@ -55,7 +56,8 @@ export function App() {
   const last = orders.saved[orders.saved.length - 1]?.order;
   const onTrack = last ? () => go("track") : null;
 
-  const paid = orders.saved.filter((s) => s.order?.payment_status === "Paid").map((s) => s.id);
+  const paid = useMemo(() => orders.saved.filter((s) => s.order?.payment_status === "Paid").map((s) => s.id), [orders.saved]);
+  const settled = useSettledThanks(token, paid);
   const chat = useChatSession(token, paid);
   const { markWelcomed } = chat;
   const askChef = useCallback((text: string) => { markWelcomed(); setAsk({ id: Date.now(), text }); }, [markWelcomed]);
@@ -92,6 +94,8 @@ export function App() {
     view = <Review key={id} orders={orders} id={id} onDone={() => go("thanks")} />;
   } else if (screen === "thanks") {
     view = <ThankYou onBack={() => go("track")} onMenu={() => go("menu")} />;
+  } else if (screen === "menu" && settled.pending) {
+    view = <SettledThanks onMenu={settled.dismiss} onTrack={() => { settled.dismiss(); go("track"); }} />;
   } else if (screen === "menu" || screen === "item") {
     view = <MenuScreen tags={tags} setTags={setTags} onOpenItem={openItem} onAdd={quickAdd} onAsk={askChef} assistant={bot.enabled ? botName : null} onCart={() => go("cart")} onTrack={onTrack} onHome={() => go("")} />;
   } else {
