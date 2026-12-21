@@ -12,7 +12,7 @@ interface Overview {
   currency: string;
   subscription: { plan: string; interval: string; status: string; price_minor: number; monthly_minor: number; started_at: string; period_start: string; period_end: string; cancel_at_period_end: boolean } | null;
   plan: Plan | null;
-  invoices: { number: string; status: string; total_minor: number; balance_minor: number; issued_at: string; due_at: string; paid_at: string | null; period_start: string | null; period_end: string | null }[];
+  invoices: { id: string; number: string; status: string; total_minor: number; balance_minor: number; issued_at: string; due_at: string; paid_at: string | null; period_start: string | null; period_end: string | null }[];
   history: { type: string; plan: string | null; price_minor: number | null; at: string }[];
   open_request: Req | null;
 }
@@ -41,6 +41,8 @@ export function Subscription({ onRead }: { onRead: () => void }) {
   const [requests, reloadRequests] = useLoad<Req[]>("/dashboard/help/requests", 20000);
   const [asking, setAsking] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
+  const [paying, setPaying] = useState<string | null>(new URLSearchParams(window.location.search).get("pay"));
+  const pay = useAction();
   if (!data) return <p role="status" className="text-sm text-muted">{tr("Loading…")}</p>;
   const m = (minor: number) => formatMoney(minor, data.currency, localeFor());
   const sub = data.subscription;
@@ -105,12 +107,13 @@ export function Subscription({ onRead }: { onRead: () => void }) {
       <Panel title={tr("Invoices and payments")} className="mt-4" flush>
         {data.invoices.length === 0 ? <p className="p-4 text-sm text-muted">{tr("No invoices yet.")}</p> : (
           <div className="overflow-x-auto"><table className="w-full min-w-[34rem] text-sm">
-            <thead className="border-b border-line text-left text-xs text-muted"><tr><th className="px-4 py-2.5 font-medium">{tr("Invoice")}</th><th className="px-2 py-2.5 font-medium">{tr("Period")}</th><th className="px-2 py-2.5 text-right font-medium">{tr("Total")}</th><th className="px-2 py-2.5 text-right font-medium">{tr("Still to pay")}</th><th className="px-4 py-2.5 font-medium">{tr("Status")}</th></tr></thead>
+            <thead className="border-b border-line text-left text-xs text-muted"><tr><th className="px-4 py-2.5 font-medium">{tr("Invoice")}</th><th className="px-2 py-2.5 font-medium">{tr("Period")}</th><th className="px-2 py-2.5 text-right font-medium">{tr("Total")}</th><th className="px-2 py-2.5 text-right font-medium">{tr("Still to pay")}</th><th className="px-2 py-2.5 font-medium">{tr("Status")}</th><th className="px-4 py-2.5" /></tr></thead>
             <tbody className="divide-y divide-line">
               {data.invoices.map((i) => (
                 <tr key={i.number}><td className="px-4 py-2.5 font-mono text-xs">{i.number}</td><td className="px-2 py-2.5 text-muted">{i.period_start ? `${day(i.period_start)} – ${day(i.period_end)}` : day(i.issued_at)}</td>
                   <td className="df-price px-2 py-2.5 text-right">{m(i.total_minor)}</td><td className="df-price px-2 py-2.5 text-right">{i.balance_minor ? m(i.balance_minor) : "–"}</td>
-                  <td className="px-4 py-2.5"><Badge tone={i.status === "paid" ? "success" : "warning"}>{i.status === "paid" ? tr("Paid") : tr("Unpaid")}</Badge></td></tr>
+                  <td className="px-2 py-2.5"><Badge tone={i.status === "paid" ? "success" : "warning"}>{i.status === "paid" ? tr("Paid") : tr("Unpaid")}</Badge></td>
+                  <td className="px-4 py-2.5 text-right">{i.balance_minor > 0 && <Button size="sm" variant="outline" loading={pay.busy} onClick={() => void pay.run(async () => { const r = await api<{ data: { id: string } }>(`/dashboard/help/invoices/${i.id}/pay`, { method: "POST" }); setPaying(r.data.id); })}>{tr("Pay online")}</Button>}</td></tr>
               ))}
             </tbody>
           </table></div>
@@ -120,6 +123,7 @@ export function Subscription({ onRead }: { onRead: () => void }) {
 
       {asking && <RequestSheet currency={data.currency} currentPlan={sub?.plan ?? null} hasSub={!!sub} onClose={() => setAsking(false)} onDone={() => { setAsking(false); refresh(); }} />}
       {opened && <RequestSheetDetail id={opened} onClose={() => setOpened(null)} onChanged={refresh} />}
+      {paying && <PaySheet id={paying} currency={data.currency} onClose={() => { setPaying(null); refresh(); }} />}
     </>
   );
 }
@@ -193,6 +197,41 @@ function RequestSheetDetail({ id, onClose, onChanged }: { id: string; onClose: (
           )}
           {["pending", "clarification", "awaiting_payment"].includes(r.status) && (
             <Button variant="outline" loading={busy} onClick={() => void run(async () => { await api(`/dashboard/help/requests/${id}/withdraw`, { method: "POST" }); await done(); }, "Request withdrawn")}>{tr("Withdraw request")}</Button>
+          )}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+interface Attempt { id: string; invoice_number: string; amount_minor: number; currency: string; status: "initiated" | "paid" | "failed"; provider: string; is_test: boolean; checkout_url: string | null }
+
+/** Paying one invoice online. The result always comes from the server asking the payment provider, never from this screen. */
+function PaySheet({ id, currency, onClose }: { id: string; currency: string; onClose: () => void }) {
+  const [attempt, reload] = useLoad<Attempt>(`/dashboard/help/payments/${id}`);
+  const { run, busy } = useAction();
+  const m = (v: number) => formatMoney(v, currency, localeFor());
+  const check = () => run(async () => { await api(`/dashboard/help/payments/${id}/check`, { method: "POST" }); await reload(); });
+  const mock = (outcome: "paid" | "failed") => run(async () => { await api(`/dashboard/help/payments/${id}/mock`, { method: "POST", body: { outcome } }); await api(`/dashboard/help/payments/${id}/check`, { method: "POST" }); await reload(); });
+  return (
+    <Sheet open onClose={onClose} title={tr("Pay invoice online")} side="right">
+      {!attempt ? <p className="text-sm text-muted">{tr("Loading…")}</p> : (
+        <div className="grid gap-3 text-sm">
+          <p>{tr("Invoice {0}", attempt.invoice_number)} · <span className="df-price">{m(attempt.amount_minor)}</span></p>
+          {attempt.is_test && <p className="rounded-lg border border-line bg-warning/10 p-3 text-xs">{tr("This is a test payment. No real money moves, and it does not count as cash received.")}</p>}
+          {attempt.status === "paid" && <Badge tone="success">{tr("Paid")}</Badge>}
+          {attempt.status === "failed" && <Badge tone="danger">{tr("Payment failed")}</Badge>}
+          {attempt.status === "initiated" && attempt.provider === "mock" && (
+            <div className="grid grid-cols-2 gap-2">
+              <Button loading={busy} onClick={() => void mock("paid")}>{tr("Pay (test)")}</Button>
+              <Button variant="outline" loading={busy} onClick={() => void mock("failed")}>{tr("Fail (test)")}</Button>
+            </div>
+          )}
+          {attempt.status === "initiated" && attempt.provider !== "mock" && (
+            <>
+              {attempt.checkout_url && <a className="underline" href={attempt.checkout_url} target="_blank" rel="noreferrer">{tr("Continue to the payment page")}</a>}
+              <Button variant="outline" loading={busy} onClick={() => void check()}>{tr("I have paid: check now")}</Button>
+            </>
           )}
         </div>
       )}

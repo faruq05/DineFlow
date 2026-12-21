@@ -13,6 +13,8 @@ import { Invoices } from "./pages/Invoices";
 import { Plans } from "./pages/Plans";
 import { ProfitLoss } from "./pages/ProfitLoss";
 import { Equity } from "./pages/Equity";
+import { Settings } from "./pages/Settings";
+import { Usage } from "./pages/Usage";
 import { Subscriptions } from "./pages/Subscriptions";
 import { Bell, SupportCenter } from "./pages/Support";
 import { Activity } from "./pages/Activity";
@@ -34,6 +36,8 @@ const ALL_NAV: NavItem[] = [
   { to: "/support", label: tr("Support center"), icon: "orders", needs: "support.view|requests.view" },
   { to: "/profit", label: tr("Profit and loss"), icon: "chart", needs: "reports.view" },
   { to: "/shareholders", label: tr("Shareholders and commissions"), icon: "users", needs: "shareholders.view" },
+  { to: "/usage", label: tr("Usage and costs"), icon: "chart", needs: "usage.view" },
+  { to: "/settings", label: tr("Settings"), icon: "settings", needs: "settings.manage" },
   { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view" },
   { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage" },
 ];
@@ -84,7 +88,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     <ul className="grid gap-0.5">
       {NAV.map((n) => (
         <li key={n.to}>
-          <NavLink to={n.to} end={n.end} className={({ isActive }) => cx("flex items-center gap-3 rounded-md px-3 py-2 text-sm transition",
+          <NavLink to={n.to} end={n.end} className={({ isActive }) => cx("flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[0.8125rem] transition",
             isActive ? "bg-primary font-semibold text-primary-fg shadow-card" : dark ? "opacity-80 hover:bg-white/10 hover:opacity-100" : "text-muted hover:bg-fg/8 hover:text-fg")}>
             <Icon name={n.icon} size={18} /><span className="flex-1">{n.label}</span>
           </NavLink>
@@ -102,7 +106,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
   const mark = <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary text-primary-fg shadow-card"><Icon name="chart" size={20} /></span>;
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)]">
       <nav aria-label={tr("Main")} className="df-ink hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5">
         <div className="flex items-center gap-3">
           {mark}
@@ -135,7 +139,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           <div className="grid gap-4">{links(false)}{account(false)}</div>
         </Sheet>
 
-        <main className="mx-auto w-full max-w-[100rem] min-w-0 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-10">
+        <main className="mx-auto w-full max-w-[110rem] min-w-0 p-3 pb-24 sm:p-4 sm:pb-24 lg:p-5 lg:pb-8">
           <PermissionProvider value={me.permissions}><Routes>
             {allowed("overview.view") && <Route path="/" element={<Overview />} />}
             {allowed("restaurants.view") && <Route path="/restaurants" element={<Restaurants />} />}
@@ -148,6 +152,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             {(allowed("support.view") || allowed("requests.view")) && <Route path="/support/:tab?/:id?" element={<SupportCenter />} />}
             {allowed("reports.view") && <Route path="/profit" element={<ProfitLoss />} />}
             {allowed("shareholders.view") && <Route path="/shareholders" element={<Equity />} />}
+            {allowed("usage.view") && <Route path="/usage" element={<Usage />} />}
+            {allowed("settings.manage") && <Route path="/settings" element={<Settings />} />}
             {allowed("audit.view") && <Route path="/activity" element={<Activity />} />}
             {allowed("admins.manage") && <Route path="/access" element={<Access />} />}
             <Route path="*" element={NAV[0] ? <Navigate to={NAV[0].to} replace /> : <Empty icon="box">{tr("Your role has no access yet. Ask a super admin to give it permissions.")}</Empty>} />

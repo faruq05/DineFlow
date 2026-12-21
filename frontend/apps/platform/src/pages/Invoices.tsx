@@ -82,7 +82,7 @@ function PaymentsTab({ onOpen }: { onOpen: (invoiceId: string) => void }) {
           {payments.map((p) => (
             <tr key={p.id} className="cursor-pointer hover:bg-fg/4" onClick={() => onOpen(p.invoice_id)}>
               <td className="px-4 py-2.5 text-muted">{dateText(p.received_at)}</td><td className="px-2 py-2.5">{p.restaurant}</td><td className="px-2 py-2.5 font-mono text-xs">{p.invoice}</td>
-              <td className="px-2 py-2.5">{tr(METHODS.find((m) => m.value === p.method)?.label ?? p.method)}{p.reference && <span className="ml-1 text-xs text-muted">{p.reference}</span>}</td>
+              <td className="px-2 py-2.5">{tr(METHODS.find((m) => m.value === p.method)?.label ?? p.method)}{p.reference && <span className="ml-1 text-xs text-muted">{p.reference}</span>}{p.is_test && <span className="ml-1 rounded border border-line px-1 text-xs text-warning">{tr("Test")}</span>}</td>
               <td className="df-price px-2 py-2.5 text-right">{money(p.amount_minor, p.currency)}</td>
               <td className="df-price px-4 py-2.5 text-right text-muted">{p.refunded_minor ? money(p.refunded_minor, p.currency) : "–"}</td>
             </tr>
@@ -131,7 +131,7 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
               <ul className="divide-y divide-line">
                 {shown.payments.map((p) => (
                   <li key={p.id} className="grid gap-1 px-4 py-2.5">
-                    <div className="flex justify-between gap-2"><span>{dateText(p.received_at)} · {tr(METHODS.find((m) => m.value === p.method)?.label ?? p.method)}{p.reference && ` · ${p.reference}`}</span><span className="df-price">{money(p.amount_minor, shown.currency)}</span></div>
+                    <div className="flex justify-between gap-2"><span>{dateText(p.received_at)} · {tr(METHODS.find((m) => m.value === p.method)?.label ?? p.method)}{p.reference && ` · ${p.reference}`}{p.is_test && ` · ${tr("Test payment: no real money")}`}</span><span className="df-price">{money(p.amount_minor, shown.currency)}</span></div>
                     {p.refunded_minor > 0 && <p className="text-xs text-muted">{tr("Refunded {0}", money(p.refunded_minor, shown.currency))}</p>}
                     {can("payments.refund") && p.amount_minor > p.refunded_minor && (
                       refunding?.id === p.id ? (

@@ -1,2 +1,10 @@
 @import "@dineflow/ui/styles.css";
 @source "../../../packages/ui/src";
+
+/* Dense, technical look for the platform admin: smaller type, tight rows, monospaced figures, labelled columns. */
+html { font-size: 14px; }
+main h1 { font-size: 1.3rem; letter-spacing: -0.01em; }
+main table th { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; padding-block: 0.4rem; white-space: nowrap; }
+main table td { padding-block: 0.32rem; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+main table tbody tr:hover { background: color-mix(in oklab, currentColor 4%, transparent); }
+main dl { font-size: 0.8125rem; }

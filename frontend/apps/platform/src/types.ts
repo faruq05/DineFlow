@@ -77,10 +77,10 @@ export interface InvoiceDetail extends InvoiceRow {
   customer: { restaurant: string | null; owner: string | null; email: string | null };
   subtotal_minor: number; discount_minor: number; tax_minor: number; period_start: string | null; period_end: string | null;
   paid_at: string | null; voided_at: string | null; void_reason: string | null; created_by: string | null;
-  payments: { id: string; amount_minor: number; refunded_minor: number; method: string; reference: string | null; received_at: string; recorded_by: string | null }[];
+  payments: { id: string; amount_minor: number; refunded_minor: number; method: string; reference: string | null; received_at: string; recorded_by: string | null; is_test: boolean }[];
   refunds: { amount_minor: number; reason: string; refunded_at: string; recorded_by: string | null }[];
 }
-export interface PaymentRow { id: string; invoice: string; invoice_id: string; restaurant: string; restaurant_id: string; amount_minor: number; currency: string; refunded_minor: number; method: string; reference: string | null; received_at: string; recorded_by: string | null }
+export interface PaymentRow { id: string; invoice: string; invoice_id: string; restaurant: string; restaurant_id: string; amount_minor: number; currency: string; refunded_minor: number; method: string; reference: string | null; received_at: string; recorded_by: string | null; is_test: boolean }
 export interface RestaurantBilling {
   subscription: SubscriptionRow | null; currency: string;
   events: { type: string; detail: Record<string, unknown> | null; actor: string | null; at: string }[];
