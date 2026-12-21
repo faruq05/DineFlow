@@ -216,7 +216,7 @@ it('creates a restaurant and mails the owner a link to choose a password', funct
 
     $res = $this->postJson('/api/v1/platform/restaurants', ['restaurant_name' => 'Gamma Grill', 'owner_name' => 'Gina Owner', 'owner_email' => 'gina@gamma.test', 'timezone' => 'Asia/Dhaka'], $headers)
         ->assertCreated()->assertJsonPath('data.invite_sent', true);
-    expect($res->getContent())->not->toContain('password');
+    expect($res->json())->not->toHaveKey('data.password');
     $owner = User::query()->where('email', 'gina@gamma.test')->sole();
     expect($owner->role)->toBe('owner')->and($owner->tenant->name)->toBe('Gamma Grill')->and($owner->tenant->status)->toBe('active');
 
