@@ -65,7 +65,7 @@ class DemoPlatformSeeder extends Seeder
         if (app()->isProduction() || config('app.env') === 'production') {
             throw new \RuntimeException('DemoPlatformSeeder refuses to run in production.');
         }
-        if (DB::table('platform_subscriptions')->where('created_by', self::TAG)->exists()) {
+        if (DB::table('platform_plans')->where('code', 'like', 'demo-%')->exists()) {
             return;
         }
 
@@ -208,7 +208,7 @@ class DemoPlatformSeeder extends Seeder
                 'status' => $subStatus, 'started_at' => $start->format('Y-m-d H:i:s'), 'trial_ends_at' => $trialEnds?->format('Y-m-d H:i:s'),
                 'current_period_start' => $current[0]->format('Y-m-d H:i:s'), 'current_period_end' => $currentEnd->format('Y-m-d H:i:s'),
                 'cancel_at_period_end' => false, 'canceled_at' => $canceledAt?->format('Y-m-d H:i:s'),
-                'cancel_reason' => $canceledAt ? 'Closing this branch' : null, 'created_by' => self::TAG,
+                'cancel_reason' => $canceledAt ? 'Closing this branch' : null,
                 'created_at' => $start->format('Y-m-d H:i:s'), 'updated_at' => $this->now,
             ]);
             DB::table('platform_subscription_events')->insert(['subscription_id' => $subId, 'tenant_id' => $tenant->id, 'type' => 'created',

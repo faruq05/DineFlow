@@ -10,7 +10,7 @@ it('builds six months of consistent orders for the demo restaurants and is idemp
 
     $demo = DB::table('tenants')->where('slug', 'like', 'demo-%')->pluck('id');
     $orders = DB::table('orders')->whereIn('tenant_id', $demo)->where('idempotency_key', 'like', 'demo-hist-%');
-    expect($orders->count())->toBeGreaterThanOrEqualTo(500);
+    expect($orders->count())->toBeGreaterThanOrEqual(500);
 
     // Every completed order is paid once, and its total is the subtotal plus the charges it lists.
     $completed = DB::table('orders')->whereIn('tenant_id', $demo)->where('status', 'Completed');
@@ -22,7 +22,7 @@ it('builds six months of consistent orders for the demo restaurants and is idemp
     }
 
     // Live tables: open sessions, one open session per table.
-    expect(DB::table('table_sessions')->whereIn('tenant_id', $demo)->where('status', 'open')->count())->toBeGreaterThanOrEqualTo(15 * 4);
+    expect(DB::table('table_sessions')->whereIn('tenant_id', $demo)->where('status', 'open')->count())->toBeGreaterThanOrEqual(15 * 4);
 
     $before = [DB::table('orders')->count(), DB::table('payments')->count(), DB::table('order_items')->count()];
     $this->seed(DemoOperationsSeeder::class);

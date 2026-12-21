@@ -9,8 +9,8 @@ it('fills every platform and restaurant module with demo data, and running it tw
     $this->seed(DemoDataSeeder::class);
 
     expect(DB::table('tenants')->where('slug', 'like', 'demo-%')->count())->toBe(15)
-        ->and(DB::table('orders')->where('idempotency_key', 'like', 'demo-hist-%')->count())->toBeGreaterThanOrEqualTo(500)
-        ->and(DB::table('platform_subscriptions')->where('created_by', 'demo')->count())->toBe(15)
+        ->and(DB::table('orders')->where('idempotency_key', 'like', 'demo-hist-%')->count())->toBeGreaterThanOrEqual(500)
+        ->and(DB::table('platform_subscriptions')->whereIn('tenant_id', DB::table('tenants')->where('slug', 'like', 'demo-%')->pluck('id'))->count())->toBe(15)
         ->and(DB::table('platform_invoices')->where('created_by', 'demo')->count())->toBeGreaterThan(50)
         ->and(DB::table('platform_payments')->where('is_test', true)->exists())->toBeTrue()
         ->and(DB::table('platform_refunds')->exists())->toBeTrue()
