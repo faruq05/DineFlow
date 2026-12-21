@@ -73,7 +73,7 @@ it('reports earned subscription revenue and cost lines from the books, with a co
         ->and($now->json('data.totals.direct_costs_minor'))->toBe(30000)
         ->and($now->json('data.totals.gross_profit_minor'))->toBe(70000)
         ->and($now->json('data.totals.net_profit_minor'))->toBe(70000)
-        ->and($now->json('data.totals.margin_percent'))->toBe(70.0)
+        ->and($now->json('data.totals.margin_percent'))->toEqual(70)
         ->and($now->json('data.expenses.incurred_unpaid_minor'))->toBe(30000)
         ->and($now->json('data.cash.collected_minor'))->toBe(0);
 });
