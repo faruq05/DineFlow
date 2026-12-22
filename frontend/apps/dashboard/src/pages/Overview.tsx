@@ -47,6 +47,11 @@ export function Overview({ name, restaurant, owner, orders, requests }: Props) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 content-start gap-4">
           {owner && <Sales />}
+          {orders.length > 0 && (
+            <Panel title={tr("Orders by status")}>
+              <StatusStack orders={orders} />
+            </Panel>
+          )}
           <Panel title={tr("Live orders")} flush action={<Button size="sm" variant="ghost" onClick={() => go("/orders")}>{tr("View all")}</Button>}>
             {active.length === 0 ? <p className="p-4 text-sm text-muted">{tr("No orders in progress.")}</p> : (
               <ul className="divide-y divide-line">
@@ -152,5 +157,35 @@ function TopDishes() {
         ))}
       </ul>
     </Panel>
+  );
+}
+
+const STATUS_BAR: Record<string, string> = {
+  New: "bg-primary", Accepted: "bg-[var(--c-warning,#b45309)]", Preparing: "bg-[var(--c-info,#0e7490)]",
+  Ready: "bg-[var(--c-success,#15803d)]", Served: "bg-[var(--c-secondary,#4a6360)]", Completed: "bg-[var(--c-success,#15803d)]", Cancelled: "bg-[var(--c-danger,#ba1a1a)]",
+};
+const STATUS_ORDER = ["New", "Accepted", "Preparing", "Ready", "Served", "Completed", "Cancelled"] as const;
+
+/** One stacked bar of every order on screen, coloured by status, with counts underneath. */
+function StatusStack({ orders }: { orders: ApiOrder[] }) {
+  const counts = STATUS_ORDER.map((s) => ({ status: s, n: orders.filter((o) => o.status === s).length })).filter((c) => c.n > 0);
+  const total = orders.length;
+  return (
+    <div className="grid gap-3">
+      <div className="flex h-3 overflow-hidden rounded-full bg-high" role="img" aria-label={tr("Orders by status")}>
+        {counts.map((c) => (
+          <span key={c.status} className={cx("h-full", STATUS_BAR[c.status])} style={{ width: `${(c.n / total) * 100}%` }} title={`${tr(c.status)}: ${c.n}`} />
+        ))}
+      </div>
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        {counts.map((c) => (
+          <li key={c.status} className="flex items-center gap-2">
+            <span className={cx("size-2.5 rounded-full", STATUS_BAR[c.status])} />
+            <span>{tr(c.status)}</span>
+            <span className="df-price font-semibold">{c.n}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
