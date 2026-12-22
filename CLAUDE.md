@@ -65,6 +65,8 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Messaging adapters (2026-12-22):** generic HTTP SMS gateway (also the guest code, `SMS_DRIVER=gateway`), WhatsApp Cloud API with signed delivery webhook, SMTP email; all switch on from the platform's credential slots, mocks until then. Steps in `docs/SMS.md`.
 - **Pilot readiness (2026-12-22):** SSLCommerz behind `PaymentGateway` (owner saves their own store in dashboard Settings > Payments, `PAYMENT_DRIVER=sslcommerz`; never paid from a redirect; IPN signed) and for DineFlow invoices (platform slots). Not yet run against a real sandbox store; refunds are done in SSLCommerz's panel. Production compose now serves the platform app and optional AI service; `docker/prod/first-boot.sh`; checklist in `docs/DEPLOY.md`. Monitoring shows response times, server errors and AI reply time.
 - **Per-dish kitchen status (2026-12-22):** each dish moves Pending → Preparing → Ready → Served, a unit group at a time (`order_items.{preparing,ready,served}_qty`, cumulative; `Ordering\ItemProgress`). Staff move a dish or part of it with `PATCH /dashboard/orders/{order}/items/{item}`; the order status is worked out from its dishes; moving the whole order moves every dish. Guests see each dish on tracking. The bill is unchanged. API in `docs/API.md`. Tests: 25 ordering and billing tests cover partial moves, refusals, cross-tenant, roles and the settle rule.
+- **AI intent and reply quality (2026-12-22):** all 169 Banglish cases pass with no known gaps (mixed requests are checked part by part; each dish follows its own part). The offers/popularity fallback lines answer only a guest who asked; a spice question about a named dish goes to the model; a bare dish name after "how hot?" is not added; leftover list markers are stripped. Not measured on a live model.
+- **Dashboard charts:** orders-by-status chart on the restaurant overview and colour-coded status bars on the platform restaurant page.
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
@@ -81,8 +83,6 @@ Read this file at session start; open other docs only for the current task. Upda
 - [ ] AI reply quality (Omor's chat, 2026-12-17), to fix later:
   - Groq (`gpt-oss-20b`, the fallback) ignores prompt rules (bullet lists); its reply then went into history and Gemini copied the style. List replies are now tidied in `ReplyBuilder`, but Groq stays weak.
   - Partial data answers are blunt ("Kacchi Biryani has a spicy tag"): the prompt rule did not take effect with Gemini.
-  - The quick request "Ask how spicy" asks about spice for a dish with no spice option, and a following "kacchi" added it to the cart.
-  - The guard's canned fallbacks ("no specials or offers recorded") can answer a different question than the guest asked.
   - Demo dishes mostly lack spice level, ingredients and dietary data, which limits answers.
   - Groq streaming shows 0 tokens in Usage.
 - [ ] AI replies: usually 2 to 8 s on the free tier, sometimes 15 s (targets were 2 to 5 s); Groq reports no token counts when streaming

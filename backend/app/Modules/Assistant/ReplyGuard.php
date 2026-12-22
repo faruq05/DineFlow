@@ -75,9 +75,21 @@ final class ReplyGuard
         return ['text' => $clean, 'removed' => array_values(array_unique($removed))];
     }
 
-    /** What to say when nothing of a reply survives. */
-    public static function fallback(string $why, string $language): string
+    /**
+     * What to say when nothing of a reply survives. A line about offers or popularity only answers a
+     * guest who asked about them; otherwise it would answer a question nobody asked.
+     */
+    public static function fallback(string $why, string $language, ?string $message = null): string
     {
+        $topic = match ($why) {
+            'promotion' => '/special|offer|discount|deal|অফার|ছাড়|স্পেশাল|বিশেষ/iu',
+            'popularity' => '/popular|best[- ]?sell|famous|jonopri|জনপ্রিয়|বেশি বিক্রি/iu',
+            default => null,
+        };
+        if ($message !== null && $topic !== null && preg_match($topic, $message) !== 1) {
+            $why = 'other';
+        }
+
         return Replies::get(match ($why) {
             'cart_claim' => 'not_changed', 'popularity' => 'no_popularity', 'allergen' => 'ask_staff', 'promotion' => 'no_offers', 'recommendation' => 'not_recorded',
             'prep_time', 'quality', 'dietary', 'nutrition', 'ingredient' => 'not_recorded', default => 'empty',

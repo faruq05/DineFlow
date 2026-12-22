@@ -106,7 +106,7 @@ class TurnRunner
                 return ['done' => $state['done'], 'waiting' => $waiting === null ? null : $this->cart->describe($waiting), 'ask' => $state['ask']];
             },
             fn () => $this->amounts($conversation, $dishes, $message),
-            $dishes, $language, (int) config('ai.quick_minutes'), $send, (string) ($config['announcements'] ?? ''),
+            $dishes, $language, (int) config('ai.quick_minutes'), $send, (string) ($config['announcements'] ?? ''), $message,
         );
 
         $streamed = false;

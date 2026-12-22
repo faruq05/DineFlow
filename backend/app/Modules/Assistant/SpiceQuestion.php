@@ -22,6 +22,9 @@ final class SpiceQuestion
         if (preg_match(self::ASKS, $message) !== 1 && preg_match(self::HOT, $message) !== 1) {
             return false;
         }
+        if (DishMentions::in($message, array_filter($dishes, fn ($d) => isset($d['name']))) !== []) {
+            return false; // about one dish: the waiter says what is recorded for it
+        }
         foreach ($dishes as $dish) {
             if (! empty($dish['spice_level'])) {
                 return false; // the menu records heat, so the waiter picks by it

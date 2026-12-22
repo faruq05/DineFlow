@@ -40,6 +40,7 @@ final class ReplyBuilder
         private int $quickMinutes,
         private ?Closure $emit = null,
         private string $announcements = '',
+        private ?string $message = null,
     ) {}
 
     public function push(string $delta): void
@@ -64,7 +65,7 @@ final class ReplyBuilder
         if ($this->shown === []) {
             // A removed boast about a dish that is named still leaves the dish: its card does the recommending.
             $named = DishMentions::in($this->raw, $this->dishes) !== [] && in_array($this->removed[0] ?? '', ['promotion', 'popularity', 'recommendation', 'superlative'], true);
-            $this->say($named ? Replies::get('menu_options', $this->language) : ($this->removed === [] ? Replies::get('empty', $this->language) : ReplyGuard::fallback($this->removed[0], $this->language)));
+            $this->say($named ? Replies::get('menu_options', $this->language) : ($this->removed === [] ? Replies::get('empty', $this->language) : ReplyGuard::fallback($this->removed[0], $this->language, $this->message)));
         }
 
         return ['text' => implode(' ', $this->shown), 'removed' => array_values(array_unique($this->removed))];
@@ -133,6 +134,8 @@ final class ReplyBuilder
     public static function plain(string $sentence): string
     {
         $sentence = preg_replace('/\[([^\]]*)\]\([^)]*\)/u', '$1', str_replace('**', '', $sentence)) ?? $sentence;
+        // A list marker left over from a model that writes lists: it would be copied back from history.
+        $sentence = preg_replace('/^\s*[-•*]\s+/u', '', $sentence) ?? $sentence;
 
         return trim(preg_replace('/\s*[(\[](dish|item)(_id)?\s*:\s*[A-Za-z0-9]+[)\]]/iu', '', $sentence) ?? $sentence);
     }
