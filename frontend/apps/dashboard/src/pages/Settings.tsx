@@ -11,7 +11,7 @@ import { Devices, PinControl } from "./StaffPin";
 import { PageHeader, useAction, useLoad } from "../kit";
 
 export interface RestaurantSettings {
-  name: string; currency: string; locale: string; charges: Charge[]; theme: object | null;
+  name: string; currency: string; locale: string; timezone: string; charges: Charge[]; theme: object | null;
   allergens: { id: string; name: string; enabled: boolean }[];
   
   branch: string | null; address: string | null; hours: string | null; tagline: string | null; tagline_bn?: string | null;

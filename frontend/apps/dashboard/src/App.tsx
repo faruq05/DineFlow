@@ -4,6 +4,7 @@ import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNaviga
 import { restaurant } from "@dineflow/mocks";
 import { defaultTheme, mergeTheme, useTheme, type ThemePatch } from "@dineflow/theme";
 import { Button, Icon, LangSwitch, Sheet, StateScreen, cx, type IconName } from "@dineflow/ui";
+import { setTimeZone } from "./kit";
 import { api, ApiError, session, type ApiOrder, type ServiceRequest } from "./api";
 import { Login } from "./Login";
 import { AiWaiter } from "./pages/AiWaiter";
@@ -105,6 +106,7 @@ function Shell({ me, onSignOut }: { me: { name: string; role: Role }; onSignOut:
 
   const applySettings = useCallback((s: RestaurantSettings) => {
     setDefaultLang(s.locale);
+    setTimeZone(s.timezone);
     // Money formatting reads this object; fill it from the restaurant's own settings.
     Object.assign(restaurant, { name: s.name, currency: s.currency, locale: localeFor(), charges: s.charges });
     setSettings(s);

@@ -179,7 +179,10 @@ export function useAction() {
   return { run, busy };
 }
 
-export const today = () => new Date().toLocaleDateString("en-CA");
+let zone: string | undefined;
+export const setTimeZone = (name: string) => { zone = name; };
+/** The restaurant's date, which the server files orders under, whatever the device's time zone. */
+export const today = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: zone });
 export const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
 export const clock = (iso: string) => new Date(iso).toLocaleTimeString(localeFor(), { hour: "numeric", minute: "2-digit" });
 export const tableNo = (name: string) => name.replace(/^T(?=\d)/, "");
