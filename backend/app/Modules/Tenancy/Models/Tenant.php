@@ -22,7 +22,7 @@ class Tenant extends Model
 
     protected $fillable = ['name', 'slug', 'currency', 'timezone', 'locale', 'settings'];
 
-    public const PROFILE = ['branch', 'address', 'hours', 'tagline'];
+    public const PROFILE = ['branch', 'address', 'hours', 'tagline', 'tagline_bn'];
 
     protected $casts = ['settings' => 'array', 'suspended_at' => 'datetime'];
 

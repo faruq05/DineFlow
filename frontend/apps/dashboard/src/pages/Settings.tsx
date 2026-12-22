@@ -14,7 +14,7 @@ export interface RestaurantSettings {
   name: string; currency: string; locale: string; charges: Charge[]; theme: object | null;
   allergens: { id: string; name: string; enabled: boolean }[];
   
-  branch: string | null; address: string | null; hours: string | null; tagline: string | null;
+  branch: string | null; address: string | null; hours: string | null; tagline: string | null; tagline_bn?: string | null;
 }
 
 export function SettingsPage({ settings, onSaved }: { settings: RestaurantSettings; onSaved: (s: RestaurantSettings) => void }) {
@@ -49,7 +49,7 @@ const asText = (c: Charge) => ({ name: c.name, rate: String(c.rate_bps / 100), o
 
 function Profile({ settings, save, busy }: { settings: RestaurantSettings; save: Save; busy: boolean }) {
   const [f, setF] = useState({
-    name: settings.name, branch: settings.branch ?? "", address: settings.address ?? "", hours: settings.hours ?? "", tagline: settings.tagline ?? "",
+    name: settings.name, branch: settings.branch ?? "", address: settings.address ?? "", hours: settings.hours ?? "", tagline: settings.tagline ?? "", taglineBn: settings.tagline_bn ?? "",
   });
   // Kept as text while typing, so "7." and an empty box are not rewritten.
   const vatAt = settings.charges.findIndex((c) => isVat(c.name));
@@ -69,7 +69,7 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
   function submit(e: FormEvent) {
     e.preventDefault();
     void save({
-      name: f.name.trim(), branch: f.branch.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, tagline: f.tagline.trim() || null,
+      name: f.name.trim(), branch: f.branch.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, tagline: f.tagline.trim() || null, tagline_bn: f.taglineBn.trim() || null,
       charges: priced(),
       allergens: allergens.filter((a) => a.name.trim()).map((a) => ({ ...a, name: a.name.trim() })),
     }, "Settings saved");
@@ -84,6 +84,7 @@ function Profile({ settings, save, busy }: { settings: RestaurantSettings; save:
         <Field label={tr("Address")} maxLength={160} {...bind("address")} />
         <Field label={tr("Opening hours")} maxLength={80} placeholder={tr("11 AM – 11 PM")} {...bind("hours")} />
         <Field className="sm:col-span-2" label={tr("Tagline")} maxLength={120} {...bind("tagline")} />
+        <Field className="sm:col-span-2" label={tr("Tagline in Bangla")} maxLength={120} {...bind("taglineBn")} />
       </Card>
       <Card className="grid gap-3 p-5">
         <h2 className="text-lg">{tr("Taxes and charges")}</h2>

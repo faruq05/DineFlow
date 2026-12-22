@@ -38,13 +38,13 @@ export interface Option {
   choices: { id: string; label: string; price_minor: number; enabled: boolean }[];
 }
 export interface Dish {
-  id: number; public_id: string; menu_category_id: number; name_en: string; name_bn: string | null; description_en: string | null;
+  id: number; public_id: string; menu_category_id: number; name_en: string; name_bn: string | null; description_en: string | null; description_bn: string | null;
   price_minor: number; emoji: string | null; tags: string[]; options: Option[]; allergens: string[]; allergen_names: string[]; calories: number | null; prep_minutes: number | null;
   is_available: boolean; image_url: string | null;
   ingredients: string[]; spice_level: string | null; dietary: string[]; selling_point: string | null; is_recommended: boolean; popularity: "yes" | "no" | null; allergens_checked: boolean;
   combo_items: { item_id: number; qty: number }[]; allergens_missing: boolean;
 }
-export interface Category { id: number; name_en: string; is_active: boolean; items: Dish[] }
+export interface Category { id: number; name_en: string; name_bn: string | null; is_active: boolean; items: Dish[] }
 
 /** Uploaded photos come back with the API's own host; load them through the same origin. */
 export const photo = (url: string | null) => url?.replace(/^https?:\/\/[^/]+(?=\/storage\/)/, "") ?? null;

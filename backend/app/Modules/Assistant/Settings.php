@@ -15,7 +15,7 @@ final class Settings
     public const DEFAULTS = [
         'enabled' => true, 'name' => 'Chef AI', 'greeting' => '', 'preset' => 'friendly', 'tone' => 'friendly', 'length' => 'concise',
         'greeting_style' => 'warm', 'language' => 'auto', 'empathy' => 'standard', 'recommendations' => 'balanced', 'upsell' => 'gentle',
-        'custom_instructions' => '', 'announcements' => '', 'policies' => '', 'popular_top' => 3, 'popular_min_orders' => 30,
+        'custom_instructions' => '', 'announcements' => '', 'policies' => '', 'announcements_bn' => '', 'policies_bn' => '', 'popular_top' => 3, 'popular_min_orders' => 30,
     ];
 
     public const INSTRUCTIONS_MAX = 1500;
@@ -53,6 +53,8 @@ final class Settings
             'custom_instructions' => ['present', 'nullable', 'string', 'max:'.self::INSTRUCTIONS_MAX],
             'announcements' => ['sometimes', 'nullable', 'string', 'max:'.self::ABOUT_MAX],
             'policies' => ['sometimes', 'nullable', 'string', 'max:'.self::ABOUT_MAX],
+            'announcements_bn' => ['sometimes', 'nullable', 'string', 'max:'.self::ABOUT_MAX],
+            'policies_bn' => ['sometimes', 'nullable', 'string', 'max:'.self::ABOUT_MAX],
             'popular_top' => ['sometimes', 'integer', 'min:1', 'max:10'],
             'popular_min_orders' => ['sometimes', 'integer', 'min:1', 'max:10000'],
         ];
@@ -71,6 +73,8 @@ final class Settings
         $out['custom_instructions'] = (string) $out['custom_instructions'];
         $out['announcements'] = (string) $out['announcements'];
         $out['policies'] = (string) $out['policies'];
+        $out['announcements_bn'] = (string) $out['announcements_bn'];
+        $out['policies_bn'] = (string) $out['policies_bn'];
         $out['popular_top'] = (int) $out['popular_top'];
         $out['popular_min_orders'] = (int) $out['popular_min_orders'];
         $out['enabled'] = (bool) $out['enabled'];

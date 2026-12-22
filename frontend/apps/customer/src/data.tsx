@@ -4,7 +4,7 @@ import type { ThemePatch } from "@dineflow/theme";
 import { api } from "./api";
 import { getLang, localeFor, setDefaultLang } from "@dineflow/i18n";
 
-export interface Profile { branch: string | null; address: string | null; hours: string | null; tagline: string | null }
+export interface Profile { branch: string | null; address: string | null; hours: string | null; tagline: string | null; tagline_bn?: string | null }
 
 export interface MenuData {
   /** From the table's QR link. */
@@ -40,7 +40,7 @@ interface ApiTable {
 }
 interface ApiMenu {
   categories: { name: string; name_bn: string | null; items: {
-    id: string; name: string; name_bn: string | null; description: string; price: number; available: boolean; emoji: string | null;
+    id: string; name: string; name_bn: string | null; description: string; description_bn?: string | null; price: number; available: boolean; emoji: string | null;
     tags: string[]; image_url: string | null; calories: number | null; prep_minutes: number | null;
     allergens: string[]; was?: number | null; offer?: { percent: number; label: string | null } | null;
     special?: boolean; popular?: boolean; recommended?: boolean; ingredients?: string[]; spice_level?: MenuItem["spiceLevel"] | null; dietary?: string[]; selling_point?: string | null;
@@ -55,7 +55,7 @@ function toMenu(data: ApiMenu): Pick<MenuData, "categories" | "menu"> {
   return {
     categories: data.categories.filter((c) => c.items.length).map((c) => local(c.name, c.name_bn)),
   menu: data.categories.flatMap((c) => c.items.map((i): MenuItem => ({
-    id: i.id, category: local(c.name, c.name_bn), name: local(i.name, i.name_bn), description: i.description, price: i.price, available: i.available,
+    id: i.id, category: local(c.name, c.name_bn), name: local(i.name, i.name_bn), description: local(i.description, i.description_bn), price: i.price, available: i.available,
     tags: i.tags as MenuItem["tags"], emoji: i.emoji || "🍽️",
     // Uploaded photos are served by the API host; go through the same-origin proxy so phones can load them.
     image: i.image_url ? i.image_url.replace(/^https?:\/\/[^/]+(?=\/storage\/)/, "") : undefined,
@@ -83,7 +83,7 @@ export async function loadMenu(token: string): Promise<MenuData> {
     tableName: info.table.name,
     area: info.table.area,
     capacity: info.table.capacity,
-    profile: { branch: r.branch, address: r.address, hours: r.hours, tagline: r.tagline },
+    profile: { branch: r.branch, address: r.address, hours: r.hours, tagline: (getLang() === "bn" && r.tagline_bn) || r.tagline },
     testPayments: info.test_payments,
     onlinePayments: info.online_payments,
     theme: r.theme,

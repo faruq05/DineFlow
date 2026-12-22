@@ -1042,4 +1042,11 @@ export const bn: Record<string, string> = {
   "Your email for the receipt": "রসিদের জন্য আপনার ইমেইল",
   "Email the receipt to": "রসিদ ইমেইল করুন",
   "Email receipt": "রসিদ ইমেইল করুন",
+  "Name in Bangla": "বাংলায় নাম",
+  "Guests who choose Bangla see this. Leave empty to show the English.": "বাংলা বেছে নেওয়া অতিথিরা এটি দেখবেন। খালি রাখলে ইংরেজি দেখাবে।",
+  "Description in Bangla": "বাংলায় বিবরণ",
+  "Bangla name of this category (optional)": "এই বিভাগের বাংলা নাম (ঐচ্ছিক)",
+  "Tagline in Bangla": "বাংলায় ট্যাগলাইন",
+  "Announcements in Bangla": "বাংলায় ঘোষণা",
+  "Policies in Bangla": "বাংলায় নিয়মাবলি",
 };

@@ -37,6 +37,7 @@ class SettingsController extends Controller
             'address' => ['sometimes', 'nullable', 'string', 'max:160'],
             'hours' => ['sometimes', 'nullable', 'string', 'max:80'],
             'tagline' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'tagline_bn' => ['sometimes', 'nullable', 'string', 'max:120'],
             'theme' => ['sometimes', 'nullable', 'array', fn ($a, $v, $fail) => strlen(json_encode($v)) > 8000 ? $fail('Theme is too large.') : null],
         ]);
 

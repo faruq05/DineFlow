@@ -21,7 +21,8 @@ export function MenuEditor({ owner }: { owner: boolean }) {
   async function addCategory() {
     const name = window.prompt(tr("Name of the new category"))?.trim();
     if (!name) return;
-    await run(() => api("/dashboard/menu/categories", { method: "POST", body: { name_en: name.slice(0, 80) } }), "Category added");
+    const bangla = window.prompt(tr("Bangla name of this category (optional)"))?.trim();
+    await run(() => api("/dashboard/menu/categories", { method: "POST", body: { name_en: name.slice(0, 80), name_bn: bangla?.slice(0, 80) || null } }), "Category added");
     await reload();
   }
   const current = categories.find((c) => c.id === cat);
@@ -31,7 +32,9 @@ export function MenuEditor({ owner }: { owner: boolean }) {
   }
   async function renameCategory() {
     const name = window.prompt(tr("New name for this category"), current?.name_en)?.trim();
-    if (name) await changeCategory({ name_en: name.slice(0, 80) }, "Category renamed");
+    if (!name) return;
+    const bangla = window.prompt(tr("Bangla name of this category (optional)"), current?.name_bn ?? "");
+    await changeCategory({ name_en: name.slice(0, 80), ...(bangla !== null && { name_bn: bangla.trim().slice(0, 80) || null }) }, "Category renamed");
   }
   async function deleteCategory() {
     if (!window.confirm(tr("Delete the empty category “{0}”?", current?.name_en))) return;
@@ -171,7 +174,7 @@ const DIETS = [
 
 function DishForm({ dish, dishes, categories, defaultCategory, onClose, onSaved }: { dish: Dish | null; dishes: Dish[]; categories: Category[]; defaultCategory: number; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState({
-    name: dish?.name_en ?? "", price: dish ? String(dish.price_minor / 100) : "", category: String(dish?.menu_category_id ?? (defaultCategory || categories[0]?.id)),
+    name: dish?.name_en ?? "", nameBn: dish?.name_bn ?? "", descriptionBn: dish?.description_bn ?? "", price: dish ? String(dish.price_minor / 100) : "", category: String(dish?.menu_category_id ?? (defaultCategory || categories[0]?.id)),
     description: dish?.description_en ?? "", emoji: dish?.emoji ?? "", tags: dish?.tags.join(", ") ?? "",
     calories: dish?.calories?.toString() ?? "", prep: dish?.prep_minutes?.toString() ?? "",
     ingredients: dish?.ingredients?.join(", ") ?? "", spice: dish?.spice_level ?? "", selling: dish?.selling_point ?? "", popularity: dish?.popularity ?? "",
@@ -195,7 +198,7 @@ function DishForm({ dish, dishes, categories, defaultCategory, onClose, onSaved 
     e.preventDefault();
     const body = {
       menu_category_id: Number(f.category), name_en: f.name.trim(), price_minor: Math.round(Number(f.price) * 100),
-      description_en: f.description.trim() || null, emoji: f.emoji.trim() || null,
+      name_bn: f.nameBn.trim() || null, description_en: f.description.trim() || null, description_bn: f.descriptionBn.trim() || null, emoji: f.emoji.trim() || null,
       tags: f.tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 10),
       options: toOptions(groups),
       // Allergens removed from the restaurant's list are dropped from the dish.
@@ -225,6 +228,7 @@ function DishForm({ dish, dishes, categories, defaultCategory, onClose, onSaved 
     <Sheet open onClose={onClose} title={dish ? tr("Edit dish") : tr("New dish")} side="right">
       <form onSubmit={(e) => void save(e)} className="grid gap-3">
         <Field label={tr("Name")} required maxLength={120} value={f.name} onChange={set("name")} />
+        <Field label={tr("Name in Bangla")} hint={tr("Guests who choose Bangla see this. Leave empty to show the English.")} maxLength={120} value={f.nameBn} onChange={set("nameBn")} />
         <div className="grid grid-cols-2 gap-3">
           <Field label={tr("Price")} type="number" min={0} step="0.01" required value={f.price} onChange={set("price")} />
           <Field label={tr("Emoji")} maxLength={8} placeholder="🍛" value={f.emoji} onChange={set("emoji")} />
@@ -232,6 +236,9 @@ function DishForm({ dish, dishes, categories, defaultCategory, onClose, onSaved 
         <Select label={tr("Category")} value={f.category} onChange={(v) => setF((s) => ({ ...s, category: v }))} options={categories.map((c) => ({ value: String(c.id), label: c.name_en }))} />
         <label className="grid gap-1 text-sm font-medium">{tr("Description")}
           <textarea rows={3} maxLength={1000} value={f.description} onChange={set("description")} className="rounded-md border border-line bg-surface p-3 font-normal focus:border-primary" />
+        </label>
+        <label className="grid gap-1 text-sm font-medium">{tr("Description in Bangla")}
+          <textarea rows={3} maxLength={1000} value={f.descriptionBn} onChange={set("descriptionBn")} className="rounded-md border border-line bg-surface p-3 font-normal focus:border-primary" />
         </label>
         <Field label={tr("Tags")} hint={tr("Comma separated: halal, spicy, vegetarian, gluten-free")} value={f.tags} onChange={set("tags")} />
         <div className="grid grid-cols-2 gap-3">

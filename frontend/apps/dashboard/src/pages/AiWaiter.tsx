@@ -9,7 +9,7 @@ import { Conversations, Playground, Usage, useGet, type UsageData } from "./AiWa
 export interface Settings {
   enabled: boolean; name: string; greeting: string; preset: string; tone: string; length: string; greeting_style: string;
   language: string; empathy: string; recommendations: string; upsell: string; custom_instructions: string;
-  announcements: string; policies: string; popular_top: number; popular_min_orders: number;
+  announcements: string; policies: string; announcements_bn?: string; policies_bn?: string; popular_top: number; popular_min_orders: number;
 }
 export interface Config {
   published: Settings; published_version: number | null; draft: Settings | null; defaults: Settings;
@@ -234,6 +234,12 @@ function Instructions({ form, set, max, version, restore }: {
           <Field label={tr("Dishes shown as popular")} type="number" min={1} max={10} value={String(form.popular_top)} onChange={(e) => set({ popular_top: Number(e.target.value) })} />
           <Field label={tr("Orders needed first (30 days)")} type="number" min={1} max={10000} value={String(form.popular_min_orders)} onChange={(e) => set({ popular_min_orders: Number(e.target.value) })} />
         </div>
+        <label className="grid gap-1 text-sm font-medium">{tr("Announcements in Bangla")}
+          <textarea rows={3} maxLength={300} value={form.announcements_bn ?? ""} onChange={(e) => set({ announcements_bn: e.target.value })} className="rounded-md border border-line bg-surface p-3 font-normal focus:border-primary" />
+        </label>
+        <label className="grid gap-1 text-sm font-medium">{tr("Policies in Bangla")}
+          <textarea rows={3} maxLength={300} value={form.policies_bn ?? ""} onChange={(e) => set({ policies_bn: e.target.value })} className="rounded-md border border-line bg-surface p-3 font-normal focus:border-primary" />
+        </label>
         <p className="text-xs text-muted">{tr("These are the only announcements and rules the AI waiter will repeat.")}</p>
       </Card>
       <Panel title="Published versions">

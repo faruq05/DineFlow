@@ -154,6 +154,7 @@ class MenuController extends Controller
             'name_en' => $i->name_en,
             'name_bn' => $i->name_bn,
             'description_en' => $i->description_en,
+            'description_bn' => $i->description_bn,
             'price_minor' => $i->price_minor,
             'emoji' => $i->emoji,
             'tags' => $i->tags ?? [],

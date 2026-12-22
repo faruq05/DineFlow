@@ -106,7 +106,7 @@ class TurnRunner
                 return ['done' => $state['done'], 'waiting' => $waiting === null ? null : $this->cart->describe($waiting), 'ask' => $state['ask']];
             },
             fn () => $this->amounts($conversation, $dishes, $message),
-            $dishes, $language, (int) config('ai.quick_minutes'), $send, (string) ($config['announcements'] ?? ''), $message,
+            $dishes, $language, (int) config('ai.quick_minutes'), $send, trim(($config['announcements'] ?? '').' '.($config['announcements_bn'] ?? '')), $message,
         );
 
         $streamed = false;
@@ -301,7 +301,12 @@ class TurnRunner
      */
     private function about(array $facts, array $config): array
     {
-        $facts['restaurant'] += array_filter(['announcements' => $config['announcements'] ?? '', 'policies' => $config['policies'] ?? '']);
+        // A guest reading Bangla gets the owner's Bangla wording when there is one.
+        $bangla = ($facts['language'] ?? '') === 'bn';
+        foreach (['announcements', 'policies'] as $key) {
+            $text = ($bangla ? ($config[$key.'_bn'] ?? '') : '') ?: ($config[$key] ?? '');
+            $facts['restaurant'] += array_filter([$key => $text]);
+        }
 
         return $facts;
     }
