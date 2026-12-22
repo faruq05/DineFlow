@@ -1,7 +1,20 @@
 <?php
 
+use App\Models\User;
+use App\Modules\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+
+/** A signed-in staff member of the same restaurant with the given role. */
+function staffOf(string $role, string $slug = 'urban-plate'): array
+{
+    $user = User::factory()->make();
+    $user->tenant_id = Tenant::where('slug', $slug)->value('id');
+    $user->role = $role;
+    $user->save();
+
+    return ['Authorization' => 'Bearer '.$user->createToken('t')->plainTextToken];
+}
 
 /** A guest orders two double burgers and a tea, the owner accepts it. Returns what each test needs. */
 function acceptedOrder(array $s): array
@@ -104,8 +117,8 @@ it('keeps the bill closed until every dish is served', function () {
 it('lets kitchen and waiter staff move dishes, and refuses guests and other restaurants', function () {
     $s = dinerSetup();
     $o = acceptedOrder($s);
-    dish($s, $o, 'preparing', 1, 'Burger', staffHeaders('kitchen'))->assertOk();
-    dish($s, $o, 'preparing', 1, 'Burger', staffHeaders('waiter'))->assertOk();
+    dish($s, $o, 'preparing', 1, 'Burger', staffOf('kitchen'))->assertOk();
+    dish($s, $o, 'preparing', 1, 'Burger', staffOf('waiter'))->assertOk();
 
     $other = dinerSetup('Other Place');
     dish($s, $o, 'ready', 1, 'Burger', $other['h'])->assertNotFound();
