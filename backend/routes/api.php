@@ -11,6 +11,8 @@ use App\Modules\Assistant\Http\UsageController;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasswordResetController;
 use App\Modules\Billing\Http\BillController;
+use App\Modules\Billing\Http\PaymentAccountController;
+use App\Modules\Billing\Http\SslCommerzController;
 use App\Modules\Marketing\Http\MarketingController;
 use App\Modules\Marketing\Http\UnsubscribeController;
 use App\Modules\Menu\Http\MenuController;
@@ -24,11 +26,15 @@ use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
 use App\Modules\Platform\Http\AccessController;
 use App\Modules\Platform\Http\ActivityController;
+use App\Modules\Platform\Http\MessagingController;
+use App\Modules\Platform\Http\MonitoringController;
 use App\Modules\Platform\Http\OverviewController;
+use App\Modules\Platform\Http\PlatformAiController;
 use App\Modules\Platform\Http\PlatformAuthController;
 use App\Modules\Platform\Http\PlatformSettingsController;
 use App\Modules\Platform\Http\PlatformUsageController;
 use App\Modules\Platform\Http\RestaurantController;
+use App\Modules\Platform\Http\WhatsAppWebhookController;
 use App\Modules\PlatformFinance\Http\AccountController;
 use App\Modules\PlatformFinance\Http\CommissionController;
 use App\Modules\PlatformFinance\Http\DistributionController;
@@ -50,6 +56,13 @@ use App\Modules\Tenancy\Http\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    // Meta calls these; the address check and the signature are what protect them.
+    // SSLCommerz posts here. Nothing posted is believed: the server asks SSLCommerz what happened.
+    Route::match(['get', 'post'], 'webhooks/sslcommerz/return', [SslCommerzController::class, 'back'])->middleware('throttle:60,1,ssl-return');
+    Route::post('webhooks/sslcommerz/ipn', [SslCommerzController::class, 'ipn'])->middleware('throttle:600,1,ssl-ipn');
+    Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1,wa-verify');
+    Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:600,1,wa-events');
+
     Route::get('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'show'])->middleware('throttle:30,1,unsubscribe');
     Route::post('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'stop'])->middleware('throttle:30,1,unsubscribe');
     Route::post('auth/signup', [AuthController::class, 'signup'])->middleware('throttle:10,1,auth');
@@ -97,6 +110,17 @@ Route::prefix('v1')->group(function () {
             Route::get('activity', [ActivityController::class, 'index'])->middleware('platform.can:audit.view');
             Route::get('usage', [PlatformUsageController::class, 'index'])->middleware('platform.can:usage.view');
             Route::get('usage/records', [PlatformUsageController::class, 'records'])->middleware('platform.can:usage.view');
+            Route::middleware('platform.can:ai.manage')->prefix('ai')->group(function () {
+                Route::get('/', [PlatformAiController::class, 'show']);
+                Route::put('settings', [PlatformAiController::class, 'settings']);
+                Route::post('models', [PlatformAiController::class, 'store']);
+                Route::put('models/{model}', [PlatformAiController::class, 'update']);
+                Route::delete('models/{model}', [PlatformAiController::class, 'destroy']);
+                Route::post('models/{model}/test', [PlatformAiController::class, 'test']);
+                Route::put('keys/{kind}', [PlatformAiController::class, 'saveKey']);
+                Route::delete('keys/{kind}', [PlatformAiController::class, 'removeKey']);
+            });
+
             Route::middleware('platform.can:settings.manage')->group(function () {
                 Route::get('settings', [PlatformSettingsController::class, 'show']);
                 Route::patch('settings', [PlatformSettingsController::class, 'update']);
@@ -188,6 +212,12 @@ Route::prefix('v1')->group(function () {
                 Route::post('commissions/entries/{entry}/pay', [CommissionController::class, 'pay']);
             });
 
+            // Messages DineFlow sends, and system health.
+            Route::get('messaging', [MessagingController::class, 'index'])->middleware('platform.can:messaging.view');
+            Route::get('messaging/templates', [MessagingController::class, 'templates'])->middleware('platform.can:messaging.send');
+            Route::post('messaging', [MessagingController::class, 'store'])->middleware(['platform.can:messaging.send', 'throttle:30,1,platform-message']);
+            Route::get('monitoring', [MonitoringController::class, 'index'])->middleware('platform.can:monitoring.view');
+
             // Support Center: tickets and subscription requests from restaurants.
             Route::get('notifications', [PlatformNotificationController::class, 'index']);
             Route::post('notifications/read', [PlatformNotificationController::class, 'read']);
@@ -264,6 +294,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('offers', [OfferController::class, 'store']);
                 Route::delete('offers/{offer}', [OfferController::class, 'destroy']);
 
+                Route::get('payment-account', [PaymentAccountController::class, 'show']);
+                Route::put('payment-account', [PaymentAccountController::class, 'update']);
+                Route::delete('payment-account', [PaymentAccountController::class, 'destroy']);
+                Route::post('payment-account/test', [PaymentAccountController::class, 'test'])->middleware('throttle:10,1,payment-test');
                 Route::get('payments', [BillController::class, 'payments']);
                 Route::post('payments/{payment}/refund', [BillController::class, 'refund']);
                 Route::get('reports/daily', [ReportController::class, 'daily']);

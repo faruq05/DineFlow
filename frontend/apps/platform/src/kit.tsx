@@ -235,6 +235,57 @@ export function ShareBars({ rows }: { rows: { label: string; value: number; show
   );
 }
 
+
+export type Tone = "primary" | "success" | "warning" | "danger" | "info";
+const TONE_BG: Record<Tone, string> = {
+  primary: "bg-primary", success: "bg-[var(--c-success,#15803d)]", warning: "bg-[var(--c-warning,#b45309)]", danger: "bg-[var(--c-danger,#ba1a1a)]", info: "bg-[var(--c-info,#0e7490)]",
+};
+const TONE_TEXT: Record<Tone, string> = {
+  primary: "text-primary", success: "text-[var(--c-success,#15803d)]", warning: "text-[var(--c-warning,#b45309)]", danger: "text-[var(--c-danger,#ba1a1a)]", info: "text-[var(--c-info,#0e7490)]",
+};
+
+/** Clickable status tiles: each one is a colour-coded count that filters the list below it. */
+export function StatusTiles({ items, value, onChange, label }: {
+  items: { value: string; label: string; count: number; tone: Tone; icon: IconName }[]; value: string; onChange: (v: string) => void; label: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {items.map((it) => {
+        const on = value === it.value;
+        return (
+          <button key={it.value} type="button" aria-pressed={on} onClick={() => onChange(it.value)}
+            className={cx("grid cursor-pointer gap-2 rounded-xl border bg-surface p-4 text-left shadow-card transition hover:-translate-y-px",
+              on ? "border-current ring-2 ring-current/25" : "border-line", TONE_TEXT[it.tone])}>
+            <span className="flex items-center justify-between">
+              <span className={cx("grid size-9 place-items-center rounded-lg text-white", TONE_BG[it.tone])}><Icon name={it.icon} size={18} /></span>
+              <span className="df-price text-2xl font-bold text-fg">{it.count}</span>
+            </span>
+            <span className="text-sm font-medium text-fg">{it.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Coloured bars for how a total splits across statuses or plans. */
+export function ToneBars({ rows }: { rows: { label: string; value: number; shown: string; tone?: Tone }[] }) {
+  const total = rows.reduce((n, r) => n + r.value, 0);
+  return (
+    <ul className="grid gap-3">
+      {rows.map((r) => (
+        <li key={r.label} className="grid gap-1.5">
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="flex items-center gap-2"><span className={cx("size-2.5 rounded-full", TONE_BG[r.tone ?? "primary"])} />{r.label}<span className="text-xs text-muted">{total ? Math.round((r.value / total) * 100) : 0}%</span></span>
+            <span className="df-price">{r.shown}</span>
+          </div>
+          <span className="h-2.5 overflow-hidden rounded-full bg-high"><span className={cx("block h-full rounded-r-[4px]", TONE_BG[r.tone ?? "primary"])} style={{ width: `${total ? (r.value / total) * 100 : 0}%` }} /></span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** "1500.50" typed by a person to minor units; null when it is not a positive amount. */
 export function toMinor(text: string): number | null {
   const n = Number(text.replace(/,/g, "").trim());

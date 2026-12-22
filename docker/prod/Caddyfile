@@ -1,4 +1,8 @@
-# Two hosts, one API. Caddy gets the certificates by itself for real domain names.
+# Three hosts, one API. Caddy gets and renews the certificates by itself for real domain names.
+{
+	email {$SSL_EMAIL}
+}
+
 (dineflow) {
 	encode gzip
 	header {
@@ -42,4 +46,22 @@
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+{$PLATFORM_DOMAIN} {
+	import dineflow strict-origin-when-cross-origin
+	handle {
+		root * /srv/platform
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Docker network only (not published): the AI service calls its tool routes here.
+http://web:8081 {
+	handle /internal/ai/* {
+		root * /var/www/backend/public
+		php_fastcgi app:9000
+	}
+	respond 404
 }

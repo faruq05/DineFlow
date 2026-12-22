@@ -17,6 +17,7 @@ use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Idempotency\Idempotency;
 use App\Support\Tenancy\TenantContext;
 use Closure;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -120,9 +121,15 @@ class BillingService
     }
 
     /** One payment for the whole sitting: every order not yet paid. */
-    public function startOnline(Order $order, string $key): Payment
+    public function startOnline(Order $order, string $key, string $returnUrl): Payment
     {
-        return $this->locked(function () use ($order, $key) {
+        // An earlier checkout may have been paid without us hearing: ask before opening another.
+        $open = Payment::query()->where('table_session_id', $order->table_session_id)->where('method', 'online')->where('status', 'Pending')->first();
+        if ($open && ! $this->gateway->isTest()) {
+            $this->confirm($open, []);
+        }
+
+        return $this->locked(function () use ($order, $key, $returnUrl) {
             $order->refresh();
             $owing = Order::query()->where('table_session_id', $order->table_session_id)
                 ->where('status', '!=', OrderStatus::Cancelled->value)->whereIn('payment_status', self::OWING)->get();
@@ -143,7 +150,11 @@ class BillingService
                 'currency' => $order->currency,
                 'idempotency_key' => $key,
             ]);
-            $payment->update(['provider_ref' => $this->gateway->start($payment)]);
+            $started = $this->gateway->start($payment, $returnUrl);
+            $payment->update([
+                'provider_ref' => $started['ref'], 'redirect_url' => $started['url'],
+                'return_url' => $started['url'] === null ? null : Crypt::encryptString($returnUrl),
+            ]);
             Order::query()->whereKey($owing->modelKeys())->update(['payment_status' => 'Pending', 'payment_id' => $payment->id]);
 
             return $payment;
@@ -157,17 +168,43 @@ class BillingService
             $order->refresh();
             $payment = Payment::query()->where('public_id', $paymentId)->first();
             abort_unless($payment && $payment->table_session_id === $order->table_session_id, 404);
-            if ($payment->status === 'Paid') {
-                return $payment;
-            }
-            abort_unless($payment->status === 'Pending', 409, 'This payment is no longer open.');
 
-            $paid = $this->gateway->verify($payment, $callback);
-            $payment->update(['status' => $paid ? 'Paid' : 'Failed', 'paid_at' => $paid ? now() : null]);
-            Order::query()->where('payment_id', $payment->id)->update(['payment_status' => $paid ? 'Paid' : 'Failed']);
-
-            return $payment;
+            return $this->apply($payment, $callback);
         });
+    }
+
+    /** The provider's own notice or return: no order, only our payment. */
+    public function confirm(Payment $payment, array $callback): Payment
+    {
+        return $this->locked(function () use ($payment, $callback) {
+            $payment->refresh();
+
+            return $this->apply($payment, $callback);
+        });
+    }
+
+    /** @param array<string, mixed> $callback */
+    private function apply(Payment $payment, array $callback): Payment
+    {
+        if (in_array($payment->status, ['Paid', 'Refunded'], true)) {
+            return $payment;
+        }
+        // A real provider may report money for a payment we gave up on (the counter took over): record it, so it can be
+        // seen and refunded. The test gateway only ever finishes an open one.
+        abort_unless($payment->status === 'Pending' || ! $this->gateway->isTest(), 409, 'This payment is no longer open.');
+
+        $state = $this->gateway->verify($payment, $callback);
+        if ($state === 'paid') {
+            $payment->fill(['status' => 'Paid', 'paid_at' => now()])->save();
+            Order::query()->where('table_session_id', $payment->table_session_id)->whereIn('payment_status', self::OWING)
+                ->where('status', '!=', OrderStatus::Cancelled->value)->where('payment_id', $payment->id)
+                ->update(['payment_status' => 'Paid']);
+        } elseif ($state === 'failed' && $payment->status === 'Pending') {
+            $payment->update(['status' => 'Failed']);
+            Order::query()->where('payment_id', $payment->id)->update(['payment_status' => 'Failed']);
+        }
+
+        return $payment;
     }
 
     private function allServed(int $sessionId): bool

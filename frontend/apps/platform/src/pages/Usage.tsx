@@ -1,11 +1,11 @@
 import { tr } from "@dineflow/i18n";
 import { useState } from "react";
 import { Field, Sheet } from "@dineflow/ui";
-import { Empty, PageHeader, Panel, Stat, Stats, money, num, useLoad } from "../kit";
+import { Empty, PageHeader, Panel, Stat, Stats, money, num, useLoad, ToneBars } from "../kit";
 
 interface Row { restaurant_id: string; restaurant: string; ai_calls: number; ai_tokens: number; sms_sent: number; ai_cost_minor: number | null; sms_cost_minor: number | null }
 interface Usage {
-  month: string; currency: string; restaurants: Row[];
+  month: string; currency: string; restaurants: Row[]; whatsapp: number;
   totals: { ai_calls: number; ai_tokens: number; sms_sent: number; ai_cost_minor: number | null; sms_cost_minor: number | null };
   recorded_costs: { ai_minor: number; messaging_minor: number; hosting_minor: number };
 }
@@ -26,10 +26,16 @@ export function Usage() {
         action={<div className="w-40"><Field label={tr("Month")} type="month" value={month || data.month} onChange={(e) => setMonth(e.target.value)} /></div>} />
       <Stats>
         <Stat label={tr("AI calls")} value={num(data.totals.ai_calls)} hint={tr("{0} tokens", num(data.totals.ai_tokens))} icon="spark" />
-        <Stat label={tr("SMS codes sent")} value={num(data.totals.sms_sent)} hint={tr("WhatsApp: not set up yet")} icon="bell" tone="secondary" />
+        <Stat label={tr("SMS codes sent")} value={num(data.totals.sms_sent)} hint={tr("{0} WhatsApp messages sent", num(data.whatsapp))} icon="bell" tone="secondary" />
         <Stat label={tr("Estimated usage cost")} value={estimated === null ? tr("Not set up yet") : money(estimated, data.currency)} hint={tr("Counts times the unit costs in Settings")} icon="coin" tone="accent" />
         <Stat label={tr("Recorded costs")} value={money(data.recorded_costs.ai_minor + data.recorded_costs.messaging_minor + data.recorded_costs.hosting_minor, data.currency)} hint={tr("AI, messaging and hosting expenses this month")} icon="cash" tone="success" />
       </Stats>
+
+      {data.restaurants.length > 0 && data.totals.ai_calls > 0 && (
+        <Panel title={tr("AI calls by restaurant")} className="mb-4">
+          <ToneBars rows={data.restaurants.map((r, i) => ({ label: r.restaurant, value: r.ai_calls, shown: num(r.ai_calls), tone: (["primary", "success", "warning", "info", "danger"] as const)[i % 5] }))} />
+        </Panel>
+      )}
 
       <Panel title={tr("By restaurant")} flush className="mb-4">
         {data.restaurants.length === 0 ? <Empty icon="chart">{tr("No usage in this month.")}</Empty> : (
@@ -75,7 +81,7 @@ export function Usage() {
 function LogSheet({ kind, row, month, onClose }: { kind: "ai" | "sms"; row: Row; month: string; onClose: () => void }) {
   const [log] = useLoad<Log[]>(`/platform/usage/records?kind=${kind}&restaurant_id=${row.restaurant_id}&month=${month}`);
   return (
-    <Sheet open onClose={onClose} title={`${row.restaurant} · ${kind === "ai" ? tr("AI calls") : tr("SMS codes")}`} side="right">
+    <Sheet open onClose={onClose} title={`${row.restaurant} · ${kind === "ai" ? tr("AI calls") : tr("SMS codes")}`} side="center">
       {!log ? <p className="text-sm text-muted">{tr("Loading…")}</p> : log.length === 0 ? <p className="text-sm text-muted">{tr("No records in this period.")}</p> : (
         <ul className="divide-y divide-line text-sm">
           {log.map((r, i) => (

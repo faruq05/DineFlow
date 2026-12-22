@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Badge, Button, Card, Field, Icon, Select, Sheet, cx, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import type { Restaurant } from "../types";
-import { Empty, PageHeader, Panel, Pills, StatusBadge, Trend, ago, flagText, money, num, periodItems, useAction, useLoad, type Days } from "../kit";
+import { Empty, PageHeader, Panel, Pills, StatusBadge, StatusTiles, Trend, ago, flagText, money, num, periodItems, useAction, useLoad, type Days } from "../kit";
 
 type Filter = "all" | "active" | "suspended" | "attention";
 type Sort = "sales" | "orders" | "name" | "newest" | "last_order";
@@ -43,6 +43,15 @@ export function Restaurants() {
     <>
       <PageHeader title={tr("Restaurants")} subtitle={tr("Everyone on DineFlow. Figures cover the last {0} days.", days)}
         action={<Button onClick={() => setAdding(true)}><Icon name="plus" size={16} />{tr("Add restaurant")}</Button>} />
+
+      <div className="mb-5">
+        <StatusTiles label={tr("Filter by status")} value={filter} onChange={(v) => setFilter(v as Filter)} items={[
+          { value: "all", label: tr("All restaurants"), count: count("all"), tone: "primary", icon: "table" },
+          { value: "active", label: tr("Active"), count: count("active"), tone: "success", icon: "check" },
+          { value: "suspended", label: tr("Suspended"), count: count("suspended"), tone: "danger", icon: "close" },
+          { value: "attention", label: tr("Need attention"), count: count("attention"), tone: "warning", icon: "orders" },
+        ]} />
+      </div>
 
       <div className="mb-4 grid gap-3">
         <div className="flex flex-wrap items-end gap-3">
@@ -201,7 +210,7 @@ function AddRestaurant({ open, onClose, onDone }: { open: boolean; onClose: () =
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={tr("Add a restaurant")} side="right">
+    <Sheet open={open} onClose={onClose} title={tr("Add a restaurant")} side="center">
       <form onSubmit={submit} className="grid gap-4">
         <Field label={tr("Restaurant name")} required maxLength={120} value={form.restaurant_name} onChange={(e) => set("restaurant_name")(e.target.value)} />
         <Field label={tr("Owner name")} required maxLength={120} value={form.owner_name} onChange={(e) => set("owner_name")(e.target.value)} />

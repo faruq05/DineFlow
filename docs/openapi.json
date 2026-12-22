@@ -1450,6 +1450,78 @@
                 }
             }
         },
+        "/api/v1/dashboard/payment-account": {
+            "get": {
+                "operationId": "get_dashboard_payment_account",
+                "summary": "PaymentAccountController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "put_dashboard_payment_account",
+                "summary": "PaymentAccountController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_dashboard_payment_account",
+                "summary": "PaymentAccountController@destroy",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/payment-account/test": {
+            "post": {
+                "operationId": "post_dashboard_payment_account_test",
+                "summary": "PaymentAccountController@test",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/payments": {
             "get": {
                 "operationId": "get_dashboard_payments",
@@ -2024,6 +2096,180 @@
                         "schema": {
                             "type": "string"
                         }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai": {
+            "get": {
+                "operationId": "get_platform_ai",
+                "summary": "PlatformAiController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/keys/{kind}": {
+            "put": {
+                "operationId": "put_platform_ai_keys_kind_",
+                "summary": "PlatformAiController@saveKey",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_platform_ai_keys_kind_",
+                "summary": "PlatformAiController@removeKey",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/models": {
+            "post": {
+                "operationId": "post_platform_ai_models",
+                "summary": "PlatformAiController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/models/{model}": {
+            "put": {
+                "operationId": "put_platform_ai_models_model_",
+                "summary": "PlatformAiController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "model",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_platform_ai_models_model_",
+                "summary": "PlatformAiController@destroy",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "model",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/models/{model}/test": {
+            "post": {
+                "operationId": "post_platform_ai_models_model_test",
+                "summary": "PlatformAiController@test",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "model",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/settings": {
+            "put": {
+                "operationId": "put_platform_ai_settings",
+                "summary": "PlatformAiController@settings",
+                "security": [
+                    {
+                        "staffToken": []
                     }
                 ],
                 "responses": {
@@ -2800,6 +3046,68 @@
             "get": {
                 "operationId": "get_platform_me",
                 "summary": "PlatformAuthController@me",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/messaging": {
+            "get": {
+                "operationId": "get_platform_messaging",
+                "summary": "MessagingController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_messaging",
+                "summary": "MessagingController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/messaging/templates": {
+            "get": {
+                "operationId": "get_platform_messaging_templates",
+                "summary": "MessagingController@templates",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/monitoring": {
+            "get": {
+                "operationId": "get_platform_monitoring",
+                "summary": "MonitoringController@index",
                 "security": [
                     {
                         "staffToken": []
@@ -4443,6 +4751,57 @@
                         }
                     }
                 ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/webhooks/sslcommerz/ipn": {
+            "post": {
+                "operationId": "post_webhooks_sslcommerz_ipn",
+                "summary": "SslCommerzController@ipn",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/webhooks/sslcommerz/return": {
+            "get": {
+                "operationId": "get_webhooks_sslcommerz_return",
+                "summary": "SslCommerzController@back",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_webhooks_sslcommerz_return",
+                "summary": "SslCommerzController@back",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/webhooks/whatsapp": {
+            "get": {
+                "operationId": "get_webhooks_whatsapp",
+                "summary": "WhatsAppWebhookController@verify",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_webhooks_whatsapp",
+                "summary": "WhatsAppWebhookController@receive",
                 "responses": {
                     "200": {
                         "description": "OK"

@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Marketing\FollowUp;
+use App\Modules\Platform\Monitoring;
+use App\Modules\Platform\PlatformSettings;
 use App\Modules\PlatformFinance\Billing;
 use App\Modules\PlatformFinance\Books;
 use App\Modules\Tenancy\Models\Tenant;
@@ -46,3 +48,6 @@ Artisan::command('dineflow:recurring-expenses', function (Books $books) {
 })->purpose('Create the recurring expense entries that are due');
 
 Schedule::command('dineflow:recurring-expenses')->dailyAt('18:10')->withoutOverlapping();
+
+// Proof that the scheduler is running, read by the platform's monitoring page.
+Schedule::call(fn () => PlatformSettings::set(Monitoring::HEARTBEAT, now()->toIso8601String(), 'scheduler'))->everyMinute()->name('dineflow:heartbeat');

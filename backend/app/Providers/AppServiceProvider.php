@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
-use App\Modules\Billing\DisabledPaymentGateway;
-use App\Modules\Billing\MockPaymentGateway;
+use App\Modules\Billing\Gateways;
 use App\Modules\Billing\PaymentGateway;
+use App\Modules\Platform\AiManagement;
+use App\Modules\Platform\Messaging\LoggedSms;
+use App\Modules\Platform\Messaging\Providers;
+use App\Modules\Platform\PlatformSettings;
+use App\Support\Ai\AiOverrides;
 use App\Support\Config\EnvironmentGuard;
 use App\Support\Config\ProviderGuard;
 use App\Support\Mail\EmailProvider;
@@ -24,13 +28,15 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TenantContext::class);
         $this->app->bind(FileStorageProvider::class, LocalFileStorage::class);
         $this->app->bind(EmailProvider::class, LaravelEmailProvider::class);
-        // Only the mock exists; a real SMS adapter is NEEDS CREDENTIALS (Stage 4). See docs/SMS.md.
+        $this->app->bind(AiOverrides::class, AiManagement::class);
+        // SMS_DRIVER=gateway (required in production) sends through the gateway saved in the platform settings. See docs/SMS.md.
         $this->app->bind(SmsProvider::class, fn () => match (config('dineflow.drivers.sms')) {
-            'mock' => new MockSmsProvider,
+            'mock' => PlatformSettings::get('sms_provider') === 'gateway' ? new LoggedSms(Providers::smsGateway()) : new MockSmsProvider,
+            'gateway' => new LoggedSms(Providers::smsGateway()),
             default => throw new RuntimeException('No SMS adapter for driver "'.config('dineflow.drivers.sms').'" yet. See docs/SMS.md.'),
         });
-        // Only the mock exists; a real gateway (SSLCommerz) is NEEDS CREDENTIALS.
-        $this->app->bind(PaymentGateway::class, fn () => config('dineflow.drivers.payment') === 'none' ? new DisabledPaymentGateway : new MockPaymentGateway);
+        // PAYMENT_DRIVER: mock (development), none (pay at the restaurant only) or sslcommerz (each restaurant's own store).
+        $this->app->bind(PaymentGateway::class, fn () => Gateways::current());
     }
 
     public function boot(): void

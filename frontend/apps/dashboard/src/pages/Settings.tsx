@@ -6,6 +6,7 @@ import { addCharges, formatMoney } from "@dineflow/mocks";
 import { font, FONT_OPTIONS, fontIdOf, presets, useTheme, type Theme } from "@dineflow/theme";
 import { Badge, Button, Card, Field, Icon, Photo, Segmented, Select, Switch, Tabs, ThemePanel, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
+import { PaymentAccount } from "./PaymentAccount";
 import { PageHeader, useAction, useLoad } from "../kit";
 
 export interface RestaurantSettings {
@@ -28,10 +29,11 @@ export function SettingsPage({ settings, onSaved }: { settings: RestaurantSettin
     <section>
       <PageHeader title={tr("Settings")} subtitle={tr("Branch profile, charges, look and staff")} />
       <Tabs wrap label={tr("Settings sections")} value={tab} onChange={setTab}
-        items={[{ id: "restaurant", label: tr("Restaurant") }, { id: "look", label: tr("Customization studio") }, { id: "staff", label: tr("Staff") }]} />
+        items={[{ id: "restaurant", label: tr("Restaurant") }, { id: "look", label: tr("Customization studio") }, { id: "payments", label: tr("Payments") }, { id: "staff", label: tr("Staff") }]} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-4">
         {tab === "restaurant" && <Profile settings={settings} busy={busy} save={save} />}
         {tab === "look" && <Studio busy={busy} save={save} name={settings.name} />}
+        {tab === "payments" && <PaymentAccount />}
         {tab === "staff" && <Staff />}
       </div>
     </section>

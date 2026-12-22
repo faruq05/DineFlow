@@ -127,7 +127,7 @@ it('adds up the platform from real orders and never counts cancelled ones as sal
         ->and($data['ranking'][0]['name'])->toBe('Alpha Grill')
         ->and($data['reviews'])->toBe(['count' => 0, 'average' => null])
         ->and($data['ai']['requests'])->toBe(0)
-        ->and($data['unavailable'])->toBe(['subscriptions', 'sms_usage', 'whatsapp_usage', 'system_health']);
+        ->and($data['unavailable'])->toBe(['subscriptions', 'sms_usage', 'whatsapp_usage']);
     expect($data['ranking'][0]['orders'])->toBe(1);
     $this->getJson('/api/v1/platform/overview?days=5', $headers)->assertStatus(422);
 });

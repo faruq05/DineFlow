@@ -1,6 +1,6 @@
 import { tr } from "@dineflow/i18n";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, Field, Sheet } from "@dineflow/ui";
+import { Badge, Button, Card, Field, Sheet, cx } from "@dineflow/ui";
 import { api } from "../api";
 import { Empty, PageHeader, fromMinor, money, num, toMinor, useAction, useCan, useLoad } from "../kit";
 import type { Interval, PlanCatalog, PlanRow } from "../types";
@@ -23,7 +23,7 @@ export function Plans() {
       {!raw || !catalog ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : raw.length === 0 ? <Empty icon="box">{tr("No plans yet. Create the first one.")}</Empty> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {raw.map((p) => (
-            <Card key={p.id} className="grid content-start gap-3 p-4">
+            <Card key={p.id} className={cx("grid content-start gap-3 border-t-4 p-4", p.is_active ? "border-t-[var(--c-success,#15803d)]" : "border-t-[var(--c-danger,#ba1a1a)]")}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0"><p className="truncate font-display text-lg font-bold">{p.name}</p><p className="font-mono text-xs text-muted">{p.code}</p></div>
                 <Badge tone={p.is_active ? "success" : "neutral"}>{p.is_active ? tr("Active") : tr("Hidden")}</Badge>
@@ -77,7 +77,7 @@ function PlanSheet({ plan, catalog, onClose, onSaved }: { plan: PlanRow | "new" 
   }, tr("Plan saved"));
 
   return (
-    <Sheet open={plan !== null} onClose={onClose} title={existing ? tr("Edit plan") : tr("New plan")} side="right">
+    <Sheet open={plan !== null} onClose={onClose} title={existing ? tr("Edit plan") : tr("New plan")} side="center">
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <Field label={tr("Name")} required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <Field label={tr("Code")} required maxLength={40} hint={tr("Lowercase letters, numbers and dashes")} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />

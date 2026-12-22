@@ -82,6 +82,12 @@ export function ProfitLoss() {
         <Stat label={tr("Margin")} value={t.margin_percent === null ? "–" : `${t.margin_percent}%`} hint={tr("Net profit as a share of revenue")} icon="chart" tone="accent" />
       </Stats>
 
+      {report.months.length > 0 && (
+        <Panel title={tr("Revenue and net profit by month")} className="mb-4">
+          <MonthChart months={report.months} currency={report.currency} />
+        </Panel>
+      )}
+
       <Panel title={tr("By month")} flush className="mb-4">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[60rem] text-sm">
@@ -145,7 +151,7 @@ export function ProfitLoss() {
       </div>
 
       {open && (
-        <Sheet open onClose={() => setOpen(null)} title={open.title} side="right">
+        <Sheet open onClose={() => setOpen(null)} title={open.title} side="center">
           <div className="grid gap-5">
             {open.lines.map((line) => <RecordList key={line} line={line} from={open.from} to={open.to} currency={report.currency} />)}
           </div>
@@ -183,5 +189,30 @@ function RecordList({ line, from, to, currency }: { line: Open["lines"][number];
         </ul>
       )}
     </section>
+  );
+}
+
+/** Two bars per month: revenue (pine) and net profit (green). A loss shows as an empty bar. */
+function MonthChart({ months, currency }: { months: Line[]; currency: string }) {
+  const peak = Math.max(1, ...months.map((m) => Math.max(m.revenue.total_minor, m.net_profit_minor ?? 0)));
+  const h = (v: number | null) => `${v && v > 0 ? Math.max(2, (v / peak) * 100) : 0}%`;
+  return (
+    <div>
+      <div className="mb-3 flex gap-4 text-xs text-muted">
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-primary" />{tr("Revenue")}</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--c-success,#15803d)]" />{tr("Net profit")}</span>
+      </div>
+      <ol className="flex h-56 items-end gap-3 overflow-x-auto" aria-label={tr("Revenue and net profit by month")}>
+        {months.map((m) => (
+          <li key={m.month} className="grid min-w-[3.5rem] flex-1 gap-2" title={`${m.month}: ${money(m.revenue.total_minor, currency)}`}>
+            <span className="flex h-44 items-end justify-center gap-1">
+              <span className="w-1/2 max-w-5 rounded-t-md bg-primary" style={{ height: h(m.revenue.total_minor) }} />
+              <span className="w-1/2 max-w-5 rounded-t-md bg-[var(--c-success,#15803d)]" style={{ height: h(m.net_profit_minor) }} />
+            </span>
+            <span className="text-center text-xs text-muted">{m.month}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

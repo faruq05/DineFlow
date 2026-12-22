@@ -22,7 +22,7 @@ class Permissions
             'Payments' => ['payments.view' => 'View invoices and payments', 'payments.record' => 'Issue invoices and record payments', 'payments.refund' => 'Refund payments'],
             'Finance' => ['finance.view' => 'View revenue, expenses and accounts', 'finance.manage' => 'Record revenue, expenses and transfers', 'reports.view' => 'View profit and loss and reports'],
             'Shareholders' => ['shareholders.view' => 'View shareholders and commissions', 'shareholders.manage' => 'Manage shareholders, commissions and distributions'],
-            'Platform' => ['usage.view' => 'View usage and platform costs', 'settings.manage' => 'Manage platform settings and credentials', 'audit.view' => 'View the activity log', 'admins.manage' => 'Manage staff and roles'],
+            'Platform' => ['usage.view' => 'View usage and platform costs', 'ai.manage' => 'Manage AI models, keys and instructions', 'messaging.view' => 'View messages', 'messaging.send' => 'Send SMS, WhatsApp and email messages', 'monitoring.view' => 'View system health and errors', 'settings.manage' => 'Manage platform settings and credentials', 'audit.view' => 'View the activity log', 'admins.manage' => 'Manage staff and roles'],
         ];
     }
 

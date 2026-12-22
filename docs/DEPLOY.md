@@ -1,24 +1,36 @@
 # DineFlow — Putting it on a server
 
-Needed from the owner: a server (2 vCPU, 4 GB is enough for a pilot) with Docker, two domain names pointing at it, and an SMS provider.
+Every value below is filled into `docker/prod/.env` or the admin screens. No code change is needed.
+
+## Fill these values
+| What | Where |
+|---|---|
+| Server (2 vCPU, 4 GB, Docker), ports 80 and 443 open | your host |
+| Three domains with DNS A records to the server | `ORDER_DOMAIN`, `STAFF_DOMAIN`, `PLATFORM_DOMAIN` |
+| TLS certificates (automatic, Let's Encrypt) | `SSL_EMAIL` |
+| App key, database password, credential key (`openssl rand -base64 32`, keys as `base64:...`) | `APP_KEY`, `DB_PASSWORD`, `PLATFORM_CREDENTIALS_KEY` |
+| SMTP account for password resets | `MAIL_*` |
+| SMS seller | `SMS_DRIVER=gateway`, then platform Settings (`docs/SMS.md`) |
+| WhatsApp (optional) | platform Settings (`docs/SMS.md`) |
+| Guests paying online (optional) | `PAYMENT_DRIVER=sslcommerz`, then each owner: dashboard Settings, Payments |
+| DineFlow charging restaurants online (optional) | platform Settings: SSLCommerz slots, provider `sslcommerz` |
+| AI waiter (optional) | `COMPOSE_PROFILES=ai`, `AI_ENABLED=true`, `AI_INTERNAL_SECRET`, a Gemini or Groq key |
+| Backups | cron, below |
 
 ## First start
 ```
 git clone https://github.com/faruq05/DineFlow.git && cd DineFlow
 cp docker/prod/.env.example docker/prod/.env      # fill it in
-docker compose -f docker/prod/compose.yml --env-file docker/prod/.env up -d --build
-docker compose -f docker/prod/compose.yml --env-file docker/prod/.env exec app php artisan migrate --force
-docker compose -f docker/prod/compose.yml --env-file docker/prod/.env exec app php artisan dineflow:make-admin you@example.com
+sh docker/prod/first-boot.sh                      # refuses while values are missing
 ```
-Each restaurant then signs up at `https://<STAFF_DOMAIN>`, sets its menu, charges and tables, and prints the QR codes.
+Then create your admin account with the command it prints. Each restaurant signs up at `https://<STAFF_DOMAIN>`, sets its menu, charges and tables, and prints the QR codes.
 
-## What stops a real launch today
-- **SMS.** Guests confirm their phone with a code, and only a mock sender exists. With `APP_ENV=production` the app refuses to start with the mock. Once a provider is chosen, its adapter goes behind `SmsProvider`.
-- **Online payment** stays off (`PAYMENT_DRIVER=none`) until a real gateway has credentials.
+Sign-in uses bearer tokens and each app calls the API on its own domain, so there are no cookie, CORS or stateful-domain settings to fill. Caddy is the only proxy in front of PHP.
 
-Fill the `MAIL_*` lines too, or password reset emails will not arrive. SMS steps are in `docs/SMS.md`.
-
-To rehearse before then, set `APP_ENV=staging`: codes are shown on screen and no SMS is sent. Do not give a staging site to real guests.
+## Before real guests
+- Guests confirm their phone with a code, so an SMS seller has to be connected.
+- SSLCommerz was built from their SDK and has never talked to a real store. Run one payment on a sandbox store (success, cancel and a closed browser) before going live, and check the IPN address is set in their panel. Refunds are made in SSLCommerz's panel.
+- To rehearse without providers, set `APP_ENV=staging` and `SMS_DRIVER=mock`: codes show on screen. Do not give a staging site to real guests.
 
 ## Updating
 `git pull`, then the same `up -d --build` and `migrate --force`. Take a backup first.

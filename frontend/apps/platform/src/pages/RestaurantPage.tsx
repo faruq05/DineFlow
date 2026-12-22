@@ -209,7 +209,7 @@ function Edit({ open, onClose, data, onSaved }: { open: boolean; onClose: () => 
     }, tr("Saved"));
   }
   return (
-    <Sheet open={open} onClose={onClose} title={tr("Edit details")} side="right">
+    <Sheet open={open} onClose={onClose} title={tr("Edit details")} side="center">
       <form onSubmit={save} className="grid gap-4">
         <Field label={tr("Restaurant name")} required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         <Field label={tr("Time zone")} required value={timezone} onChange={(e) => setTimezone(e.target.value)} />
@@ -234,7 +234,7 @@ function Suspend({ open, onClose, id, name, onDone }: { open: boolean; onClose: 
     }, tr("Restaurant suspended"));
   }
   return (
-    <Sheet open={open} onClose={onClose} title={tr("Suspend {0}?", name)} side="right">
+    <Sheet open={open} onClose={onClose} title={tr("Suspend {0}?", name)} side="center">
       <form onSubmit={submit} className="grid gap-4">
         <p className="text-sm">{tr("Staff are signed out at once and cannot sign in. Guests cannot scan or order. Orders, menu and settings stay exactly as they are, and you can activate the restaurant again at any time.")}</p>
         <Field label={tr("Reason (only DineFlow sees this)")} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />

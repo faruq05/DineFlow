@@ -84,3 +84,10 @@ Amounts > 0 integers; paid expense needs account + date; payment cannot exceed i
 
 ## Permissions (phase 1)
 `overview.view`, `restaurants.view|manage`, `plans.view|manage`, `payments.view|record|refund`, `finance.view|manage`, `reports.view`, `shareholders.view|manage`, `usage.view`, `settings.manage`, `admins.manage`, `audit.view`. Built-in role **Super admin** has all and cannot be edited or removed; the last active super admin cannot be disabled.
+
+## Messaging, monitoring and credential slots
+
+- **Messaging** (`Platform/Messaging/MessageSender`, table `platform_messages`): SMS, WhatsApp and email from DineFlow, each with a provider chosen in Settings. `mock` sends nothing and is refused in production. Email can use the server mailer or the SMTP slots. **The real SMS and WhatsApp adapters are not written**; choosing them refuses to send.
+- **Monitoring** (`Platform/Monitoring`): live checks (database, cache, queue, scheduler heartbeat, storage, disk, AI service, providers), a launch readiness list and recent errors. No secrets or exception messages are returned.
+- **Credential slots** (`Platform/CredentialSlots`): SSLCommerz, SMS, WhatsApp and SMTP fields, filled in Settings, encrypted with `PLATFORM_CREDENTIALS_KEY`. Filling SSLCommerz or SMS slots does not switch them on until their adapters are written.
+- Domain and server fields in Settings are a record only; the server is configured in its `.env`.

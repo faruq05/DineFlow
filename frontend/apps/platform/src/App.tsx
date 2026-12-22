@@ -9,6 +9,8 @@ import { Login } from "./Login";
 import { Access } from "./pages/Access";
 import { Accounts } from "./pages/Accounts";
 import { Finance } from "./pages/Finance";
+import { Messaging } from "./pages/Messaging";
+import { Monitoring } from "./pages/Monitoring";
 import { Invoices } from "./pages/Invoices";
 import { Plans } from "./pages/Plans";
 import { ProfitLoss } from "./pages/ProfitLoss";
@@ -18,6 +20,7 @@ import { Usage } from "./pages/Usage";
 import { Subscriptions } from "./pages/Subscriptions";
 import { Bell, SupportCenter } from "./pages/Support";
 import { Activity } from "./pages/Activity";
+import { Ai } from "./pages/Ai";
 import { Overview } from "./pages/Overview";
 import { RestaurantPage } from "./pages/RestaurantPage";
 import { Restaurants } from "./pages/Restaurants";
@@ -45,7 +48,10 @@ const ALL_NAV: NavItem[] = [
   { to: "/support", label: tr("Support center"), icon: "orders", needs: "support.view|requests.view", group: "Customers" as NavGroup },
   { to: "/profit", label: tr("Profit and loss"), icon: "chart", needs: "reports.view", group: "Money" as NavGroup },
   { to: "/shareholders", label: tr("Shareholders and commissions"), icon: "users", needs: "shareholders.view", group: "Equity" as NavGroup },
+  { to: "/messaging", label: tr("Messaging"), icon: "bell", needs: "messaging.view", group: "Platform" as NavGroup },
+  { to: "/monitoring", label: tr("Monitoring"), icon: "spark", needs: "monitoring.view", group: "Platform" as NavGroup },
   { to: "/usage", label: tr("Usage and costs"), icon: "chart", needs: "usage.view", group: "Platform" as NavGroup },
+  { to: "/ai", label: tr("AI management"), icon: "spark", needs: "ai.manage", group: "Platform" as NavGroup },
   { to: "/settings", label: tr("Settings"), icon: "settings", needs: "settings.manage", group: "Platform" as NavGroup },
   { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view", group: "Platform" as NavGroup },
   { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage", group: "Platform" as NavGroup },
@@ -122,7 +128,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <nav aria-label={tr("Main")} className="df-ink hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5">
+      <nav aria-label={tr("Main")} className="platform-rail hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-5">
         <div className="flex items-center gap-3">
           {mark}
           <div className="min-w-0">
@@ -147,10 +153,10 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           <button type="button" onClick={() => setLookOpen(true)} aria-label={tr("Appearance")} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-surface"><Icon name="settings" size={18} /></button>
           <LangSwitch />
         </header>
-        <Sheet open={lookOpen} onClose={() => setLookOpen(false)} title={tr("Appearance")} side="right">
+        <Sheet open={lookOpen} onClose={() => setLookOpen(false)} title={tr("Appearance")} side="center">
           <ThemePanel />
         </Sheet>
-        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={tr("Menu")} side="right">
+        <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={tr("Menu")} side="center">
           <div className="grid gap-4">{links(false)}{account(false)}</div>
         </Sheet>
 
@@ -167,7 +173,10 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             {(allowed("support.view") || allowed("requests.view")) && <Route path="/support/:tab?/:id?" element={<SupportCenter />} />}
             {allowed("reports.view") && <Route path="/profit" element={<ProfitLoss />} />}
             {allowed("shareholders.view") && <Route path="/shareholders" element={<Equity />} />}
+            {allowed("messaging.view") && <Route path="/messaging" element={<Messaging />} />}
+            {allowed("monitoring.view") && <Route path="/monitoring" element={<Monitoring />} />}
             {allowed("usage.view") && <Route path="/usage" element={<Usage />} />}
+            {allowed("ai.manage") && <Route path="/ai" element={<Ai />} />}
             {allowed("settings.manage") && <Route path="/settings" element={<Settings />} />}
             {allowed("audit.view") && <Route path="/activity" element={<Activity />} />}
             {allowed("admins.manage") && <Route path="/access" element={<Access />} />}

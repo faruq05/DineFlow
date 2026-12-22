@@ -17,6 +17,9 @@ return [
     // Base URL of the platform admin app, shown by dineflow:make-admin.
     'platform_url' => env('PLATFORM_APP_URL', 'http://localhost:5175'),
 
+    // Meta's Graph API version used for WhatsApp. Meta retires old versions, so keep it current.
+    'whatsapp_graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v25.0'),
+
     // Caps on one-time codes, so nobody can run up an SMS bill or flood a phone.
     'sms_limits' => [
         'per_phone_per_day' => (int) env('SMS_DAILY_PER_PHONE', 10),

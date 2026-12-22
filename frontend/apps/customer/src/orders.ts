@@ -47,10 +47,12 @@ export function useOrders(token: string) {
 
   /** Pays everything the table owes. It only counts once the server has confirmed it. */
   const startPayment = useCallback(async (s: { id: string; track: string }) => {
-    const r = await api<{ payment: { id: string; amount: number } }>(`/t/${token}/orders/${s.id}/payments`, {
+    const r = await api<{ payment: { id: string; amount: number }; redirect_url: string | null }>(`/t/${token}/orders/${s.id}/payments`, {
       method: "POST", headers: { "X-Track-Token": s.track, "Idempotency-Key": newKey() },
     });
-    return r.payment;
+    // A real provider takes the guest to its own page; the server checks the money when it sends them back.
+    if (r.redirect_url) window.location.assign(r.redirect_url);
+    return r.redirect_url ? null : r.payment;
   }, [token]);
   const confirmPayment = useCallback(async (s: { id: string; track: string }, paymentId: string, outcome: "success" | "failure") => {
     const r = await api<{ order: DinerOrder }>(`/t/${token}/orders/${s.id}/payments/${paymentId}/confirm`, {

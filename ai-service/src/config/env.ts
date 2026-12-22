@@ -91,3 +91,42 @@ export function assertModelAllowed(config: AiConfig, provider: ProviderName, mod
     );
   }
 }
+
+export type Kind = 'gemini' | 'groq' | 'openai' | 'compatible';
+
+/** One model from the platform's registry. `compatible` is any server speaking the OpenAI protocol, self-hosted included. */
+export interface RouteEntry {
+  kind: Kind;
+  model: string;
+  role: 'primary' | 'fallback' | 'strong';
+  baseUrl?: string;
+  apiKey?: string;
+  timeoutMs?: number;
+}
+
+/** What Laravel sends with a call: saved keys, the registry's models in order, and platform instructions. */
+export interface Overrides {
+  geminiApiKey?: string;
+  groqApiKey?: string;
+  route?: RouteEntry[];
+  instructions?: string;
+}
+
+/** With no registry entries the environment decides, using a saved key where there is one. */
+export function withOverrides(base: AiConfig, chosen?: Overrides): AiConfig {
+  if (!chosen?.geminiApiKey && !chosen?.groqApiKey) return base;
+  return { ...base, geminiApiKey: chosen.geminiApiKey ?? base.geminiApiKey, groqApiKey: chosen.groqApiKey ?? base.groqApiKey };
+}
+
+/** For the platform page: what this service runs with. Says whether keys exist, never what they are. */
+export function describeConfig(c: AiConfig) {
+  return {
+    provider: c.provider,
+    fallback: c.fallbackProvider ?? null,
+    models: { gemini: c.geminiModel, groq: c.groqModel },
+    strongModel: c.strongModel ?? null,
+    free: c.freeModels,
+    allowPaid: c.allowPaid,
+    keys: { gemini: Boolean(c.geminiApiKey), groq: Boolean(c.groqApiKey) },
+  };
+}

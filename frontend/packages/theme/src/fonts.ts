@@ -14,6 +14,9 @@ export const FONT_OPTIONS: FontOption[] = [
   { id: "outfit", name: "Outfit", stack: `'Outfit Variable', ${fallback}` },
   { id: "space-grotesk", name: "Space Grotesk", stack: `'Space Grotesk Variable', ${fallback}` },
   { id: "fraunces", name: "Fraunces (serif)", stack: `'Fraunces Variable', Georgia, 'Times New Roman', serif` },
+  { id: "albert-sans", name: "Albert Sans", stack: `'Albert Sans Variable', ${fallback}` },
+  { id: "commissioner", name: "Commissioner", stack: `Commissioner, ${fallback}` },
+  { id: "source-code-pro", name: "Source Code Pro", stack: `'Source Code Pro', ui-monospace, monospace` },
   { id: "system", name: "System UI", stack: fallback },
 ];
 

@@ -13,6 +13,25 @@ class PlatformSettings
         return [
             'company_name' => ['default' => 'DineFlow', 'rule' => ['string', 'max:120'], 'label' => 'Company name on invoices'],
             'payment_provider' => ['default' => 'mock', 'rule' => ['in:mock,sslcommerz'], 'label' => 'Online payment provider'],
+            'sms_provider' => ['default' => 'mock', 'rule' => ['in:mock,gateway'], 'label' => 'SMS provider'],
+            'whatsapp_provider' => ['default' => 'mock', 'rule' => ['in:mock,cloud_api'], 'label' => 'WhatsApp provider'],
+            // How the SMS gateway wants its call: the field names differ from seller to seller.
+            'sms_format' => ['default' => 'json', 'rule' => ['in:json,form,query'], 'label' => 'SMS request format'],
+            'sms_field_key' => ['default' => 'api_key', 'rule' => ['string', 'alpha_dash', 'max:40'], 'label' => 'Field name for the API key'],
+            'sms_field_sender' => ['default' => 'senderid', 'rule' => ['string', 'alpha_dash', 'max:40'], 'label' => 'Field name for the sender ID'],
+            'sms_field_to' => ['default' => 'number', 'rule' => ['string', 'alpha_dash', 'max:40'], 'label' => 'Field name for the phone number'],
+            'sms_field_message' => ['default' => 'message', 'rule' => ['string', 'alpha_dash', 'max:40'], 'label' => 'Field name for the message'],
+            'sms_success_text' => ['default' => '', 'rule' => ['nullable', 'string', 'max:80'], 'label' => 'Text the reply must contain'],
+            // Caps on one-time codes; empty keeps the server's own limit.
+            'sms_per_phone_per_day' => ['default' => '', 'rule' => ['nullable', 'integer', 'min:1', 'max:100'], 'label' => 'Codes per phone per day'],
+            'sms_per_restaurant_per_day' => ['default' => '', 'rule' => ['nullable', 'integer', 'min:1', 'max:100000'], 'label' => 'Codes per restaurant per day'],
+            'email_provider' => ['default' => 'mock', 'rule' => ['in:mock,server,smtp'], 'label' => 'Email provider'],
+            // Where this installation is deployed. Notes for the people running it; the server itself is configured in its .env.
+            'app_domain' => ['default' => '', 'rule' => ['nullable', 'string', 'max:190'], 'label' => 'Guest app domain'],
+            'dashboard_domain' => ['default' => '', 'rule' => ['nullable', 'string', 'max:190'], 'label' => 'Restaurant dashboard domain'],
+            'platform_domain' => ['default' => '', 'rule' => ['nullable', 'string', 'max:190'], 'label' => 'Platform app domain'],
+            'server_address' => ['default' => '', 'rule' => ['nullable', 'string', 'max:190'], 'label' => 'Server address'],
+            'ssl_email' => ['default' => '', 'rule' => ['nullable', 'email', 'max:190'], 'label' => 'Email for SSL certificates'],
             'unit_cost_sms_minor' => ['default' => '', 'rule' => ['nullable', 'integer', 'min:0', 'max:100000000'], 'label' => 'Cost of one SMS'],
             'unit_cost_ai_1k_tokens_minor' => ['default' => '', 'rule' => ['nullable', 'integer', 'min:0', 'max:100000000'], 'label' => 'Cost of 1,000 AI tokens'],
         ];

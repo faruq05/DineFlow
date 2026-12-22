@@ -39,7 +39,7 @@ function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 
 /** Gemini writes replies as lists of parts, which Groq refuses: give it plain text and the tool calls. */
 function messagesFor(provider: AiProvider, messages: BaseMessage[]): BaseMessage[] {
-  if (provider.name !== 'groq') return messages;
+  if (provider.name === 'gemini') return messages;
   return messages.map((m) => (m instanceof AIMessage && typeof m.content !== 'string'
     ? new AIMessage({ content: contentText(m), tool_calls: m.tool_calls })
     : m));
@@ -54,7 +54,8 @@ async function ask(candidates: Candidate[], state: { at: number }, messages: Bas
   for (let i = state.at; ; i++) {
     const { provider, model } = candidates[i]!;
     const last = i === candidates.length - 1;
-    const limit = last ? patient : Math.min(patient, HANDOVER_TIMEOUT_MS);
+    const own = provider.timeoutMs ?? patient;
+    const limit = last ? own : Math.min(own, provider.timeoutMs ?? HANDOVER_TIMEOUT_MS);
     if (!last && isResting(provider)) continue;
     const tries = candidates.length === 1 ? 2 : 1;
     const input = messagesFor(provider, messages);
@@ -113,6 +114,8 @@ async function ask(candidates: Candidate[], state: { at: number }, messages: Bas
 }
 
 export interface TurnInput {
+  /** DineFlow's own instructions for every restaurant. */
+  platform?: string;
   restaurantName: string;
   history: { role: 'guest' | 'assistant'; text: string }[];
   message: string;
@@ -132,7 +135,7 @@ export async function runTurn(providers: AiProvider | AiProvider[], tools: Struc
   const list = Array.isArray(providers) ? providers : [providers];
   const candidates: Candidate[] = list.map((provider) => ({ provider, model: (provider.chat.bindTools?.(tools) ?? provider.chat) as Candidate['model'] }));
   const messages: BaseMessage[] = [
-    new SystemMessage(buildPrompt(input.restaurantName, input.settings, input.context)),
+    new SystemMessage(buildPrompt(input.restaurantName, input.settings, input.context, input.platform)),
     ...input.history.map((h) => (h.role === 'guest' ? new HumanMessage(h.text) : new AIMessage(h.text))),
     new HumanMessage(input.message),
   ];
@@ -229,7 +232,7 @@ function tokensFor(reply: AIMessage, sent: BaseMessage[], provider: string): { i
   if (meta && (meta.input_tokens || meta.output_tokens)) {
     return { inputTokens: meta.input_tokens ?? 0, outputTokens: meta.output_tokens ?? 0, estimated: false };
   }
-  if (provider !== 'groq') return { inputTokens: 0, outputTokens: 0, estimated: false };
+  if (provider === 'gemini') return { inputTokens: 0, outputTokens: 0, estimated: false };
   const sentText = sent.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
   return {
     inputTokens: approxTokens(sentText),

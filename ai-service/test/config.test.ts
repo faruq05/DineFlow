@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config/env.js';
+import { loadConfig, withOverrides, describeConfig } from '../src/config/env.js';
+import { createProviders } from '../src/providers/index.js';
 import { parseEnvelope } from '../src/auth/envelope.js';
 
 const base = { AI_INTERNAL_SECRET: 'x'.repeat(32) };
@@ -47,5 +48,34 @@ describe('error logging', () => {
     const out = describeError(new Error('request to https://x/models?key=AIzaSyABCDEFGH12345678 failed'));
     expect(out).not.toContain('AIzaSyABCDEFGH12345678');
     expect(out).toContain('[redacted]');
+  });
+});
+
+describe('choices from the platform app', () => {
+  const base = loadConfig({ AI_INTERNAL_SECRET: 'x'.repeat(32), GEMINI_API_KEY: 'env-gemini', AI_FALLBACK_PROVIDER: 'groq' });
+  const own = { kind: 'compatible' as const, model: 'llama-local', role: 'primary' as const, baseUrl: 'http://gpu.local:8000/v1', timeoutMs: 9000 };
+  const backup = { kind: 'gemini' as const, model: base.geminiModel, role: 'fallback' as const };
+
+  it('keeps the environment when the registry is empty, using a saved key', () => {
+    expect(withOverrides(base)).toBe(base);
+    expect(withOverrides(base, { groqApiKey: 'saved' })).toMatchObject({ groqApiKey: 'saved', geminiApiKey: 'env-gemini' });
+    expect(createProviders(base).map((p) => p.name)).toEqual(['gemini']);
+  });
+
+  it('follows the registry: self-hosted first, the API model after it', () => {
+    const list = createProviders(base, false, [backup, own]);
+    expect(list.map((p) => [p.name, p.model, p.fallback ?? false, p.timeoutMs])).toEqual([['compatible', 'llama-local', false, 9000], ['gemini', base.geminiModel, true, undefined]]);
+  });
+
+  it('skips a paid model while paid models are off', () => {
+    const paid = { kind: 'openai' as const, model: 'gpt-x', role: 'primary' as const, apiKey: 'sk-test' };
+    expect(createProviders(base, false, [paid, backup]).map((p) => p.name)).toEqual(['gemini']);
+    const disguised = { ...own, baseUrl: 'https://api.openai.com/v1', apiKey: 'sk-test' };
+    expect(createProviders(base, false, [disguised, backup]).map((p) => p.name)).toEqual(['gemini']);
+  });
+
+  it('describes itself without any key', () => {
+    expect(JSON.stringify(describeConfig(base))).not.toContain('env-gemini');
+    expect(describeConfig(base).keys).toEqual({ gemini: true, groq: false });
   });
 });
