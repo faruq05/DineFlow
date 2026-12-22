@@ -77,10 +77,7 @@
     {
         "message": "Two lemonades, thanks",
         "language": "en",
-        "intent": "add",
-        "known": [
-            "intent"
-        ]
+        "intent": "add"
     },
     {
         "message": "I need a bottle of water",
@@ -490,9 +487,16 @@
     {
         "message": "Naan na, rice den",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent"
+        "intent": "mixed",
+        "parts": [
+            {
+                "text": "Naan na",
+                "intent": "remove"
+            },
+            {
+                "text": "rice den",
+                "intent": "add"
+            }
         ]
     },
     {
@@ -648,9 +652,16 @@
     {
         "message": "Biryani dao, cha na",
         "language": "banglish",
-        "intent": "remove",
-        "known": [
-            "intent"
+        "intent": "mixed",
+        "parts": [
+            {
+                "text": "Biryani dao",
+                "intent": "add"
+            },
+            {
+                "text": "cha na",
+                "intent": "remove"
+            }
         ]
     },
     {
@@ -771,10 +782,7 @@
     {
         "message": "Ektu taratari dibo",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent"
-        ]
+        "intent": "hold"
     },
     {
         "message": "Ei ta lagbe na",
