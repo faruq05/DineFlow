@@ -64,7 +64,13 @@ export function Overview() {
                 {data.ranking.map((r, i) => (
                   <li key={r.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-low text-xs font-semibold">{i + 1}</span>
-                    <Link to={`/restaurants/${r.id}`} className="min-w-0 flex-1 truncate font-medium hover:text-primary">{r.name}</Link>
+                    <span className="min-w-0 flex-1">
+                      <Link to={`/restaurants/${r.id}`} className="block truncate font-medium hover:text-primary">{r.name}</Link>
+                      {/* Orders compared with the busiest restaurant in the list; the number is beside it. */}
+                      <span aria-hidden="true" className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-high">
+                        <span className="block h-full rounded-r-[4px] bg-primary/70" style={{ width: `${(r.orders / Math.max(1, ...data.ranking.map((x) => x.orders))) * 100}%` }} />
+                      </span>
+                    </span>
                     <span className="df-price">{tr("{0} orders", num(r.orders))}</span>
                     <span className="df-price hidden w-28 text-right sm:block">{money(r.sales, r.currency)}</span>
                     <span className="w-14 text-right"><Trend percent={r.trend_percent} /></span>
