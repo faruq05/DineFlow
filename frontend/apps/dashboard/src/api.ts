@@ -1,6 +1,7 @@
 import type { OptionGroup } from "@dineflow/mocks";
 /** Thin client for the staff API. The token is a Sanctum bearer token kept in this browser. */
-import { createApi } from "@dineflow/api-client";
+import { ApiError, createApi } from "@dineflow/api-client";
+import { tr } from "@dineflow/i18n";
 import type { OrderStatus, PaymentStatus } from "@dineflow/mocks";
 
 const KEY = "dineflow.staff.token";
@@ -10,7 +11,11 @@ export const session = {
 };
 
 export { ApiError, newKey } from "@dineflow/api-client";
-export const api = createApi(session.get);
+const inner = createApi(session.get);
+/** The server writes its messages in English; a message with a Bangla entry is shown in Bangla. */
+export const api: typeof inner = async (path, init) => {
+  try { return await inner(path, init); } catch (e) { throw e instanceof ApiError ? new ApiError(e.status, tr(e.message)) : e; }
+};
 
 export type { Totals } from "@dineflow/mocks";
 import type { DishProgress, DishStatus, Totals } from "@dineflow/mocks";
