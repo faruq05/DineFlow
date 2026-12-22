@@ -20,6 +20,7 @@ it('fills every platform and restaurant module with demo data, and running it tw
         ->and(DB::table('platform_distributions')->where('created_by', 'demo')->count())->toBe(2)
         ->and(DB::table('platform_commission_entries')->count())->toBeGreaterThan(0)
         ->and(DB::table('support_tickets')->count())->toBe(5)
+        ->and(DB::table('platform_messages')->where('created_by', 'demo')->count())->toBe(18)
         ->and(DB::table('subscription_requests')->count())->toBe(3)
         ->and(DB::table('assistant_usage')->count())->toBeGreaterThan(1000)
         ->and(DB::table('platform_roles')->whereIn('name', ['Demo finance', 'Demo support'])->count())->toBe(2);

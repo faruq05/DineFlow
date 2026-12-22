@@ -59,6 +59,7 @@ class DemoRemove extends Command
             DB::table('platform_investments')->whereIn('id', $investments)->delete();
             DB::table('platform_shareholders')->whereIn('id', $shareholders)->delete();
 
+            DB::table('platform_messages')->where('created_by', 'demo')->delete();
             DB::table('platform_expenses')->where('created_by', 'demo')->delete();
             DB::table('platform_recurring_expenses')->where('created_by', 'demo')->delete();
             DB::table('platform_incomes')->where('created_by', 'demo')->delete();

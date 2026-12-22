@@ -24,6 +24,8 @@ use App\Modules\Ordering\Http\StaffOrderController;
 use App\Modules\Ordering\Http\TableCartController;
 use App\Modules\Platform\Http\AccessController;
 use App\Modules\Platform\Http\ActivityController;
+use App\Modules\Platform\Http\MessagingController;
+use App\Modules\Platform\Http\MonitoringController;
 use App\Modules\Platform\Http\OverviewController;
 use App\Modules\Platform\Http\PlatformAuthController;
 use App\Modules\Platform\Http\PlatformSettingsController;
@@ -187,6 +189,11 @@ Route::prefix('v1')->group(function () {
                 Route::post('commissions/agreements/{agreement}/accrue', [CommissionController::class, 'accrue']);
                 Route::post('commissions/entries/{entry}/pay', [CommissionController::class, 'pay']);
             });
+
+            // Messages DineFlow sends, and system health.
+            Route::get('messaging', [MessagingController::class, 'index'])->middleware('platform.can:messaging.view');
+            Route::post('messaging', [MessagingController::class, 'store'])->middleware(['platform.can:messaging.send', 'throttle:30,1,platform-message']);
+            Route::get('monitoring', [MonitoringController::class, 'index'])->middleware('platform.can:monitoring.view');
 
             // Support Center: tickets and subscription requests from restaurants.
             Route::get('notifications', [PlatformNotificationController::class, 'index']);

@@ -5,6 +5,10 @@ import { Empty, PageHeader, useLoad } from "../kit";
 
 const ACTIONS: Record<string, string> = {
   login: "Signed in",
+  message_sent: "Sent a message",
+  platform_settings_updated: "Changed platform settings",
+  credential_saved: "Saved a provider credential",
+  credential_removed: "Removed a provider credential",
   login_failed: "Failed sign-in attempt",
   restaurant_created: "Created the restaurant",
   restaurant_updated: "Edited the restaurant",

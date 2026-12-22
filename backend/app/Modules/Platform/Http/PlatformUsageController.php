@@ -58,7 +58,7 @@ class PlatformUsageController extends Controller
                 'sms_cost_minor' => $smsUnit === null ? null : array_sum(array_column($rows, 'sms_cost_minor')),
             ],
             'recorded_costs' => ['ai_minor' => (int) ($recorded['ai'] ?? 0), 'messaging_minor' => (int) ($recorded['messaging'] ?? 0), 'hosting_minor' => (int) ($recorded['hosting'] ?? 0)],
-            'whatsapp' => null,
+            'whatsapp' => DB::table('platform_messages')->where('channel', 'whatsapp')->where('status', 'sent')->where('created_at', '>=', $from)->where('created_at', '<', $until)->count(),
         ]]);
     }
 

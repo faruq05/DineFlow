@@ -4449,6 +4449,52 @@
                     }
                 }
             }
+        },
+        "/api/v1/platform/messaging": {
+            "get": {
+                "operationId": "get_platform_messaging",
+                "summary": "MessagingController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_messaging",
+                "summary": "MessagingController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/monitoring": {
+            "get": {
+                "operationId": "get_platform_monitoring",
+                "summary": "MonitoringController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
         }
     }
 }

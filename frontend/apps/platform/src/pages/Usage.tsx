@@ -5,7 +5,7 @@ import { Empty, PageHeader, Panel, Stat, Stats, money, num, useLoad } from "../k
 
 interface Row { restaurant_id: string; restaurant: string; ai_calls: number; ai_tokens: number; sms_sent: number; ai_cost_minor: number | null; sms_cost_minor: number | null }
 interface Usage {
-  month: string; currency: string; restaurants: Row[];
+  month: string; currency: string; restaurants: Row[]; whatsapp: number;
   totals: { ai_calls: number; ai_tokens: number; sms_sent: number; ai_cost_minor: number | null; sms_cost_minor: number | null };
   recorded_costs: { ai_minor: number; messaging_minor: number; hosting_minor: number };
 }
@@ -26,7 +26,7 @@ export function Usage() {
         action={<div className="w-40"><Field label={tr("Month")} type="month" value={month || data.month} onChange={(e) => setMonth(e.target.value)} /></div>} />
       <Stats>
         <Stat label={tr("AI calls")} value={num(data.totals.ai_calls)} hint={tr("{0} tokens", num(data.totals.ai_tokens))} icon="spark" />
-        <Stat label={tr("SMS codes sent")} value={num(data.totals.sms_sent)} hint={tr("WhatsApp: not set up yet")} icon="bell" tone="secondary" />
+        <Stat label={tr("SMS codes sent")} value={num(data.totals.sms_sent)} hint={tr("{0} WhatsApp messages sent", num(data.whatsapp))} icon="bell" tone="secondary" />
         <Stat label={tr("Estimated usage cost")} value={estimated === null ? tr("Not set up yet") : money(estimated, data.currency)} hint={tr("Counts times the unit costs in Settings")} icon="coin" tone="accent" />
         <Stat label={tr("Recorded costs")} value={money(data.recorded_costs.ai_minor + data.recorded_costs.messaging_minor + data.recorded_costs.hosting_minor, data.currency)} hint={tr("AI, messaging and hosting expenses this month")} icon="cash" tone="success" />
       </Stats>

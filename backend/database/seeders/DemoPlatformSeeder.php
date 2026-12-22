@@ -39,7 +39,7 @@ class DemoPlatformSeeder extends Seeder
 
     private const STAFF_ROLES = [
         'Demo finance' => ['overview.view', 'restaurants.view', 'plans.view', 'payments.view', 'payments.record', 'payments.refund', 'finance.view', 'finance.manage', 'reports.view', 'shareholders.view', 'usage.view'],
-        'Demo support' => ['overview.view', 'restaurants.view', 'support.view', 'support.manage', 'requests.view', 'requests.manage'],
+        'Demo support' => ['overview.view', 'restaurants.view', 'messaging.view', 'messaging.send', 'support.view', 'support.manage', 'requests.view', 'requests.manage'],
     ];
 
     /** Restaurant index in DemoSeeder order => scenario for its subscription. */
@@ -66,6 +66,8 @@ class DemoPlatformSeeder extends Seeder
             throw new \RuntimeException('DemoPlatformSeeder refuses to run in production.');
         }
         if (DB::table('platform_plans')->where('code', 'like', 'demo-%')->exists()) {
+            $this->messages(); // added after the first release of the demo data
+
             return;
         }
 
@@ -87,6 +89,7 @@ class DemoPlatformSeeder extends Seeder
             $this->requests($tenants, $plans);
             $this->usage($tenants);
             $this->audit($tenants);
+            $this->messages();
         });
     }
 
@@ -546,6 +549,29 @@ class DemoPlatformSeeder extends Seeder
                 'meta' => json_encode(['demo' => true]), 'ip' => '127.0.0.1', 'created_at' => $this->at($now->subDays($days)->setTime(9, $i))];
         }
         DB::table('platform_audit_logs')->insert($rows);
+    }
+
+    /** Test messages only, to fictional addresses. */
+    private function messages(): void
+    {
+        if (DB::table('platform_messages')->where('created_by', self::TAG)->exists()) {
+            return;
+        }
+        $now = CarbonImmutable::now('UTC');
+        $tenants = DB::table('tenants')->where('slug', 'like', 'demo-%')->orderBy('id')->limit(6)->get(['id', 'name', 'slug']);
+        $rows = [];
+        foreach ($tenants as $i => $t) {
+            foreach (['sms' => '01700000'.str_pad((string) $i, 3, '0', STR_PAD_LEFT), 'whatsapp' => '01800000'.str_pad((string) $i, 3, '0', STR_PAD_LEFT), 'email' => 'owner@'.$t->slug.'.demo.dineflow.test'] as $channel => $to) {
+                $failed = $i === 3 && $channel === 'sms';
+                $rows[] = ['channel' => $channel, 'provider' => 'mock', 'is_test' => true, 'tenant_id' => $t->id, 'recipient' => $to,
+                    'subject' => $channel === 'email' ? 'Your DineFlow invoice is ready' : null, 'body' => "Hello {$t->name}, your DineFlow invoice is ready.",
+                    'status' => $failed ? 'failed' : 'sent', 'error' => $failed ? 'The provider did not accept the message.' : null,
+                    'created_by' => self::TAG, 'created_at' => $this->at($now->subDays($i)->subHours(2))];
+            }
+        }
+        if ($rows !== []) {
+            DB::table('platform_messages')->insert($rows);
+        }
     }
 
     private function at(CarbonInterface $when): string

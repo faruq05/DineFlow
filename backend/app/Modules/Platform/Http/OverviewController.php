@@ -80,7 +80,7 @@ class OverviewController extends Controller
             'attention' => $attention,
             'rules' => PlatformStats::rules(),
             // Not tracked by DineFlow yet. Shown as such rather than as a made-up zero.
-            'unavailable' => ['subscriptions', 'sms_usage', 'whatsapp_usage', 'system_health'],
+            'unavailable' => ['subscriptions', 'sms_usage', 'whatsapp_usage'],
         ]]);
     }
 }

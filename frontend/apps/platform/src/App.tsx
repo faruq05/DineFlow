@@ -9,6 +9,8 @@ import { Login } from "./Login";
 import { Access } from "./pages/Access";
 import { Accounts } from "./pages/Accounts";
 import { Finance } from "./pages/Finance";
+import { Messaging } from "./pages/Messaging";
+import { Monitoring } from "./pages/Monitoring";
 import { Invoices } from "./pages/Invoices";
 import { Plans } from "./pages/Plans";
 import { ProfitLoss } from "./pages/ProfitLoss";
@@ -45,6 +47,8 @@ const ALL_NAV: NavItem[] = [
   { to: "/support", label: tr("Support center"), icon: "orders", needs: "support.view|requests.view", group: "Customers" as NavGroup },
   { to: "/profit", label: tr("Profit and loss"), icon: "chart", needs: "reports.view", group: "Money" as NavGroup },
   { to: "/shareholders", label: tr("Shareholders and commissions"), icon: "users", needs: "shareholders.view", group: "Equity" as NavGroup },
+  { to: "/messaging", label: tr("Messaging"), icon: "bell", needs: "messaging.view", group: "Platform" as NavGroup },
+  { to: "/monitoring", label: tr("Monitoring"), icon: "spark", needs: "monitoring.view", group: "Platform" as NavGroup },
   { to: "/usage", label: tr("Usage and costs"), icon: "chart", needs: "usage.view", group: "Platform" as NavGroup },
   { to: "/settings", label: tr("Settings"), icon: "settings", needs: "settings.manage", group: "Platform" as NavGroup },
   { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view", group: "Platform" as NavGroup },
@@ -167,6 +171,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             {(allowed("support.view") || allowed("requests.view")) && <Route path="/support/:tab?/:id?" element={<SupportCenter />} />}
             {allowed("reports.view") && <Route path="/profit" element={<ProfitLoss />} />}
             {allowed("shareholders.view") && <Route path="/shareholders" element={<Equity />} />}
+            {allowed("messaging.view") && <Route path="/messaging" element={<Messaging />} />}
+            {allowed("monitoring.view") && <Route path="/monitoring" element={<Monitoring />} />}
             {allowed("usage.view") && <Route path="/usage" element={<Usage />} />}
             {allowed("settings.manage") && <Route path="/settings" element={<Settings />} />}
             {allowed("audit.view") && <Route path="/activity" element={<Activity />} />}
