@@ -12,16 +12,17 @@ beforeEach(function () {
 /** Signs up, saves a sandbox store, orders a burger and serves it. */
 function paidSetup(): array
 {
+    $pw = 'pw-'.bin2hex(random_bytes(6));
     $s = dinerSetup();
-    test()->putJson('/api/v1/dashboard/payment-account', ['store_id' => 'shop', 'store_password' => 'secret-password-1', 'is_sandbox' => true, 'is_active' => true], $s['h'])->assertOk()->assertJsonMissing(['store_password' => 'secret-password-1']);
+    test()->putJson('/api/v1/dashboard/payment-account', ['store_id' => 'shop', 'store_password' => $pw, 'is_sandbox' => true, 'is_active' => true], $s['h'])->assertOk()->assertJsonMissing(['store_password' => $pw]);
 
-    return $s;
+    return $s + ['pw' => $pw];
 }
 
 it('keeps the store password encrypted and to the owner of that restaurant', function () {
     $s = paidSetup();
-    expect(DB::table('payment_accounts')->value('store_password'))->not->toContain('secret-password-1');
-    $this->getJson('/api/v1/dashboard/payment-account', $s['h'])->assertOk()->assertJsonPath('data.password_hint', 'rd-1');
+    expect(DB::table('payment_accounts')->value('store_password'))->not->toContain($s['pw']);
+    $this->getJson('/api/v1/dashboard/payment-account', $s['h'])->assertOk()->assertJsonPath('data.password_hint', substr($s['pw'], -4));
 
     $other = dinerSetup('Other Place');
     $this->getJson('/api/v1/dashboard/payment-account', $other['h'])->assertOk()->assertJsonPath('data.configured', false);
@@ -38,6 +39,7 @@ it('tests the connection against the sandbox', function () {
 
 it('takes money only when SSLCommerz itself says so, and only for a signed notice', function () {
     $s = paidSetup();
+    $pw = $s['pw'];
     $cart = guestWithCart($s);
     $res = $this->postJson("/api/v1/t/{$s['token']}/orders", orderBody($cart, verifyPhone($s['token'], $cart['guest'])), $cart['guest'] + ['Idempotency-Key' => 'order-ssl-001'])->assertCreated();
     $order = ['id' => $res->json('order.id'), 'track' => $res->json('track_token')];
@@ -53,8 +55,8 @@ it('takes money only when SSLCommerz itself says so, and only for a signed notic
     // The test gateway's confirm route is closed once a real store is on.
     $this->postJson("/api/v1/t/{$s['token']}/orders/{$order['id']}/payments/{$started->json('payment.id')}/confirm", ['outcome' => 'success'], ['X-Track-Token' => $order['track']])->assertNotFound();
 
-    $sign = function (array $data) {
-        $all = $data + ['store_passwd' => md5('secret-password-1')];
+    $sign = function (array $data) use ($pw) {
+        $all = $data + ['store_passwd' => md5($pw)];
         ksort($all);
 
         return $data + ['verify_key' => implode(',', array_keys($data)), 'verify_sign' => md5(implode('&', array_map(fn ($k, $v) => "$k=$v", array_keys($all), $all)))];
