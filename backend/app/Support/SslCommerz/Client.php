@@ -21,7 +21,7 @@ class Client
     public function checkout(string $tranId, int $amountMinor, string $currency, string $returnUrl, string $ipnUrl, string $phone, string $product): string
     {
         $res = $this->call('post', '/gwprocess/v4/api.php', [
-            'store_id' => $this->storeId, 'store_passwd' => $this->password, 'tran_id' => $tranId,
+            ...$this->auth(), 'tran_id' => $tranId,
             'total_amount' => number_format($amountMinor / 100, 2, '.', ''), 'currency' => $currency,
             'success_url' => $returnUrl, 'fail_url' => $returnUrl, 'cancel_url' => $returnUrl, 'ipn_url' => $ipnUrl,
             'cus_name' => 'Guest', 'cus_email' => 'guest@example.com', 'cus_phone' => $phone,
