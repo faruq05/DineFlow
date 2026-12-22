@@ -2,7 +2,7 @@ import { tr } from "@dineflow/i18n";
 import { useState } from "react";
 import { Button, Field, Select, Sheet } from "@dineflow/ui";
 import { api } from "../api";
-import { Empty, PageHeader, Panel, Stat, Stats, dateText, money, toMinor, useAction, useCan, useLoad } from "../kit";
+import { Empty, PageHeader, Panel, Stat, Stats, dateText, money, toMinor, useAction, useCan, useLoad, ToneBars } from "../kit";
 
 interface Holder { id: number; name: string; email: string | null; is_active: boolean; shares: number; ownership_percent: number; invested_minor: number; distributions_received_minor: number }
 interface Holders { data: Holder[]; currency: string; as_of: string; total_shares: number; capital_minor: number }
@@ -56,6 +56,12 @@ export function Equity() {
         <Stat label={tr("Distributable profit")} value={money0(distributions?.distributable_minor)} hint={tr("Net profit to today, less distributions declared")} icon="chart" tone="accent" />
         <Stat label={tr("Commission owed")} value={money0(entries?.outstanding_minor)} hint={tr("Earned and not yet paid")} icon="cash" tone="secondary" />
       </Stats>
+
+      {(holders?.data ?? []).some((h) => h.shares > 0) && (
+        <Panel title={tr("Ownership")} className="mb-4">
+          <ToneBars rows={(holders?.data ?? []).filter((h) => h.shares > 0).map((h, i) => ({ label: h.name, value: h.shares, shown: `${h.ownership_percent}%`, tone: (["primary", "success", "warning", "info", "danger"] as const)[i % 5] }))} />
+        </Panel>
+      )}
 
       <Panel title={tr("Shareholders")} flush className="mb-4">
         {(holders?.data ?? []).length === 0 ? <Empty icon="users">{tr("No shareholders yet.")}</Empty> : (
