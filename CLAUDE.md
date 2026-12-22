@@ -62,6 +62,7 @@ Read this file at session start; open other docs only for the current task. Upda
 
 - **Platform finance, Phases 5 to 7 (2026-12-21, Omor):** profit and loss with drill-down to records (`Recognition`, earned only for served days); shareholders, share ledger, investments, distributions and commissions (`Ownership`, `Http/{Equity,Distribution,Commission}Controller`); settings, encrypted credentials (`PLATFORM_CREDENTIALS_KEY`), usage and costs, online invoice payment through a gateway interface (mock now, SSLCommerz stub). Test payments are flagged and kept out of cash. Notes in `docs/PLATFORM_FINANCE.md`. Platform app restyled denser (kit + `index.css`).
 - **AI model registry (2026-12-22):** platform "AI management" page (`ai.manage`): models with kind (gemini, groq, openai, compatible/self-hosted), base URL, role, order, time limit, test button, provider keys, instructions for every restaurant, a global off switch and 30-day usage. Empty registry = the AI service's env. A self-hosted primary needs an API fallback; paid models stay blocked unless `AI_ALLOW_PAID`. Laravel sends the route with each signed call (`Support/Ai/AiOverrides`). Production compose does not run the AI service yet.
+- **Messaging adapters (2026-12-22):** generic HTTP SMS gateway (also the guest code, `SMS_DRIVER=gateway`), WhatsApp Cloud API with signed delivery webhook, SMTP email; all switch on from the platform's credential slots, mocks until then. Steps in `docs/SMS.md`.
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants

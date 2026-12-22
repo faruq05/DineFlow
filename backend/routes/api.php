@@ -32,6 +32,7 @@ use App\Modules\Platform\Http\PlatformAuthController;
 use App\Modules\Platform\Http\PlatformSettingsController;
 use App\Modules\Platform\Http\PlatformUsageController;
 use App\Modules\Platform\Http\RestaurantController;
+use App\Modules\Platform\Http\WhatsAppWebhookController;
 use App\Modules\PlatformFinance\Http\AccountController;
 use App\Modules\PlatformFinance\Http\CommissionController;
 use App\Modules\PlatformFinance\Http\DistributionController;
@@ -53,6 +54,10 @@ use App\Modules\Tenancy\Http\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    // Meta calls these; the address check and the signature are what protect them.
+    Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1,wa-verify');
+    Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:600,1,wa-events');
+
     Route::get('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'show'])->middleware('throttle:30,1,unsubscribe');
     Route::post('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'stop'])->middleware('throttle:30,1,unsubscribe');
     Route::post('auth/signup', [AuthController::class, 'signup'])->middleware('throttle:10,1,auth');
@@ -204,6 +209,7 @@ Route::prefix('v1')->group(function () {
 
             // Messages DineFlow sends, and system health.
             Route::get('messaging', [MessagingController::class, 'index'])->middleware('platform.can:messaging.view');
+            Route::get('messaging/templates', [MessagingController::class, 'templates'])->middleware('platform.can:messaging.send');
             Route::post('messaging', [MessagingController::class, 'store'])->middleware(['platform.can:messaging.send', 'throttle:30,1,platform-message']);
             Route::get('monitoring', [MonitoringController::class, 'index'])->middleware('platform.can:monitoring.view');
 

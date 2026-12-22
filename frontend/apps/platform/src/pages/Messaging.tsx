@@ -15,7 +15,7 @@ const NAMES: Record<Channel, string> = { sms: "SMS", whatsapp: "WhatsApp", email
 export function Messaging() {
   const [channel, setChannel] = useState<Channel>("sms");
   const [data, reload] = useLoad<Data>(`/platform/messaging?channel=${channel}`);
-  const [form, setForm] = useState({ recipient: "", subject: "", body: "", restaurant_id: "" });
+  const [form, setForm] = useState({ recipient: "", subject: "", body: "", restaurant_id: "", template: "", language: "en_US" });
   const send = useAction();
   const can = useCan();
   const status = data?.channels[channel];
@@ -24,7 +24,7 @@ export function Messaging() {
     <>
       <PageHeader title={tr("Messaging")} subtitle={tr("SMS, WhatsApp and email sent by DineFlow.")} />
       <div className="mb-4">
-        <Pills label={tr("Channel")} value={channel} onChange={(c) => { setChannel(c); setForm({ recipient: "", subject: "", body: "", restaurant_id: "" }); }}
+        <Pills label={tr("Channel")} value={channel} onChange={(c) => { setChannel(c); setForm({ recipient: "", subject: "", body: "", restaurant_id: "", template: "", language: "en_US" }); }}
           items={(Object.keys(NAMES) as Channel[]).map((c) => ({ value: c, label: tr(NAMES[c]) }))} />
       </div>
       {!data || !status ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : (
@@ -33,16 +33,20 @@ export function Messaging() {
             <Panel title={tr("New message")} action={<Badge tone={status.ready ? (status.is_test ? "warning" : "success") : "danger"}>{status.ready ? (status.is_test ? tr("Test") : tr("Live")) : tr("Not ready")}</Badge>}>
               <p className="mb-3 text-xs text-muted">{tr(status.note)}</p>
               <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void send.run(async () => {
-                await api("/platform/messaging", { method: "POST", body: { channel, recipient: form.recipient.trim(), subject: channel === "email" ? form.subject : null, body: form.body, restaurant_id: form.restaurant_id || null } });
-                setForm({ ...form, recipient: "", body: "" });
+                await api("/platform/messaging", { method: "POST", body: { channel, recipient: form.recipient.trim(), subject: channel === "email" ? form.subject : null, body: form.body || null, restaurant_id: form.restaurant_id || null, template: channel === "whatsapp" && form.template ? form.template : null, language: channel === "whatsapp" && form.template ? form.language : null } });
+                setForm({ ...form, recipient: "", body: "", template: "" });
                 await reload();
               }, tr("Message recorded")); }}>
                 <Select label={tr("Restaurant (optional)")} value={form.restaurant_id} onChange={(v) => setForm({ ...form, restaurant_id: v })}
                   options={[{ value: "", label: tr("None") }, ...data.restaurants.map((r) => ({ value: r.id, label: r.name }))]} />
                 <Field label={channel === "email" ? tr("Email address") : tr("Phone number")} required type={channel === "email" ? "email" : "tel"} maxLength={190} value={form.recipient} onChange={(e) => setForm({ ...form, recipient: e.target.value })} />
                 {channel === "email" && <Field label={tr("Subject")} required maxLength={160} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />}
+                {channel === "whatsapp" && <>
+                  <Field label={tr("Approved template name (optional)")} hint={tr("Needed to start a conversation. Free text only arrives within 24 hours of the person writing to you.")} maxLength={512} value={form.template} onChange={(e) => setForm({ ...form, template: e.target.value })} />
+                  {form.template && <Field label={tr("Template language")} maxLength={5} value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })} />}
+                </>}
                 <label className="grid gap-1 text-sm font-medium">{tr("Message")}
-                  <textarea required maxLength={2000} rows={5} className="rounded-md border border-line bg-surface p-3 font-normal" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+                  <textarea required={!(channel === "whatsapp" && form.template)} maxLength={2000} rows={5} className="rounded-md border border-line bg-surface p-3 font-normal" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
                 </label>
                 <Button type="submit" loading={send.busy} disabled={!status.ready}>{tr("Send")}</Button>
               </form>

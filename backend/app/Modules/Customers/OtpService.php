@@ -3,6 +3,7 @@
 namespace App\Modules\Customers;
 
 use App\Modules\Customers\Models\OtpChallenge;
+use App\Modules\Platform\PlatformSettings;
 use App\Support\Sms\SmsProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,10 +25,10 @@ class OtpService
 
         $today = fn () => OtpChallenge::query()->where('created_at', '>', now()->subDay());
         // The phone cap counts every restaurant; only the number of codes is read across them.
-        if ($today()->withoutGlobalScope('tenant')->where('phone', $phone)->count() >= config('dineflow.sms_limits.per_phone_per_day')) {
+        if ($today()->withoutGlobalScope('tenant')->where('phone', $phone)->count() >= $this->limit('per_phone_per_day')) {
             throw ValidationException::withMessages(['phone' => ['Too many codes for this number today. Please ask a member of staff.']]);
         }
-        if ($today()->count() >= config('dineflow.sms_limits.per_restaurant_per_day')) {
+        if ($today()->count() >= $this->limit('per_restaurant_per_day')) {
             throw ValidationException::withMessages(['phone' => ['Codes are not available right now. Please ask a member of staff.']]);
         }
 
@@ -40,6 +41,11 @@ class OtpService
         $this->sms->send($phone, "Your DineFlow code is $code");
 
         return $this->sms->isMock() ? $code : null;
+    }
+
+    private function limit(string $name): int
+    {
+        return (int) (PlatformSettings::get('sms_'.$name) ?: config('dineflow.sms_limits.'.$name));
     }
 
     public function verify(string $phone, string $code): string

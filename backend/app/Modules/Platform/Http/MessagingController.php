@@ -5,10 +5,13 @@ namespace App\Modules\Platform\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Platform\Audit;
 use App\Modules\Platform\Messaging\MessageSender;
+use App\Modules\Platform\Messaging\Providers;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\WhatsApp\WhatsAppFailed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use stdClass;
 
 /** SMS, WhatsApp and email from DineFlow: what each channel is connected to, the send form and the history. */
@@ -46,16 +49,34 @@ class MessagingController extends Controller
             'channel' => ['required', 'in:'.implode(',', MessageSender::CHANNELS)],
             'recipient' => ['required', 'string', 'max:190', $request->input('channel') === 'email' ? 'email' : 'regex:/^\+?[0-9]{8,15}$/'],
             'subject' => ['nullable', 'string', 'max:160', 'required_if:channel,email'],
-            'body' => ['required', 'string', 'max:2000'],
+            'body' => ['required_without:template', 'nullable', 'string', 'max:2000'],
+            'template' => ['nullable', 'string', 'max:512', 'regex:/^[a-z0-9_]+$/'],
+            'language' => ['nullable', 'string', 'regex:/^[a-z]{2}(_[A-Z]{2})?$/'],
             'restaurant_id' => ['nullable', 'string', 'size:26'],
         ]);
         $tenant = empty($data['restaurant_id']) ? null : Tenant::query()->where('public_id', $data['restaurant_id'])->firstOrFail();
 
-        $id = $this->sender->send($data['channel'], $data['recipient'], $data['subject'] ?? null, $data['body'], $tenant?->id, $request->user()?->email);
+        $template = $data['channel'] === 'whatsapp' ? ($data['template'] ?? null) : null;
+        $body = $template ? "Template: {$template}" : (string) ($data['body'] ?? '');
+        if ($body === '') {
+            throw ValidationException::withMessages(['body' => ['Write a message.']]);
+        }
+
+        $id = $this->sender->send($data['channel'], $data['recipient'], $data['subject'] ?? null, $body, $tenant?->id, $request->user()?->email, $template, $data['language'] ?? 'en');
         $status = DB::table('platform_messages')->where('id', $id)->value('status');
         Audit::record($request, 'message_sent', $tenant, ['channel' => $data['channel'], 'status' => $status]);
 
         return response()->json(['data' => ['id' => $id, 'status' => $status]], 201);
+    }
+
+    /** The templates Meta holds for the saved business account; empty while WhatsApp is not set up. */
+    public function templates(): JsonResponse
+    {
+        try {
+            return response()->json(['data' => Providers::whatsapp()->templates()]);
+        } catch (WhatsAppFailed $e) {
+            throw ValidationException::withMessages(['channel' => [$e->getMessage()]]);
+        }
     }
 
     private function mask(string $recipient): string

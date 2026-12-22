@@ -10,15 +10,20 @@ interface Group { provider: string; label: string; fields: Slot[] }
 interface Data { settings: Record<string, string>; slots: Group[]; credentials: Credential[]; vault_ready: boolean; production: boolean }
 
 const MESSAGING = [
-  ["sms_provider", "SMS provider", [["mock", "Test (nothing is sent)"], ["gateway", "SMS gateway (not connected yet)"]]],
-  ["whatsapp_provider", "WhatsApp provider", [["mock", "Test (nothing is sent)"], ["cloud_api", "WhatsApp Business (not connected yet)"]]],
+  ["sms_provider", "SMS provider", [["mock", "Test (nothing is sent)"], ["gateway", "SMS gateway"]]],
+  ["whatsapp_provider", "WhatsApp provider", [["mock", "Test (nothing is sent)"], ["cloud_api", "WhatsApp Business"]]],
   ["email_provider", "Email provider", [["mock", "Test (nothing is sent)"], ["server", "This server's mail setup"], ["smtp", "SMTP account saved here"]]],
 ] as const;
 const DEPLOY = [
   ["app_domain", "Guest app domain"], ["dashboard_domain", "Restaurant dashboard domain"], ["platform_domain", "Platform app domain"],
   ["server_address", "Server address"], ["ssl_email", "Email for SSL certificates"],
 ] as const;
-const EXTRA = [...MESSAGING.map(([k]) => [k] as const), ...DEPLOY.map(([k]) => [k] as const)];
+const SMS = [
+  ["sms_field_key", "Field name for the API key"], ["sms_field_sender", "Field name for the sender ID"], ["sms_field_to", "Field name for the phone number"],
+  ["sms_field_message", "Field name for the message"], ["sms_success_text", "Text the reply must contain (optional)"],
+  ["sms_per_phone_per_day", "Codes per phone per day"], ["sms_per_restaurant_per_day", "Codes per restaurant per day"],
+] as const;
+const EXTRA = [...MESSAGING.map(([k]) => [k] as const), ...DEPLOY.map(([k]) => [k] as const), ...SMS.map(([k]) => [k] as const), ["sms_format"] as const];
 
 /** Platform settings and provider credentials. Secrets are encrypted on the server and never shown again. */
 export function Settings() {
@@ -40,7 +45,7 @@ export function Settings() {
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title={tr("Settings")}>
           <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void save.run(async () => {
-            await api("/platform/settings", { method: "PATCH", body: { company_name: form.company_name, payment_provider: form.payment_provider, unit_cost_sms_minor: form.sms ? toMinor(form.sms) : null, unit_cost_ai_1k_tokens_minor: form.ai ? toMinor(form.ai) : null, ...Object.fromEntries(EXTRA.map(([key]) => [key, extra[key] || (key.endsWith("_provider") ? "mock" : null)])) } });
+            await api("/platform/settings", { method: "PATCH", body: { company_name: form.company_name, payment_provider: form.payment_provider, unit_cost_sms_minor: form.sms ? toMinor(form.sms) : null, unit_cost_ai_1k_tokens_minor: form.ai ? toMinor(form.ai) : null, ...Object.fromEntries(EXTRA.map(([key]) => [key, extra[key] || (key.endsWith("_provider") ? "mock" : key === "sms_format" ? "json" : key.startsWith("sms_field_") ? ({ sms_field_key: "api_key", sms_field_sender: "senderid", sms_field_to: "number", sms_field_message: "message" } as Record<string, string>)[key] : null)])) } });
             await reload();
           }, tr("Settings saved")); }}>
             <Field label={tr("Company name on invoices")} maxLength={120} value={form.company_name} onChange={(e) => setForm({ ...form, company_name: e.target.value })} />
@@ -51,6 +56,12 @@ export function Settings() {
             <Field label={tr("Cost of 1,000 AI tokens")} inputMode="decimal" value={form.ai} onChange={(e) => setForm({ ...form, ai: e.target.value })} />
             {MESSAGING.map(([key, label, choices]) => (
               <Select key={key} label={tr(label)} value={extra[key] || "mock"} onChange={(v) => setExtra({ ...extra, [key]: v })} options={choices.map(([value, text]) => ({ value, label: tr(text) }))} />
+            ))}
+            <h3 className="pt-2 text-sm font-semibold">{tr("SMS gateway")}</h3>
+            <p className="text-xs text-muted">{tr("Copy these from your SMS seller's documentation. The address and key go in the credential slots. Leave the limits empty to keep the server's.")}</p>
+            <Select label={tr("SMS request format")} value={extra.sms_format || "json"} onChange={(v) => setExtra({ ...extra, sms_format: v })} options={[{ value: "json", label: "POST JSON" }, { value: "form", label: "POST form" }, { value: "query", label: "GET" }]} />
+            {SMS.map(([key, label]) => (
+              <Field key={key} label={tr(label)} inputMode={key.startsWith("sms_per_") ? "numeric" : "text"} maxLength={80} value={extra[key] ?? ""} onChange={(e) => setExtra({ ...extra, [key]: e.target.value })} />
             ))}
             <h3 className="pt-2 text-sm font-semibold">{tr("Deployment")}</h3>
             <p className="text-xs text-muted">{tr("Fill these in when you have a server. They are a record; the server itself is configured in its .env file.")}</p>

@@ -3016,6 +3016,22 @@
                 }
             }
         },
+        "/api/v1/platform/messaging/templates": {
+            "get": {
+                "operationId": "get_platform_messaging_templates",
+                "summary": "MessagingController@templates",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/monitoring": {
             "get": {
                 "operationId": "get_platform_monitoring",
@@ -4663,6 +4679,26 @@
                         }
                     }
                 ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/webhooks/whatsapp": {
+            "get": {
+                "operationId": "get_webhooks_whatsapp",
+                "summary": "WhatsAppWebhookController@verify",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_webhooks_whatsapp",
+                "summary": "WhatsAppWebhookController@receive",
                 "responses": {
                     "200": {
                         "description": "OK"
