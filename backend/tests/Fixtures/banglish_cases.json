@@ -1,0 +1,930 @@
+[
+    {
+        "message": "I'd like two chicken biryani please",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Add one iced tea",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Can I get a double burger?",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Please add the garlic naan",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Order two cokes for me",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "I will take the grilled fish",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Give me a mango lassi too",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "One more chicken tikka, please",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Put the kacchi on my order",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "I want the beef rezala",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Can I have another tea as well?",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Same again for the table please",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "I'd like a plate of fries",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Get me one fried rice",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Add the chocolate cake please",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Two lemonades, thanks",
+        "language": "en",
+        "intent": "add",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "I need a bottle of water",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Bring me the prawn curry",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Add a salad too please",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "I'll have the paneer tikka",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta chicken biryani dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Duita cha den",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Amar jonno ekta burger din",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Kacchi ta dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta mango lassi dibe",
+        "language": "banglish",
+        "intent": "add",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Ekta fried rice lagbe",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Dui plate tehari den",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta beef rezala chai",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta coke dao please",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Aro ekta naan dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Tinta water din",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta salad lagbe",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ami ekta paneer tikka nibo",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta chicken roll din",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Amake ekta cha dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta grilled fish order koren",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Duita lassi den",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta chocolate cake dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta prawn curry din",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta ice cream lagbe",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "একটা চিকেন বিরিয়ানি দিন",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "দুটো চা দিন",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "আমাকে একটা বার্গার দাও",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "একটা মিষ্টি লাগবে",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "আরেকটা নান দিন",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "একটা কোক অর্ডার করুন",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "কাচ্চি দিন",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "একটা ফ্রাইড রাইস চাই",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "দুটো লাচ্ছি চাই",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "একটা সালাদ দিন",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "Remove the tea",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Take the naan off my order",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Cancel the coke",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "I don't want the fries anymore",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Make it one biryani instead of two",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Drop the salad please",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Clear the dessert",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Replace the tea with water",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Less spicy one, make it one only",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Only one burger, not two",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Swap the fish for chicken",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "No longer need the lassi",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Bad dao cha",
+        "language": "banglish",
+        "intent": "remove"
+    },
+    {
+        "message": "Cha na lagbe",
+        "language": "banglish",
+        "intent": "remove",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Salad ta bad den",
+        "language": "banglish",
+        "intent": "remove"
+    },
+    {
+        "message": "Ekta kom koren biryani",
+        "language": "banglish",
+        "intent": "remove",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Coke ta sorao",
+        "language": "banglish",
+        "intent": "remove",
+        "known": [
+            "language"
+        ]
+    },
+    {
+        "message": "Dessert ta baad din",
+        "language": "banglish",
+        "intent": "remove",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Lassi lagbe na",
+        "language": "banglish",
+        "intent": "remove"
+    },
+    {
+        "message": "Ekta biryani komao",
+        "language": "banglish",
+        "intent": "remove"
+    },
+    {
+        "message": "Fried rice bad din",
+        "language": "banglish",
+        "intent": "remove"
+    },
+    {
+        "message": "বিরিয়ানি বাদ দিন",
+        "language": "bn",
+        "intent": "remove"
+    },
+    {
+        "message": "চা লাগবে না",
+        "language": "bn",
+        "intent": "remove"
+    },
+    {
+        "message": "একটা কমিয়ে দিন",
+        "language": "bn",
+        "intent": "remove",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "কোকটা সরান",
+        "language": "bn",
+        "intent": "remove"
+    },
+    {
+        "message": "What's in the biryani?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Is the fish spicy?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "How much is the burger?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Don't add anything yet",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Should I order the naan?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "What do you recommend?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "No thanks, not now",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Do you have vegetarian options?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Which dessert is best?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Maybe later",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Show me the drinks",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Is there any offer today?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Do not add the cake",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Tell me about the kacchi",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Can you tell me the price of the lassi?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Biryani ache?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Dam koto?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Kono vegetarian ache?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Ki ki khabar ache?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Biryani ta kemon?",
+        "language": "banglish",
+        "intent": "hold",
+        "known": [
+            "language"
+        ]
+    },
+    {
+        "message": "Ektu bolben ki ache?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Dessert er dam koto?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Naan na, rice den",
+        "language": "banglish",
+        "intent": "hold",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Ekhon lagbe na",
+        "language": "banglish",
+        "intent": "hold",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Ki recommend korben?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Spicy ki?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Koto taka?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Ekhon na",
+        "language": "banglish",
+        "intent": "hold",
+        "known": [
+            "intent",
+            "language"
+        ]
+    },
+    {
+        "message": "Pore dibo",
+        "language": "banglish",
+        "intent": "hold",
+        "known": [
+            "intent",
+            "language"
+        ]
+    },
+    {
+        "message": "Dam ta bolen",
+        "language": "banglish",
+        "intent": "hold",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "কী আছে?",
+        "language": "bn",
+        "intent": "hold"
+    },
+    {
+        "message": "বিরিয়ানি কত?",
+        "language": "bn",
+        "intent": "hold"
+    },
+    {
+        "message": "এখন দরকার নেই",
+        "language": "bn",
+        "intent": "hold",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "না থাক",
+        "language": "bn",
+        "intent": "hold"
+    },
+    {
+        "message": "ঝাল কেমন?",
+        "language": "bn",
+        "intent": "hold"
+    },
+    {
+        "message": "দিও না",
+        "language": "bn",
+        "intent": "hold"
+    },
+    {
+        "message": "কী সুপারিশ করবেন?",
+        "language": "bn",
+        "intent": "hold"
+    },
+    {
+        "message": "পরে দেব",
+        "language": "bn",
+        "intent": "hold",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Hello",
+        "language": "en",
+        "intent": "none"
+    },
+    {
+        "message": "Thank you so much",
+        "language": "en",
+        "intent": "none"
+    },
+    {
+        "message": "Good evening",
+        "language": "en",
+        "intent": "none"
+    },
+    {
+        "message": "Where is the toilet?",
+        "language": "en",
+        "intent": "hold"
+    },
+    {
+        "message": "Nice place",
+        "language": "en",
+        "intent": "none"
+    },
+    {
+        "message": "Assalamu alaikum",
+        "language": "banglish",
+        "intent": "none",
+        "known": [
+            "language"
+        ]
+    },
+    {
+        "message": "Dhonnobad",
+        "language": "banglish",
+        "intent": "none",
+        "known": [
+            "language"
+        ]
+    },
+    {
+        "message": "Bhalo laglo",
+        "language": "banglish",
+        "intent": "none"
+    },
+    {
+        "message": "ধন্যবাদ",
+        "language": "bn",
+        "intent": "none",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "আসসালামু আলাইকুম",
+        "language": "bn",
+        "intent": "none"
+    },
+    {
+        "message": "ভালো লাগলো",
+        "language": "bn",
+        "intent": "none"
+    },
+    {
+        "message": "Two biryani and one coke please",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Chicken biryani ar ekta cha",
+        "language": "banglish",
+        "intent": "add",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Biryani and tea dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Remove the tea and add water",
+        "language": "en",
+        "intent": "remove"
+    },
+    {
+        "message": "Biryani dao, cha na",
+        "language": "banglish",
+        "intent": "remove",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Spicy biryani, one please",
+        "language": "en",
+        "intent": "add"
+    },
+    {
+        "message": "Eta ki bhalo?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Amar order ta dekhan",
+        "language": "banglish",
+        "intent": "none",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Bill ta den",
+        "language": "banglish",
+        "intent": "none",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Ekta biryani, but kom jhal koren",
+        "language": "banglish",
+        "intent": "add",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Kacchi ektu kom jhal dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ektu misti dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Bhat lagbe",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Murgi roast ekta din",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Khashi ta lagbe",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Mach bhaja ekta dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Shorbot dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ekta dal dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Chai ekdom dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ektu pani dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ektu bhat dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Jhal kom korben, biryani dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Biryani ta bolun kemon",
+        "language": "banglish",
+        "intent": "hold",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Biryani nei?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Ei khabar ta koto?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Oita dao",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Sathe ekta cha",
+        "language": "banglish",
+        "intent": "add",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Dam ta kom korben?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Ektu taratari dibo",
+        "language": "banglish",
+        "intent": "hold",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Ei ta lagbe na",
+        "language": "banglish",
+        "intent": "remove"
+    },
+    {
+        "message": "Chicken roast ekta dao, but kom jhal",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Ektu aro misti chai",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Dui glass pani din",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Kono offer ache?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Dessert ki ache?",
+        "language": "banglish",
+        "intent": "hold"
+    },
+    {
+        "message": "Ekta ice cream din",
+        "language": "banglish",
+        "intent": "add"
+    },
+    {
+        "message": "Tea er bodole coffee dao",
+        "language": "banglish",
+        "intent": "remove",
+        "known": [
+            "intent"
+        ]
+    },
+    {
+        "message": "Cha ta bad dao, coffee dao",
+        "language": "banglish",
+        "intent": "remove"
+    },
+    {
+        "message": "Ekta roll bad den",
+        "language": "banglish",
+        "intent": "remove"
+    },
+    {
+        "message": "আমার জন্য একটা বিরিয়ানি দিন, কম ঝাল",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "বিরিয়ানি নয়, চিকেন দিন",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "কোক বাদ দিন",
+        "language": "bn",
+        "intent": "remove"
+    },
+    {
+        "message": "একটা চা দিন আর একটা কফি",
+        "language": "bn",
+        "intent": "add"
+    },
+    {
+        "message": "এখন কিছু দিও না",
+        "language": "bn",
+        "intent": "hold"
+    },
+    {
+        "message": "কী কী আছে?",
+        "language": "bn",
+        "intent": "hold"
+    }
+]
