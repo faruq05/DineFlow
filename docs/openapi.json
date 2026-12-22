@@ -14,6 +14,28 @@
         }
     },
     "paths": {
+        "/api/v1/auth/device/enrol": {
+            "post": {
+                "operationId": "post_auth_device_enrol",
+                "summary": "PinController@enrol",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/device/staff": {
+            "get": {
+                "operationId": "get_auth_device_staff",
+                "summary": "PinController@staff",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/auth/login": {
             "post": {
                 "operationId": "post_auth_login",
@@ -56,6 +78,17 @@
             "post": {
                 "operationId": "post_auth_password_reset",
                 "summary": "PasswordResetController@reset",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/pin-login": {
+            "post": {
+                "operationId": "post_auth_pin_login",
+                "summary": "PinController@login",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -507,6 +540,71 @@
                 "parameters": [
                     {
                         "name": "coupon",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/devices": {
+            "get": {
+                "operationId": "get_dashboard_devices",
+                "summary": "PinController@devices",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_dashboard_devices",
+                "summary": "PinController@addDevice",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/devices/{device}": {
+            "delete": {
+                "operationId": "delete_dashboard_devices_device_",
+                "summary": "PinController@revokeDevice",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "device",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -1761,6 +1859,35 @@
                 ],
                 "x-roles": [
                     "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/staff/{user}/pin": {
+            "put": {
+                "operationId": "put_dashboard_staff_user_pin",
+                "summary": "PinController@setPin",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
