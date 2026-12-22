@@ -40,10 +40,20 @@ function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 /** Gemini writes replies as lists of parts, which Groq refuses: give it plain text and the tool calls. */
 function messagesFor(provider: AiProvider, messages: BaseMessage[]): BaseMessage[] {
   if (provider.name === 'gemini') return messages;
-  return messages.map((m) => (m instanceof AIMessage && typeof m.content !== 'string'
-    ? new AIMessage({ content: contentText(m), tool_calls: m.tool_calls })
-    : m));
+  return messages.map((m, i): BaseMessage => {
+    // Smaller fallback models lose rules in a long prompt, so the ones they break are repeated at its end.
+    if (i === 0 && m instanceof SystemMessage) return new SystemMessage(`${m.text}\n\n${SHORT_REMINDER}`);
+    return m instanceof AIMessage && typeof m.content !== 'string'
+      ? new AIMessage({ content: contentText(m), tool_calls: m.tool_calls })
+      : m;
+  });
 }
+
+export const SHORT_REMINDER = [
+  '# Before you answer',
+  '- One or two friendly, complete sentences of plain text. No lists, bullets, numbering or markdown.',
+  '- State only what the menu data records; when something is not recorded, say so and offer to ask staff.',
+].join('\n');
 
 /**
  * One model call. A stalled or failing model hands over to the next one; with only one, a stall is
