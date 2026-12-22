@@ -4,6 +4,10 @@ return [
     // Base URL of the customer web app. QR codes point to {customer_url}/t/{token}.
     'customer_url' => env('CUSTOMER_APP_URL', 'http://localhost:5173'),
 
+    // This computer's network address for phone testing on the same Wi-Fi (set by DineFlow-Start.bat). Used only while
+    // CUSTOMER_APP_URL still says localhost. Leave empty in production.
+    'lan_host' => env('LAN_HOST'),
+
     // Base URL of the staff dashboard. Password reset links point to {dashboard_url}/reset-password.
     'dashboard_url' => env('DASHBOARD_URL', 'http://localhost:5174'),
 

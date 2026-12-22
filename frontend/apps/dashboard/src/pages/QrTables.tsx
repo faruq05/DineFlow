@@ -74,7 +74,7 @@ export function QrTables({ owner }: { owner: boolean }) {
           <Stat icon="close" tone="danger" label={tr("Without a code")} value={String(missing.length)} />
           <Stat icon="pin" tone="secondary" label={tr("Areas")} value={String(new Set(sorted.map((t) => t.area).filter(Boolean)).size)} />
         </Stats>
-        {localOnly && <p role="status" className="mb-4 rounded-md bg-warning/15 p-3 text-sm text-warning">{tr("These codes point to “localhost”, which only this computer can open. Set CUSTOMER_APP_URL to this computer’s network address before printing for phones.")}</p>}
+        {localOnly && <p role="status" className="mb-4 rounded-md bg-warning/15 p-3 text-sm text-warning">{tr("These codes point to “localhost”, which only this computer can open. To test on a phone, start DineFlow with DineFlow-Start.bat, or open this dashboard from this computer’s network address.")}</p>}
         {owner && (
           <Card className="mb-4 p-4">
             <form onSubmit={(e) => void add(e)} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_6rem_auto]">

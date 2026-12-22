@@ -18,6 +18,8 @@ services:
       MAIL_PORT: "1025"
       # The bind-mounted log file is owned by root, which php-fpm (www-data) cannot append to.
       LOG_CHANNEL: stderr
+      # This PC's Wi-Fi address for phone testing; DineFlow-Start.bat sets it. Empty = localhost only.
+      LAN_HOST: ${LAN_HOST:-}
     volumes:
       - ../backend:/var/www/backend
       - backend_vendor:/var/www/backend/vendor

@@ -17,6 +17,7 @@ use App\Modules\Ordering\Models\OrderReview;
 use App\Modules\Ordering\OrderPayload;
 use App\Modules\Ordering\OrderPlacer;
 use App\Modules\Ordering\OrderStatus;
+use App\Support\Config\CustomerUrl;
 use App\Support\Idempotency\Idempotency;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -141,7 +142,7 @@ class DinerController extends Controller
     public function pay(Request $request, BillingService $billing, string $token, string $order): JsonResponse
     {
         $model = $this->tracked($request, $order);
-        $payment = $billing->startOnline($model, Idempotency::key($request), rtrim((string) config('dineflow.customer_url'), '/').'/t/'.$token);
+        $payment = $billing->startOnline($model, Idempotency::key($request), CustomerUrl::base($request).'/t/'.$token);
 
         return response()->json(['payment' => BillingService::payload($payment), 'redirect_url' => $payment->redirect_url], 201);
     }

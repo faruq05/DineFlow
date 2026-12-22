@@ -72,7 +72,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - Charges are set up per restaurant (`settings.charges`, `BillCalculator`); never hardcode VAT, duty or service charge.
 - [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
-- [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
+- [x] Phone testing on the LAN (2026-12-22): `DineFlow-Start.bat` finds the PC address, sets `LAN_HOST`; QR links use it while `CUSTOMER_APP_URL` is localhost (`Support/Config/CustomerUrl`). Steps: `docs/PHONE_TESTING.md`
 
 - [ ] AI reply quality (Omor's chat, 2026-12-17), to fix later:
   - Groq (`gpt-oss-20b`, the fallback) ignores prompt rules (bullet lists); its reply then went into history and Gemini copied the style. List replies are now tidied in `ReplyBuilder`, but Groq stays weak.

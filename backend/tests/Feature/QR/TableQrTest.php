@@ -114,3 +114,22 @@ it('cross-tenant: tenant B cannot issue, revoke or see tenant A tables', functio
     // A's QR still works after B's attempts.
     $this->getJson("/api/v1/t/$raw")->assertOk();
 });
+
+it('points QR links at this computer\'s network address while the app url is still localhost', function () {
+    config(['dineflow.customer_url' => 'http://localhost:5173', 'dineflow.lan_host' => '192.168.0.20']);
+    $h = tableAuth('Lan Plate');
+    $id = createTable($h);
+
+    $this->postJson("/api/v1/dashboard/tables/$id/qr", [], $h)->assertCreated()
+        ->assertJsonPath('qr_url', fn ($u) => str_starts_with($u, 'http://192.168.0.20:5173/t/'));
+});
+
+it('keeps an address set on purpose and never trusts a public host', function () {
+    config(['dineflow.customer_url' => 'https://order.example.com', 'dineflow.lan_host' => '192.168.0.20']);
+    expect(\App\Support\Config\CustomerUrl::base())->toBe('https://order.example.com');
+
+    config(['dineflow.customer_url' => 'http://localhost:5173', 'dineflow.lan_host' => 'evil.example.com']);
+    expect(\App\Support\Config\CustomerUrl::base())->toBe('http://localhost:5173')
+        ->and(\App\Support\Config\CustomerUrl::isPrivate('8.8.8.8'))->toBeFalse()
+        ->and(\App\Support\Config\CustomerUrl::isPrivate('10.1.2.3'))->toBeTrue();
+});
