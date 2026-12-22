@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Modules\QRManagement\Models\DiningTable;
 use App\Modules\QRManagement\QrTokenService;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Config\CustomerUrl;
 
 function tableAuth(string $restaurant, string $role = 'owner'): array
 {
@@ -126,10 +127,10 @@ it('points QR links at this computer\'s network address while the app url is sti
 
 it('keeps an address set on purpose and never trusts a public host', function () {
     config(['dineflow.customer_url' => 'https://order.example.com', 'dineflow.lan_host' => '192.168.0.20']);
-    expect(\App\Support\Config\CustomerUrl::base())->toBe('https://order.example.com');
+    expect(CustomerUrl::base())->toBe('https://order.example.com');
 
     config(['dineflow.customer_url' => 'http://localhost:5173', 'dineflow.lan_host' => 'evil.example.com']);
-    expect(\App\Support\Config\CustomerUrl::base())->toBe('http://localhost:5173')
-        ->and(\App\Support\Config\CustomerUrl::isPrivate('8.8.8.8'))->toBeFalse()
-        ->and(\App\Support\Config\CustomerUrl::isPrivate('10.1.2.3'))->toBeTrue();
+    expect(CustomerUrl::base())->toBe('http://localhost:5173')
+        ->and(CustomerUrl::isPrivate('8.8.8.8'))->toBeFalse()
+        ->and(CustomerUrl::isPrivate('10.1.2.3'))->toBeTrue();
 });
