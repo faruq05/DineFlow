@@ -2047,10 +2047,154 @@
                         "description": "OK"
                     }
                 }
-            },
+            }
+        },
+        "/api/v1/platform/ai/keys/{kind}": {
             "put": {
-                "operationId": "put_platform_ai",
+                "operationId": "put_platform_ai_keys_kind_",
+                "summary": "PlatformAiController@saveKey",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_platform_ai_keys_kind_",
+                "summary": "PlatformAiController@removeKey",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/models": {
+            "post": {
+                "operationId": "post_platform_ai_models",
+                "summary": "PlatformAiController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/models/{model}": {
+            "put": {
+                "operationId": "put_platform_ai_models_model_",
                 "summary": "PlatformAiController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "model",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_platform_ai_models_model_",
+                "summary": "PlatformAiController@destroy",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "model",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/models/{model}/test": {
+            "post": {
+                "operationId": "post_platform_ai_models_model_test",
+                "summary": "PlatformAiController@test",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "model",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/ai/settings": {
+            "put": {
+                "operationId": "put_platform_ai_settings",
+                "summary": "PlatformAiController@settings",
                 "security": [
                     {
                         "staffToken": []

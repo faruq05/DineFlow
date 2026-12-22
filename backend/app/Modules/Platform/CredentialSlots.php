@@ -22,6 +22,8 @@ class CredentialSlots
             ]],
             'gemini' => ['label' => 'Google Gemini (AI waiter)', 'fields' => ['api_key' => 'API key']],
             'groq' => ['label' => 'Groq (AI waiter)', 'fields' => ['api_key' => 'API key']],
+            'openai' => ['label' => 'OpenAI (AI waiter)', 'fields' => ['api_key' => 'API key']],
+            'compatible' => ['label' => 'Self-hosted AI server', 'fields' => ['api_key' => 'API key']],
         ];
     }
 

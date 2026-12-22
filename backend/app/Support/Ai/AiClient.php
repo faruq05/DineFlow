@@ -33,6 +33,31 @@ class AiClient
         return $res->successful() && is_string($res->json('provider')) ? $res->json() : null;
     }
 
+    private function switchedOn(): bool
+    {
+        return config('ai.enabled') && strlen((string) config('ai.secret')) >= 32 && ! $this->overrides->disabled();
+    }
+
+    /**
+     * One small call that proves a registry entry works.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return array{ok: bool, latencyMs?: int, reply?: string, error?: string}
+     */
+    public function test(array $entry): array
+    {
+        if (! config('ai.enabled') || strlen((string) config('ai.secret')) < 32) {
+            return ['ok' => false, 'error' => 'The AI service is not set up.'];
+        }
+        try {
+            $res = $this->post('/internal/ai/test', (string) json_encode($entry));
+        } catch (ConnectionException) {
+            return ['ok' => false, 'error' => 'The AI service is not reachable.'];
+        }
+
+        return $res->successful() && is_bool($res->json('ok')) ? $res->json() : ['ok' => false, 'error' => 'The AI service refused the test.'];
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
@@ -52,7 +77,7 @@ class AiClient
      */
     public function summarize(array $payload): array
     {
-        if (! config('ai.enabled') || strlen((string) config('ai.secret')) < 32 || $this->breaker->isOpen()) {
+        if (! $this->switchedOn() || $this->breaker->isOpen()) {
             return ['ok' => false, 'kind' => 'unavailable'];
         }
         try {
@@ -73,7 +98,7 @@ class AiClient
      */
     public function turn(array $payload): array
     {
-        if (! config('ai.enabled') || strlen((string) config('ai.secret')) < 32) {
+        if (! $this->switchedOn()) {
             return ['ok' => false, 'kind' => 'unavailable'];
         }
         if ($this->breaker->isOpen()) {
@@ -117,7 +142,7 @@ class AiClient
      */
     public function stream(array $payload, \Closure $onDelta): array
     {
-        if (! config('ai.enabled') || strlen((string) config('ai.secret')) < 32) {
+        if (! $this->switchedOn()) {
             return ['ok' => false, 'kind' => 'unavailable'];
         }
         if ($this->breaker->isOpen()) {

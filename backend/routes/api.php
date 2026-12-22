@@ -100,12 +100,21 @@ Route::prefix('v1')->group(function () {
             Route::get('activity', [ActivityController::class, 'index'])->middleware('platform.can:audit.view');
             Route::get('usage', [PlatformUsageController::class, 'index'])->middleware('platform.can:usage.view');
             Route::get('usage/records', [PlatformUsageController::class, 'records'])->middleware('platform.can:usage.view');
+            Route::middleware('platform.can:ai.manage')->prefix('ai')->group(function () {
+                Route::get('/', [PlatformAiController::class, 'show']);
+                Route::put('settings', [PlatformAiController::class, 'settings']);
+                Route::post('models', [PlatformAiController::class, 'store']);
+                Route::put('models/{model}', [PlatformAiController::class, 'update']);
+                Route::delete('models/{model}', [PlatformAiController::class, 'destroy']);
+                Route::post('models/{model}/test', [PlatformAiController::class, 'test']);
+                Route::put('keys/{kind}', [PlatformAiController::class, 'saveKey']);
+                Route::delete('keys/{kind}', [PlatformAiController::class, 'removeKey']);
+            });
+
             Route::middleware('platform.can:settings.manage')->group(function () {
                 Route::get('settings', [PlatformSettingsController::class, 'show']);
                 Route::patch('settings', [PlatformSettingsController::class, 'update']);
                 Route::post('credentials', [PlatformSettingsController::class, 'store']);
-                Route::get('ai', [PlatformAiController::class, 'show']);
-                Route::put('ai', [PlatformAiController::class, 'update']);
                 Route::delete('credentials/{credential}', [PlatformSettingsController::class, 'destroy']);
             });
             Route::get('restaurants', [RestaurantController::class, 'index'])->middleware('platform.can:restaurants.view');

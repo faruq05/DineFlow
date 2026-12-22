@@ -74,7 +74,7 @@ it('lists every credential slot and rejects names outside the slots', function (
     $h = opsHeaders();
 
     $slots = collect($this->getJson('/api/v1/platform/settings', $h)->assertOk()->json('data.slots'))->keyBy('provider');
-    expect($slots->keys()->all())->toBe(['sslcommerz', 'sms', 'whatsapp', 'smtp', 'gemini', 'groq'])
+    expect($slots->keys()->all())->toBe(['sslcommerz', 'sms', 'whatsapp', 'smtp', 'gemini', 'groq', 'openai', 'compatible'])
         ->and($slots['sms']['fields'][0]['filled'])->toBeFalse();
 
     $this->postJson('/api/v1/platform/credentials', ['provider' => 'sms', 'name' => 'nope', 'value' => 'x', 'is_test' => true], $h)->assertJsonValidationErrors('name');

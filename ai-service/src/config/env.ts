@@ -92,33 +92,30 @@ export function assertModelAllowed(config: AiConfig, provider: ProviderName, mod
   }
 }
 
-/** What DineFlow staff chose in the platform app, sent by Laravel with a call. Anything absent keeps the environment's value. */
-export interface Overrides {
-  provider?: ProviderName;
-  fallback?: ProviderName | 'none';
-  geminiModel?: string;
-  groqModel?: string;
-  strongModel?: string;
-  geminiApiKey?: string;
-  groqApiKey?: string;
+export type Kind = 'gemini' | 'groq' | 'openai' | 'compatible';
+
+/** One model from the platform's registry. `compatible` is any server speaking the OpenAI protocol, self-hosted included. */
+export interface RouteEntry {
+  kind: Kind;
+  model: string;
+  role: 'primary' | 'fallback' | 'strong';
+  baseUrl?: string;
+  apiKey?: string;
+  timeoutMs?: number;
 }
 
-// The free list still applies: a choice that would cost money is ignored unless the environment allows paid models.
+/** What Laravel sends with a call: saved keys, the registry's models in order, and platform instructions. */
+export interface Overrides {
+  geminiApiKey?: string;
+  groqApiKey?: string;
+  route?: RouteEntry[];
+  instructions?: string;
+}
+
+/** With no registry entries the environment decides, using a saved key where there is one. */
 export function withOverrides(base: AiConfig, chosen?: Overrides): AiConfig {
-  if (!chosen) return base;
-  const provider = chosen.provider ?? base.provider;
-  const allowed = (p: ProviderName, model?: string) => (model && (base.allowPaid || base.freeModels[p].includes(model)) ? model : undefined);
-  const fallback = chosen.fallback === 'none' ? undefined : (chosen.fallback ?? base.fallbackProvider);
-  return {
-    ...base,
-    provider,
-    geminiModel: allowed('gemini', chosen.geminiModel) ?? base.geminiModel,
-    groqModel: allowed('groq', chosen.groqModel) ?? base.groqModel,
-    strongModel: allowed(provider, chosen.strongModel) ?? (provider === base.provider ? base.strongModel : undefined),
-    fallbackProvider: fallback === provider ? undefined : fallback,
-    geminiApiKey: chosen.geminiApiKey ?? base.geminiApiKey,
-    groqApiKey: chosen.groqApiKey ?? base.groqApiKey,
-  };
+  if (!chosen?.geminiApiKey && !chosen?.groqApiKey) return base;
+  return { ...base, geminiApiKey: chosen.geminiApiKey ?? base.geminiApiKey, groqApiKey: chosen.groqApiKey ?? base.groqApiKey };
 }
 
 /** For the platform page: what this service runs with. Says whether keys exist, never what they are. */

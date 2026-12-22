@@ -2,45 +2,50 @@
 
 namespace App\Modules\Platform;
 
+use App\Modules\Platform\Models\AiModel;
 use App\Support\Ai\AiOverrides;
 use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Which AI providers and models DineFlow staff chose, and the provider keys they saved. Anything left empty stays as
- * the AI service's environment has it. Keys are encrypted at rest and only ever sent to the AI service.
+ * What the platform chose for the AI waiter: saved provider keys, the model registry and platform instructions. With an
+ * empty registry the AI service's own environment decides. Keys are encrypted at rest and only sent to the AI service.
  */
 class AiManagement implements AiOverrides
 {
-    public const PROVIDERS = ['gemini', 'groq'];
-
-    /** setting key => name the AI service knows it by */
-    public const SETTINGS = [
-        'ai_provider' => 'provider', 'ai_fallback' => 'fallback',
-        'ai_gemini_model' => 'geminiModel', 'ai_groq_model' => 'groqModel', 'ai_strong_model' => 'strongModel',
-    ];
+    public const KINDS = ['gemini', 'groq', 'openai', 'compatible'];
 
     public function current(): array
     {
-        $out = [];
-        foreach (self::SETTINGS as $key => $as) {
-            $out[$as] = PlatformSettings::get($key);
-        }
-        foreach (self::PROVIDERS as $provider) {
-            $out[$provider.'ApiKey'] = $this->savedKey($provider);
-        }
+        $route = AiModel::query()->where('enabled', true)->orderBy('priority')->orderBy('id')->get()
+            ->map(fn (AiModel $m) => $this->entry($m))->all();
+        $out = [
+            'geminiApiKey' => $this->savedKey('gemini'),
+            'groqApiKey' => $this->savedKey('groq'),
+            'route' => $route,
+            'instructions' => PlatformSettings::get('ai_instructions'),
+        ];
 
-        return array_filter($out, fn (string $v) => $v !== '');
+        return array_filter($out, fn ($v) => $v !== '' && $v !== []);
+    }
+
+    public function disabled(): bool
+    {
+        return PlatformSettings::get('ai_enabled') === '0';
+    }
+
+    /** @return array<string, mixed> one registry entry as the AI service reads it */
+    public function entry(AiModel $m): array
+    {
+        return array_filter([
+            'kind' => $m->kind, 'model' => $m->model, 'role' => $m->role, 'baseUrl' => $m->base_url,
+            'apiKey' => $this->savedKey($m->kind), 'timeoutMs' => $m->timeout_ms,
+        ], fn ($v) => $v !== null && $v !== '');
     }
 
     private function savedKey(string $provider): string
     {
-        $payload = DB::table('platform_credentials')->where('provider', $provider)->where('name', 'api_key')->where('is_active', true)->value('payload');
-        if ($payload === null || ! Vault::ready()) {
-            return '';
-        }
         try {
-            return Vault::open((string) $payload);
+            return (string) CredentialSlots::value($provider, 'api_key');
         } catch (DecryptException) {
             return ''; // saved under an older PLATFORM_CREDENTIALS_KEY: the service falls back to its own key
         }

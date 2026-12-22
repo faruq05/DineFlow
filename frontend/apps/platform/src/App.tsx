@@ -51,7 +51,7 @@ const ALL_NAV: NavItem[] = [
   { to: "/messaging", label: tr("Messaging"), icon: "bell", needs: "messaging.view", group: "Platform" as NavGroup },
   { to: "/monitoring", label: tr("Monitoring"), icon: "spark", needs: "monitoring.view", group: "Platform" as NavGroup },
   { to: "/usage", label: tr("Usage and costs"), icon: "chart", needs: "usage.view", group: "Platform" as NavGroup },
-  { to: "/ai", label: tr("AI management"), icon: "spark", needs: "settings.manage", group: "Platform" as NavGroup },
+  { to: "/ai", label: tr("AI management"), icon: "spark", needs: "ai.manage", group: "Platform" as NavGroup },
   { to: "/settings", label: tr("Settings"), icon: "settings", needs: "settings.manage", group: "Platform" as NavGroup },
   { to: "/activity", label: tr("Activity log"), icon: "log", needs: "audit.view", group: "Platform" as NavGroup },
   { to: "/access", label: tr("Staff and roles"), icon: "users", needs: "admins.manage", group: "Platform" as NavGroup },
@@ -176,7 +176,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             {allowed("messaging.view") && <Route path="/messaging" element={<Messaging />} />}
             {allowed("monitoring.view") && <Route path="/monitoring" element={<Monitoring />} />}
             {allowed("usage.view") && <Route path="/usage" element={<Usage />} />}
-            {allowed("settings.manage") && <Route path="/ai" element={<Ai />} />}
+            {allowed("ai.manage") && <Route path="/ai" element={<Ai />} />}
             {allowed("settings.manage") && <Route path="/settings" element={<Settings />} />}
             {allowed("audit.view") && <Route path="/activity" element={<Activity />} />}
             {allowed("admins.manage") && <Route path="/access" element={<Access />} />}
