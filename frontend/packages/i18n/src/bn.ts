@@ -1038,4 +1038,8 @@ export const bn: Record<string, string> = {
   "All served": "সব পরিবেশিত",
   "{0} of {1} ready": "{1}টির মধ্যে {0}টি প্রস্তুত",
   "Waiting in the kitchen queue": "রান্নাঘরের সারিতে অপেক্ষায়",
+  "Receipt sent to {0}.": "রসিদ {0}-এ পাঠানো হয়েছে।",
+  "Your email for the receipt": "রসিদের জন্য আপনার ইমেইল",
+  "Email the receipt to": "রসিদ ইমেইল করুন",
+  "Email receipt": "রসিদ ইমেইল করুন",
 };

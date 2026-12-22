@@ -68,10 +68,12 @@ Read this file at session start; open other docs only for the current task. Upda
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
-- [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
+- [x] Emailed receipts (2026-12-22): guest enters an email on the paid tracking screen; `POST /t/{token}/orders/{order}/receipt`, plain text via `EmailProvider`, address not stored (`Billing\Receipt`)
+- [ ] Server error messages and restaurant-written text are not translated
 - [ ] SMS seller and SSLCommerz sandbox credentials from Omor, then one real test of each (adapters are built)
 - Charges are set up per restaurant (`settings.charges`, `BillCalculator`); never hardcode VAT, duty or service charge.
-- [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
+- [ ] Staff PIN sign-in from the design (needs device enrolment)
+- [x] Per-item kitchen status: built 2026-12-22 (see section 2)
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
 - [x] Phone testing on the LAN (2026-12-22): `DineFlow-Start.bat` finds the PC address, sets `LAN_HOST`; QR links use it while `CUSTOMER_APP_URL` is localhost (`Support/Config/CustomerUrl`). Steps: `docs/PHONE_TESTING.md`
 

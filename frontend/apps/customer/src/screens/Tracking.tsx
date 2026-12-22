@@ -63,6 +63,21 @@ export function Tracking({ orders, onBack, onMore, onCash, onReview }: {
   }, [refreshBill]);
 
   const [asking, setAsking] = useState(false);
+  const [receiptTo, setReceiptTo] = useState("");
+  const [receiptSent, setReceiptSent] = useState<string | null>(null);
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const sendReceipt = async () => {
+    if (!current?.track || !current.id) return;
+    setReceiptBusy(true);
+    try {
+      await orders.emailReceipt({ id: current.id, track: current.track }, receiptTo.trim());
+      setReceiptSent(receiptTo.trim());
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setReceiptBusy(false);
+    }
+  };
   const call = (type: "call_server" | "bill") => api(`/t/${token}/requests`, { method: "POST", body: { type } })
     .then(() => { toast(type === "bill" ? tr("The bill is on its way") : tr("A server is coming over")); return true; }, (e: Error) => { toast(e.message); return false; });
   // The confirmation screen only opens once staff have actually been asked.
@@ -202,6 +217,15 @@ export function Tracking({ orders, onBack, onMore, onCash, onReview }: {
               {!bill.can_pay && bill.due > 0 && <p className="text-xs text-muted print:hidden">{tr("You can pay once everything is served. Order more any time before that.")}</p>}
               {toRate && <Button variant="secondary" className="print:hidden" onClick={() => onReview(toRate.id)}>{tr("Rate your meal")}</Button>}
               {(settled || paid) && <Button variant="outline" className="print:hidden" onClick={() => window.print()}><Icon name="printer" size={18} />{tr("Save or print receipt")}</Button>}
+              {(settled || paid) && (receiptSent ? (
+                <p className="text-sm text-muted print:hidden">{tr("Receipt sent to {0}.", receiptSent)}</p>
+              ) : (
+                <form className="flex gap-2 print:hidden" onSubmit={(e) => { e.preventDefault(); void sendReceipt(); }}>
+                  <input type="email" required value={receiptTo} onChange={(e) => setReceiptTo(e.target.value)} placeholder={tr("Your email for the receipt")} aria-label={tr("Email the receipt to")}
+                    className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm shadow-card placeholder:text-muted focus:border-primary" />
+                  <Button type="submit" variant="outline" loading={receiptBusy}>{tr("Email receipt")}</Button>
+                </form>
+              ))}
             </section>
           )}
         </div>
