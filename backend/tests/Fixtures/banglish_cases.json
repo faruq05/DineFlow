@@ -77,10 +77,7 @@
     {
         "message": "Two lemonades, thanks",
         "language": "en",
-        "intent": "add",
-        "known": [
-            "intent"
-        ]
+        "intent": "add"
     },
     {
         "message": "I need a bottle of water",
@@ -125,10 +122,7 @@
     {
         "message": "Ekta mango lassi dibe",
         "language": "banglish",
-        "intent": "add",
-        "known": [
-            "intent"
-        ]
+        "intent": "add"
     },
     {
         "message": "Ekta fried rice lagbe",
@@ -323,10 +317,7 @@
     {
         "message": "Cha na lagbe",
         "language": "banglish",
-        "intent": "remove",
-        "known": [
-            "intent"
-        ]
+        "intent": "remove"
     },
     {
         "message": "Salad ta bad den",
@@ -336,26 +327,17 @@
     {
         "message": "Ekta kom koren biryani",
         "language": "banglish",
-        "intent": "remove",
-        "known": [
-            "intent"
-        ]
+        "intent": "remove"
     },
     {
         "message": "Coke ta sorao",
         "language": "banglish",
-        "intent": "remove",
-        "known": [
-            "language"
-        ]
+        "intent": "remove"
     },
     {
         "message": "Dessert ta baad din",
         "language": "banglish",
-        "intent": "remove",
-        "known": [
-            "intent"
-        ]
+        "intent": "remove"
     },
     {
         "message": "Lassi lagbe na",
@@ -385,10 +367,7 @@
     {
         "message": "একটা কমিয়ে দিন",
         "language": "bn",
-        "intent": "remove",
-        "known": [
-            "intent"
-        ]
+        "intent": "remove"
     },
     {
         "message": "কোকটা সরান",
@@ -493,10 +472,7 @@
     {
         "message": "Biryani ta kemon?",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "language"
-        ]
+        "intent": "hold"
     },
     {
         "message": "Ektu bolben ki ache?",
@@ -511,18 +487,22 @@
     {
         "message": "Naan na, rice den",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent"
+        "intent": "mixed",
+        "parts": [
+            {
+                "text": "Naan na",
+                "intent": "remove"
+            },
+            {
+                "text": "rice den",
+                "intent": "add"
+            }
         ]
     },
     {
         "message": "Ekhon lagbe na",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent"
-        ]
+        "intent": "hold"
     },
     {
         "message": "Ki recommend korben?",
@@ -542,28 +522,17 @@
     {
         "message": "Ekhon na",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent",
-            "language"
-        ]
+        "intent": "hold"
     },
     {
         "message": "Pore dibo",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent",
-            "language"
-        ]
+        "intent": "hold"
     },
     {
         "message": "Dam ta bolen",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent"
-        ]
+        "intent": "hold"
     },
     {
         "message": "কী আছে?",
@@ -578,10 +547,7 @@
     {
         "message": "এখন দরকার নেই",
         "language": "bn",
-        "intent": "hold",
-        "known": [
-            "intent"
-        ]
+        "intent": "hold"
     },
     {
         "message": "না থাক",
@@ -606,10 +572,7 @@
     {
         "message": "পরে দেব",
         "language": "bn",
-        "intent": "hold",
-        "known": [
-            "intent"
-        ]
+        "intent": "hold"
     },
     {
         "message": "Hello",
@@ -639,18 +602,12 @@
     {
         "message": "Assalamu alaikum",
         "language": "banglish",
-        "intent": "none",
-        "known": [
-            "language"
-        ]
+        "intent": "none"
     },
     {
         "message": "Dhonnobad",
         "language": "banglish",
-        "intent": "none",
-        "known": [
-            "language"
-        ]
+        "intent": "none"
     },
     {
         "message": "Bhalo laglo",
@@ -660,10 +617,7 @@
     {
         "message": "ধন্যবাদ",
         "language": "bn",
-        "intent": "none",
-        "known": [
-            "intent"
-        ]
+        "intent": "none"
     },
     {
         "message": "আসসালামু আলাইকুম",
@@ -683,10 +637,7 @@
     {
         "message": "Chicken biryani ar ekta cha",
         "language": "banglish",
-        "intent": "add",
-        "known": [
-            "intent"
-        ]
+        "intent": "add"
     },
     {
         "message": "Biryani and tea dao",
@@ -701,9 +652,16 @@
     {
         "message": "Biryani dao, cha na",
         "language": "banglish",
-        "intent": "remove",
-        "known": [
-            "intent"
+        "intent": "mixed",
+        "parts": [
+            {
+                "text": "Biryani dao",
+                "intent": "add"
+            },
+            {
+                "text": "cha na",
+                "intent": "remove"
+            }
         ]
     },
     {
@@ -719,26 +677,17 @@
     {
         "message": "Amar order ta dekhan",
         "language": "banglish",
-        "intent": "none",
-        "known": [
-            "intent"
-        ]
+        "intent": "none"
     },
     {
         "message": "Bill ta den",
         "language": "banglish",
-        "intent": "none",
-        "known": [
-            "intent"
-        ]
+        "intent": "none"
     },
     {
         "message": "Ekta biryani, but kom jhal koren",
         "language": "banglish",
-        "intent": "add",
-        "known": [
-            "intent"
-        ]
+        "intent": "add"
     },
     {
         "message": "Kacchi ektu kom jhal dao",
@@ -803,10 +752,7 @@
     {
         "message": "Biryani ta bolun kemon",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent"
-        ]
+        "intent": "hold"
     },
     {
         "message": "Biryani nei?",
@@ -826,10 +772,7 @@
     {
         "message": "Sathe ekta cha",
         "language": "banglish",
-        "intent": "add",
-        "known": [
-            "intent"
-        ]
+        "intent": "add"
     },
     {
         "message": "Dam ta kom korben?",
@@ -839,10 +782,7 @@
     {
         "message": "Ektu taratari dibo",
         "language": "banglish",
-        "intent": "hold",
-        "known": [
-            "intent"
-        ]
+        "intent": "hold"
     },
     {
         "message": "Ei ta lagbe na",
@@ -882,10 +822,7 @@
     {
         "message": "Tea er bodole coffee dao",
         "language": "banglish",
-        "intent": "remove",
-        "known": [
-            "intent"
-        ]
+        "intent": "remove"
     },
     {
         "message": "Cha ta bad dao, coffee dao",

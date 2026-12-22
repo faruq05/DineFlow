@@ -2,12 +2,15 @@ import { tr } from "@dineflow/i18n";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, Card, Field, Icon, LangSwitch, Photo, cx, scene } from "@dineflow/ui";
 import { api, session } from "./api";
+import { Enrol, PinSignIn, deviceToken } from "./PinLogin";
 
 export function Login({ onDone }: { onDone: () => void }) {
-  const [screen, setScreen] = useState<"signin" | "signup" | "forgot">("signin");
+  const [screen, setScreen] = useState<"signin" | "signup" | "forgot" | "pin" | "enrol">(deviceToken.get() ? "pin" : "signin");
+  if (screen === "pin") return <PinSignIn onDone={onDone} onOther={() => setScreen("signin")} onForget={() => { deviceToken.set(null); setScreen("signin"); }} />;
+  if (screen === "enrol") return <Enrol onDone={() => setScreen("pin")} onBack={() => setScreen("signin")} />;
   if (screen === "signup") return <Signup onDone={onDone} onBack={() => setScreen("signin")} />;
   if (screen === "forgot") return <Forgot onBack={() => setScreen("signin")} />;
-  return <SignIn onDone={onDone} onSignup={() => setScreen("signup")} onForgot={() => setScreen("forgot")} />;
+  return <SignIn onDone={onDone} onSignup={() => setScreen("signup")} onForgot={() => setScreen("forgot")} onEnrol={() => setScreen("enrol")} />;
 }
 
 function Forgot({ onBack }: { onBack: () => void }) {
@@ -79,7 +82,7 @@ export function ResetPassword() {
   );
 }
 
-function Frame({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function Frame({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <main className="min-h-dvh lg:grid lg:grid-cols-[1.15fr_1fr]">
       <div className="relative isolate flex min-h-60 flex-col justify-between overflow-hidden bg-fg p-6 pb-16 text-white sm:min-h-72 lg:min-h-dvh lg:p-12">
@@ -109,7 +112,7 @@ function Frame({ title, subtitle, children }: { title: string; subtitle: string;
   );
 }
 
-function SignIn({ onDone, onSignup, onForgot }: { onDone: () => void; onSignup: () => void; onForgot: () => void }) {
+function SignIn({ onDone, onSignup, onForgot, onEnrol }: { onDone: () => void; onSignup: () => void; onForgot: () => void; onEnrol: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -136,6 +139,7 @@ function SignIn({ onDone, onSignup, onForgot }: { onDone: () => void; onSignup: 
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <Button type="submit" size="lg" loading={busy}>{tr("Clock in")}</Button>
           <button type="button" onClick={onForgot} className="cursor-pointer text-sm font-medium text-primary underline">{tr("Forgot your password?")}</button>
+          <button type="button" onClick={onEnrol} className="cursor-pointer text-sm font-medium text-primary underline">{tr("Enrol this device for PIN sign-in")}</button>
         </form>
       </Card>
       <p className="mt-4 text-center text-sm text-muted">{tr("New restaurant?")}{" "}<button type="button" onClick={onSignup} className="cursor-pointer font-medium text-primary underline">{tr("Create your workspace")}</button></p>

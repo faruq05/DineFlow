@@ -130,6 +130,14 @@ final class CartActions
             return $proposed;
         }
         $pending = $proposed['pending'];
+        $kept = self::followTheirPart($pending['changes'], $message);
+        if ($kept === []) {
+            $c->update(['pending' => null]);
+
+            return ['ok' => false, 'error' => 'not_asked', 'reason' => 'The guest did not ask for this change. Change nothing and do not ask them to confirm; just answer what they said.'];
+        }
+        $pending['changes'] = $kept;
+        $c->update(['pending' => $pending]);
         $last = AssistantMessage::query()->where('conversation_id', $c->id)->where('role', 'assistant')->orderByDesc('id')->first();
         $choices = self::pointsAtOneOfSeveral($last, $dishes, $message);
         if ($choices !== [] && array_filter($pending['changes'], fn ($x) => $x['op'] === 'add') !== []) {
@@ -156,6 +164,26 @@ final class CartActions
         }
 
         return ['ok' => true, 'applied' => true, 'what' => $this->describe($pending, true)];
+    }
+
+    /**
+     * A dish follows the part of the message that names it: "Biryani dao, cha na" adds the biryani and
+     * never the tea. A change its own part contradicts is dropped; a part with no clear intent keeps it.
+     *
+     * @param  list<array<string, mixed>>  $changes
+     * @return list<array<string, mixed>>
+     */
+    private static function followTheirPart(array $changes, string $message): array
+    {
+        return array_values(array_filter($changes, function (array $x) use ($message): bool {
+            if ($x['op'] === 'note') {
+                return true;
+            }
+            $part = OrderIntent::forDish($message, $x['name']);
+            $increase = $x['op'] === 'add' || $x['qty'] > $x['from'];
+
+            return $part === null || $part === 'none' || ($part !== 'hold' && ($increase ? $part === 'add' : $part === 'remove'));
+        }));
     }
 
     /**

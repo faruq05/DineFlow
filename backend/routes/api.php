@@ -10,6 +10,7 @@ use App\Modules\Assistant\Http\PlaygroundController;
 use App\Modules\Assistant\Http\UsageController;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasswordResetController;
+use App\Modules\Auth\Http\PinController;
 use App\Modules\Billing\Http\BillController;
 use App\Modules\Billing\Http\PaymentAccountController;
 use App\Modules\Billing\Http\SslCommerzController;
@@ -67,6 +68,9 @@ Route::prefix('v1')->group(function () {
     Route::post('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'stop'])->middleware('throttle:30,1,unsubscribe');
     Route::post('auth/signup', [AuthController::class, 'signup'])->middleware('throttle:10,1,auth');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,auth');
+    Route::post('auth/device/enrol', [PinController::class, 'enrol'])->middleware('throttle:10,1,device-enrol');
+    Route::get('auth/device/staff', [PinController::class, 'staff'])->middleware('throttle:60,1,device-staff');
+    Route::post('auth/pin-login', [PinController::class, 'login'])->middleware('throttle:20,1,pin-login');
     Route::post('platform/auth/login', [PlatformAuthController::class, 'login'])->middleware('throttle:5,1,platform-login');
 
     Route::post('auth/password/forgot', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1,forgot');
@@ -351,6 +355,10 @@ Route::prefix('v1')->group(function () {
                 Route::patch('follow-up', [MarketingController::class, 'updateFollowUp']);
                 Route::post('follow-up/send', [MarketingController::class, 'sendNow'])->middleware('throttle:10,1,follow-up');
                 Route::get('staff', [OperationsController::class, 'staff']);
+                Route::put('staff/{user}/pin', [PinController::class, 'setPin'])->middleware('throttle:30,1,staff-pin');
+                Route::get('devices', [PinController::class, 'devices']);
+                Route::post('devices', [PinController::class, 'addDevice'])->middleware('throttle:20,1,devices');
+                Route::delete('devices/{device}', [PinController::class, 'revokeDevice']);
                 Route::post('staff', [OperationsController::class, 'addStaff'])->middleware('throttle:20,1,staff');
                 Route::get('expenses', [OperationsController::class, 'expenses']);
                 Route::post('expenses', [OperationsController::class, 'addExpense']);
