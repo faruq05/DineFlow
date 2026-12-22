@@ -1,10 +1,10 @@
 import { localeFor, tr } from "@dineflow/i18n";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button, Card, Field, Select, Sheet } from "@dineflow/ui";
+import { Button, Card, Field, Select, Sheet, cx } from "@dineflow/ui";
 import { api } from "../api";
 import type { Detail } from "../types";
-import { DailyChart, Empty, NotTracked, PageHeader, Panel, Pills, ShareBars, Stat, Stats, StatusBadge, ago, flagText, money, num, periodItems, rulesText, trendText, useAction, useCan, useLoad, type Days } from "../kit";
+import { DailyChart, Empty, NotTracked, PageHeader, Panel, Pills, ShareBars, Stat, ToneBars, Stats, StatusBadge, ago, flagText, money, num, periodItems, rulesText, trendText, useAction, useCan, useLoad, type Days } from "../kit";
 import { actionText } from "./Activity";
 import { BillingPanel } from "./Subscriptions";
 
@@ -38,7 +38,8 @@ export function RestaurantPage() {
   const cancelRate = p.orders + p.cancelled > 0 ? Math.round((p.cancelled / (p.orders + p.cancelled)) * 100) : null;
   const hours = Array.from({ length: 24 }, (_, h) => data.peak_hours.find((x) => x.hour === h)?.orders ?? 0);
   const busiest = Math.max(...hours);
-  const statusRows = STATUSES.filter((s) => data.orders_by_status[s]).map((s) => ({ label: tr(s), value: data.orders_by_status[s]!, shown: num(data.orders_by_status[s]!) }));
+  const STATUS_TONE: Record<string, "primary" | "success" | "warning" | "info" | "danger"> = { Served: "info", Completed: "success", Cancelled: "danger", Paid: "success", Open: "warning" };
+  const statusRows = STATUSES.filter((s) => data.orders_by_status[s]).map((s) => ({ label: tr(s), value: data.orders_by_status[s]!, shown: num(data.orders_by_status[s]!), tone: STATUS_TONE[s] ?? "primary" }));
 
   const activate = () => void run(async () => { await api(`/platform/restaurants/${id}/activate`, { method: "POST" }); await reload(); }, tr("Restaurant activated"));
   const invite = () => void run(async () => {
@@ -98,7 +99,7 @@ export function RestaurantPage() {
 
           <div className="grid gap-4 md:grid-cols-2">
             <Panel title={tr("Orders by status")}>
-              {statusRows.length === 0 ? <p className="text-sm text-muted">{tr("No orders in this period.")}</p> : <ShareBars rows={statusRows} />}
+              {statusRows.length === 0 ? <p className="text-sm text-muted">{tr("No orders in this period.")}</p> : <ToneBars rows={statusRows} />}
             </Panel>
             <Panel title={tr("Best sellers")} flush>
               {data.top_dishes.length === 0 ? <p className="p-4 text-sm text-muted">{tr("No orders in this period.")}</p> : (
