@@ -3,3 +3,7 @@ secret:
   ignored_matches:
     - name: Fictional demo login password (DemoSeeder / DemoPlatformSeeder, development data only, refused in production)
       match: DemoPass-2026!
+    - name: Fictional SSLCommerz store password used only in tests (not a real credential)
+      match: secret-password-1
+    - name: SSLCommerz API field name for the store password (a key, not a secret value)
+      match: "store_passwd' => $this->password"
