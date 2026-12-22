@@ -4,6 +4,7 @@ namespace App\Modules\Ordering\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\BillingService;
+use App\Modules\Billing\DisabledPaymentGateway;
 use App\Modules\Billing\PaymentGateway;
 use App\Modules\Customers\OtpService;
 use App\Modules\Marketing\Coupons;
@@ -44,7 +45,7 @@ class DinerController extends Controller
                 'theme' => $restaurant->theme(),
                 ...$restaurant->profile(),
             ],
-            'online_payments' => config('dineflow.drivers.payment') !== 'none',
+            'online_payments' => ! $gateway instanceof DisabledPaymentGateway,
             'test_payments' => $gateway->isTest(),
         ]);
     }
@@ -140,9 +141,9 @@ class DinerController extends Controller
     public function pay(Request $request, BillingService $billing, string $token, string $order): JsonResponse
     {
         $model = $this->tracked($request, $order);
-        $payment = $billing->startOnline($model, Idempotency::key($request));
+        $payment = $billing->startOnline($model, Idempotency::key($request), rtrim((string) config('dineflow.customer_url'), '/').'/t/'.$token);
 
-        return response()->json(['payment' => BillingService::payload($payment)], 201);
+        return response()->json(['payment' => BillingService::payload($payment), 'redirect_url' => $payment->redirect_url], 201);
     }
 
     /** Stands in for the provider's callback while only the test gateway exists. */

@@ -32,3 +32,4 @@ COPY docker/prod/Caddyfile /etc/caddy/Caddyfile
 COPY backend/public/index.php /var/www/backend/public/index.php
 COPY --from=frontend /src/apps/customer/dist /srv/customer
 COPY --from=frontend /src/apps/dashboard/dist /srv/dashboard
+COPY --from=frontend /src/apps/platform/dist /srv/platform

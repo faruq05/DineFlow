@@ -63,11 +63,12 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Platform finance, Phases 5 to 7 (2026-12-21, Omor):** profit and loss with drill-down to records (`Recognition`, earned only for served days); shareholders, share ledger, investments, distributions and commissions (`Ownership`, `Http/{Equity,Distribution,Commission}Controller`); settings, encrypted credentials (`PLATFORM_CREDENTIALS_KEY`), usage and costs, online invoice payment through a gateway interface (mock now, SSLCommerz stub). Test payments are flagged and kept out of cash. Notes in `docs/PLATFORM_FINANCE.md`. Platform app restyled denser (kit + `index.css`).
 - **AI model registry (2026-12-22):** platform "AI management" page (`ai.manage`): models with kind (gemini, groq, openai, compatible/self-hosted), base URL, role, order, time limit, test button, provider keys, instructions for every restaurant, a global off switch and 30-day usage. Empty registry = the AI service's env. A self-hosted primary needs an API fallback; paid models stay blocked unless `AI_ALLOW_PAID`. Laravel sends the route with each signed call (`Support/Ai/AiOverrides`). Production compose does not run the AI service yet.
 - **Messaging adapters (2026-12-22):** generic HTTP SMS gateway (also the guest code, `SMS_DRIVER=gateway`), WhatsApp Cloud API with signed delivery webhook, SMTP email; all switch on from the platform's credential slots, mocks until then. Steps in `docs/SMS.md`.
+- **Pilot readiness (2026-12-22):** SSLCommerz behind `PaymentGateway` (owner saves their own store in dashboard Settings > Payments, `PAYMENT_DRIVER=sslcommerz`; never paid from a redirect; IPN signed) and for DineFlow invoices (platform slots). Not yet run against a real sandbox store; refunds are done in SSLCommerz's panel. Production compose now serves the platform app and optional AI service; `docker/prod/first-boot.sh`; checklist in `docs/DEPLOY.md`. Monitoring shows response times, server errors and AI reply time.
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
-- [ ] Real SMS and online payment providers (both mocked)
+- [ ] SMS seller and SSLCommerz sandbox credentials from Omor, then one real test of each (adapters are built)
 - Charges are set up per restaurant (`settings.charges`, `BillCalculator`); never hardcode VAT, duty or service charge.
 - [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.

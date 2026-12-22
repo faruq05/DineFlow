@@ -1450,6 +1450,78 @@
                 }
             }
         },
+        "/api/v1/dashboard/payment-account": {
+            "get": {
+                "operationId": "get_dashboard_payment_account",
+                "summary": "PaymentAccountController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "put_dashboard_payment_account",
+                "summary": "PaymentAccountController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "delete_dashboard_payment_account",
+                "summary": "PaymentAccountController@destroy",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/dashboard/payment-account/test": {
+            "post": {
+                "operationId": "post_dashboard_payment_account_test",
+                "summary": "PaymentAccountController@test",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "x-roles": [
+                    "owner"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/payments": {
             "get": {
                 "operationId": "get_dashboard_payments",
@@ -4679,6 +4751,37 @@
                         }
                     }
                 ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/webhooks/sslcommerz/ipn": {
+            "post": {
+                "operationId": "post_webhooks_sslcommerz_ipn",
+                "summary": "SslCommerzController@ipn",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/webhooks/sslcommerz/return": {
+            "get": {
+                "operationId": "get_webhooks_sslcommerz_return",
+                "summary": "SslCommerzController@back",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_webhooks_sslcommerz_return",
+                "summary": "SslCommerzController@back",
                 "responses": {
                     "200": {
                         "description": "OK"

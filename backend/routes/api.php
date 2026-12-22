@@ -11,6 +11,8 @@ use App\Modules\Assistant\Http\UsageController;
 use App\Modules\Auth\Http\AuthController;
 use App\Modules\Auth\Http\PasswordResetController;
 use App\Modules\Billing\Http\BillController;
+use App\Modules\Billing\Http\PaymentAccountController;
+use App\Modules\Billing\Http\SslCommerzController;
 use App\Modules\Marketing\Http\MarketingController;
 use App\Modules\Marketing\Http\UnsubscribeController;
 use App\Modules\Menu\Http\MenuController;
@@ -55,6 +57,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // Meta calls these; the address check and the signature are what protect them.
+    // SSLCommerz posts here. Nothing posted is believed: the server asks SSLCommerz what happened.
+    Route::match(['get', 'post'], 'webhooks/sslcommerz/return', [SslCommerzController::class, 'back'])->middleware('throttle:60,1,ssl-return');
+    Route::post('webhooks/sslcommerz/ipn', [SslCommerzController::class, 'ipn'])->middleware('throttle:600,1,ssl-ipn');
     Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1,wa-verify');
     Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:600,1,wa-events');
 
@@ -289,6 +294,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('offers', [OfferController::class, 'store']);
                 Route::delete('offers/{offer}', [OfferController::class, 'destroy']);
 
+                Route::get('payment-account', [PaymentAccountController::class, 'show']);
+                Route::put('payment-account', [PaymentAccountController::class, 'update']);
+                Route::delete('payment-account', [PaymentAccountController::class, 'destroy']);
+                Route::post('payment-account/test', [PaymentAccountController::class, 'test'])->middleware('throttle:10,1,payment-test');
                 Route::get('payments', [BillController::class, 'payments']);
                 Route::post('payments/{payment}/refund', [BillController::class, 'refund']);
                 Route::get('reports/daily', [ReportController::class, 'daily']);

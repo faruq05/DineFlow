@@ -2,8 +2,7 @@
 
 namespace App\Providers;
 
-use App\Modules\Billing\DisabledPaymentGateway;
-use App\Modules\Billing\MockPaymentGateway;
+use App\Modules\Billing\Gateways;
 use App\Modules\Billing\PaymentGateway;
 use App\Modules\Platform\AiManagement;
 use App\Modules\Platform\Messaging\LoggedSms;
@@ -36,8 +35,8 @@ class AppServiceProvider extends ServiceProvider
             'gateway' => new LoggedSms(Providers::smsGateway()),
             default => throw new RuntimeException('No SMS adapter for driver "'.config('dineflow.drivers.sms').'" yet. See docs/SMS.md.'),
         });
-        // Only the mock exists; a real gateway (SSLCommerz) is NEEDS CREDENTIALS.
-        $this->app->bind(PaymentGateway::class, fn () => config('dineflow.drivers.payment') === 'none' ? new DisabledPaymentGateway : new MockPaymentGateway);
+        // PAYMENT_DRIVER: mock (development), none (pay at the restaurant only) or sslcommerz (each restaurant's own store).
+        $this->app->bind(PaymentGateway::class, fn () => Gateways::current());
     }
 
     public function boot(): void

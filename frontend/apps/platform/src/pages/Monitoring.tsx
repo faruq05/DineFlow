@@ -7,7 +7,7 @@ interface Data {
   checked_at: string;
   checks: Check[];
   readiness: { label: string; ready: boolean }[];
-  errors: { jobs: { job: string; error: string; at: string }[]; ai_failures: number; ai_requests: number; message_failures: number; failed_logins: number };
+  errors: { jobs: { job: string; error: string; at: string }[]; ai_failures: number; ai_requests: number; server_errors: number; ai_latency_ms: number; message_failures: number; failed_logins: number };
 }
 
 const TONE = { ok: "success", warn: "warning", fail: "danger" } as const;
@@ -26,6 +26,8 @@ export function Monitoring() {
       <Stats>
         <Stat label={tr("Problems now")} value={num(problems)} icon="bell" tone={problems ? "danger" : "success"} />
         <Stat label={tr("Failed AI requests, 24 hours")} value={num(data.errors.ai_failures)} hint={tr("of {0}", num(data.errors.ai_requests))} icon="spark" />
+        <Stat label={tr("Server errors today")} value={num(data.errors.server_errors)} icon="bell" tone={data.errors.server_errors ? "danger" : "success"} />
+        <Stat label={tr("Average AI reply time, 24 hours")} value={data.errors.ai_latency_ms ? `${(data.errors.ai_latency_ms / 1000).toFixed(1)} s` : "–"} icon="spark" />
         <Stat label={tr("Failed messages, 7 days")} value={num(data.errors.message_failures)} icon="bell" tone="secondary" />
         <Stat label={tr("Failed sign-ins, 24 hours")} value={num(data.errors.failed_logins)} icon="users" tone="accent" />
       </Stats>

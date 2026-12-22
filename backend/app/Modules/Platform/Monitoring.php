@@ -98,7 +98,7 @@ class Monitoring
         ];
     }
 
-    /** @return array{jobs: list<array{job: string, error: string, at: string}>, ai_failures: int, ai_requests: int, message_failures: int, failed_logins: int} */
+    /** @return array{jobs: list<array{job: string, error: string, at: string}>, ai_failures: int, ai_requests: int, server_errors: int, ai_latency_ms: int, message_failures: int, failed_logins: int} */
     public function errors(): array
     {
         $jobs = DB::table('failed_jobs')->orderByDesc('id')->limit(10)->get(['payload', 'exception', 'failed_at'])->map(fn ($j) => [
@@ -110,6 +110,8 @@ class Monitoring
 
         return [
             'jobs' => array_values($jobs),
+            'server_errors' => (int) Cache::get('dineflow:errors:'.now()->toDateString(), 0),
+            'ai_latency_ms' => (int) DB::table('assistant_usage')->where('created_at', '>=', now()->subDay())->where('status', 'ok')->avg('latency_ms'),
             'ai_requests' => DB::table('assistant_usage')->where('created_at', '>=', now()->subDay())->count(),
             'ai_failures' => DB::table('assistant_usage')->where('created_at', '>=', now()->subDay())->where('status', '<>', 'ok')->count(),
             'message_failures' => DB::table('platform_messages')->where('created_at', '>=', now()->subWeek())->where('status', 'failed')->count(),
@@ -132,8 +134,10 @@ class Monitoring
      */
     private function check(string $key, string $label, callable $probe): array
     {
+        $start = hrtime(true);
         try {
             [$status, $detail] = $probe();
+            $detail .= ' ('.(int) ((hrtime(true) - $start) / 1e6).' ms)';
         } catch (Throwable) {
             [$status, $detail] = ['fail', 'Not reachable'];
         }
