@@ -20,13 +20,13 @@ use App\Modules\Ordering\OrderPlacer;
 use App\Modules\Ordering\OrderStatus;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Config\CustomerUrl;
-use App\Support\Mail\EmailProvider;
 use App\Support\Idempotency\Idempotency;
+use App\Support\Mail\EmailProvider;
 use App\Support\Tenancy\TenantContext;
-use Throwable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /** Public diner API under /api/v1/t/{token}. Tenant and table come from the token. */
 class DinerController extends Controller

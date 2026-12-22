@@ -1,7 +1,7 @@
 import { localeFor, tr } from "@dineflow/i18n";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button, Card, Field, Select, Sheet, cx } from "@dineflow/ui";
+import { Button, Card, Field, Select, Sheet } from "@dineflow/ui";
 import { api } from "../api";
 import type { Detail } from "../types";
 import { DailyChart, Empty, NotTracked, PageHeader, Panel, Pills, ShareBars, Stat, ToneBars, Stats, StatusBadge, ago, flagText, money, num, periodItems, rulesText, trendText, useAction, useCan, useLoad, type Days } from "../kit";
