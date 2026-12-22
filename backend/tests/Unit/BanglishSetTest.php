@@ -8,10 +8,10 @@ use App\Modules\Assistant\OrderIntent;
  * These checks need no model: they test the code that decides the reply language and whether a
  * message adds, removes or holds a dish. The live model run is ai-service/test/banglish.test.ts.
  *
- * Cases in "known" are gaps the set found on 2026-12-22. They are skipped, not failed, and the
+ * Cases in "known" are gaps still open on 2026-12-22 (24 of the 27 found that day are fixed). They are skipped, not failed, and the
  * ratchet below stops the list growing. Remove an entry from "known" when the code is fixed.
  */
-const BANGLISH_GAP_BASELINE = 27;
+const BANGLISH_GAP_BASELINE = 4;
 
 function banglishCases(): array
 {
