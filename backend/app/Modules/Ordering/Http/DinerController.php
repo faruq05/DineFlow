@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\BillingService;
 use App\Modules\Billing\DisabledPaymentGateway;
 use App\Modules\Billing\PaymentGateway;
+use App\Modules\Billing\Receipt;
 use App\Modules\Customers\OtpService;
 use App\Modules\Marketing\Coupons;
 use App\Modules\Menu\PublicMenu;
@@ -17,11 +18,15 @@ use App\Modules\Ordering\Models\OrderReview;
 use App\Modules\Ordering\OrderPayload;
 use App\Modules\Ordering\OrderPlacer;
 use App\Modules\Ordering\OrderStatus;
+use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Config\CustomerUrl;
 use App\Support\Idempotency\Idempotency;
+use App\Support\Mail\EmailProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /** Public diner API under /api/v1/t/{token}. Tenant and table come from the token. */
 class DinerController extends Controller
@@ -141,7 +146,7 @@ class DinerController extends Controller
     public function pay(Request $request, BillingService $billing, string $token, string $order): JsonResponse
     {
         $model = $this->tracked($request, $order);
-        $payment = $billing->startOnline($model, Idempotency::key($request), rtrim((string) config('dineflow.customer_url'), '/').'/t/'.$token);
+        $payment = $billing->startOnline($model, Idempotency::key($request), CustomerUrl::base($request).'/t/'.$token);
 
         return response()->json(['payment' => BillingService::payload($payment), 'redirect_url' => $payment->redirect_url], 201);
     }
@@ -161,6 +166,28 @@ class DinerController extends Controller
     }
 
     /** A guest rates one served order, once. */
+    /** Emails the settled table's receipt to an address the guest types. The address is not stored. */
+    public function emailReceipt(Request $request, BillingService $billing, EmailProvider $mail, string $token, string $order): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:160']]);
+        $model = $this->tracked($request, $order);
+        $bill = $billing->bill($model->table_session_id);
+        abort_unless($bill['due'] === 0 && $bill['totals']['total'] > 0, 409, 'The receipt can be emailed once the table has paid.');
+
+        $tenant = Tenant::query()->whereKey($model->tenant_id)->firstOrFail();
+        $receipt = Receipt::build($tenant, $bill, (string) $model->table_name, now()->setTimezone($tenant->timezone)->toDayDateTimeString());
+
+        try {
+            $mail->send($data['email'], $receipt['subject'], $receipt['text']);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'The receipt could not be sent. Please try again.'], 503);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     public function review(Request $request, string $token, string $order): JsonResponse
     {
         $data = $request->validate([

@@ -1,4 +1,5 @@
 import { ApiError, createApi } from "@dineflow/api-client";
+import { tr } from "@dineflow/i18n";
 
 export { ApiError, newKey } from "@dineflow/api-client";
 const base = createApi();
@@ -34,7 +35,16 @@ function guestToken(table: string): Promise<string> {
  * The diner API. The QR token in the path says which table; calls under /t/{token} also send
  * this guest's token, which owns the cart lines it adds. A rejected token is replaced once.
  */
-export async function api<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}, retried = false): Promise<T> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
+  try { return await send<T>(path, init); } catch (e) { throw translated(e); }
+}
+
+/** The server writes its messages in English; a message with a Bangla entry is shown in Bangla. */
+function translated(e: unknown): unknown {
+  return e instanceof ApiError ? new ApiError(e.status, tr(e.message)) : e;
+}
+
+async function send<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}, retried = false): Promise<T> {
   const table = /^\/t\/([^/]+)/.exec(path)?.[1];
   if (!table) return base<T>(path, init);
   const guest = await guestToken(table);
@@ -43,7 +53,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   } catch (e) {
     if (!retried && e instanceof ApiError && e.status === 401) {
       store.set(guestKey(table), "");
-      return api<T>(path, init, true);
+      return send<T>(path, init, true);
     }
     throw e;
   }

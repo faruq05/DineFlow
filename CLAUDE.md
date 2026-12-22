@@ -64,15 +64,18 @@ Read this file at session start; open other docs only for the current task. Upda
 - **AI model registry (2026-12-22):** platform "AI management" page (`ai.manage`): models with kind (gemini, groq, openai, compatible/self-hosted), base URL, role, order, time limit, test button, provider keys, instructions for every restaurant, a global off switch and 30-day usage. Empty registry = the AI service's env. A self-hosted primary needs an API fallback; paid models stay blocked unless `AI_ALLOW_PAID`. Laravel sends the route with each signed call (`Support/Ai/AiOverrides`). Production compose does not run the AI service yet.
 - **Messaging adapters (2026-12-22):** generic HTTP SMS gateway (also the guest code, `SMS_DRIVER=gateway`), WhatsApp Cloud API with signed delivery webhook, SMTP email; all switch on from the platform's credential slots, mocks until then. Steps in `docs/SMS.md`.
 - **Pilot readiness (2026-12-22):** SSLCommerz behind `PaymentGateway` (owner saves their own store in dashboard Settings > Payments, `PAYMENT_DRIVER=sslcommerz`; never paid from a redirect; IPN signed) and for DineFlow invoices (platform slots). Not yet run against a real sandbox store; refunds are done in SSLCommerz's panel. Production compose now serves the platform app and optional AI service; `docker/prod/first-boot.sh`; checklist in `docs/DEPLOY.md`. Monitoring shows response times, server errors and AI reply time.
+- **Per-dish kitchen status (2026-12-22):** each dish moves Pending → Preparing → Ready → Served, a unit group at a time (`order_items.{preparing,ready,served}_qty`, cumulative; `Ordering\ItemProgress`). Staff move a dish or part of it with `PATCH /dashboard/orders/{order}/items/{item}`; the order status is worked out from its dishes; moving the whole order moves every dish. Guests see each dish on tracking. The bill is unchanged. API in `docs/API.md`. Tests: 25 ordering and billing tests cover partial moves, refusals, cross-tenant, roles and the settle rule.
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
-- [ ] Emailed receipts (print only today); server error messages and restaurant-written text are not translated
+- [x] Emailed receipts (2026-12-22): guest enters an email on the paid tracking screen; `POST /t/{token}/orders/{order}/receipt`, plain text via `EmailProvider`, address not stored (`Billing\Receipt`)
+- [ ] Server error messages and restaurant-written text are not translated
 - [ ] SMS seller and SSLCommerz sandbox credentials from Omor, then one real test of each (adapters are built)
 - Charges are set up per restaurant (`settings.charges`, `BillCalculator`); never hardcode VAT, duty or service charge.
-- [ ] Staff PIN sign-in from the design (needs device enrolment); per-item kitchen status (order-level today)
+- [ ] Staff PIN sign-in from the design (needs device enrolment)
+- [x] Per-item kitchen status: built 2026-12-22 (see section 2)
 - CI, Pint, Larastan and ESLint are in (`.github/workflows/ci.yml`); run them before pushing. Docs: `docs/{ARCHITECTURE,DATABASE,API}.md`.
-- [ ] Phone testing on the LAN: set `CUSTOMER_APP_URL` to the PC's LAN address so QR links open on a phone
+- [x] Phone testing on the LAN (2026-12-22): `DineFlow-Start.bat` finds the PC address, sets `LAN_HOST`; QR links use it while `CUSTOMER_APP_URL` is localhost (`Support/Config/CustomerUrl`). Steps: `docs/PHONE_TESTING.md`
 
 - [ ] AI reply quality (Omor's chat, 2026-12-17), to fix later:
   - Groq (`gpt-oss-20b`, the fallback) ignores prompt rules (bullet lists); its reply then went into history and Gemini copied the style. List replies are now tidied in `ReplyBuilder`, but Groq stays weak.

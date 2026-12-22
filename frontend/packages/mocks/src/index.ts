@@ -6,6 +6,10 @@
 
 export type OrderStatus = "New" | "Accepted" | "Preparing" | "Ready" | "Served" | "Completed" | "Cancelled";
 export type PaymentStatus = "Unpaid" | "Pending" | "Paid" | "Partially Paid" | "Failed" | "Refunded";
+/** One dish on an order, as the kitchen sees it. */
+export type DishStatus = "Pending" | "Preparing" | "Ready" | "Served";
+/** How many units of a dish have reached each stage (cumulative: ready includes served). */
+export interface DishProgress { qty: number; preparing: number; ready: number; served: number }
 
 export const restaurant = {
   name: "The Urban Plate",

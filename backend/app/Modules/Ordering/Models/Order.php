@@ -33,6 +33,7 @@ class Order extends Model
         return $this->hasOne(OrderReview::class);
     }
 
+    /** @return HasMany<OrderItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class)->orderBy('id');

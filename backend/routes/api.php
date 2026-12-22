@@ -93,6 +93,7 @@ Route::prefix('v1')->group(function () {
         Route::post('orders', [DinerController::class, 'placeOrder'])->middleware(ResolveTableGuest::class);
         Route::get('orders/{order}', [DinerController::class, 'track']);
         Route::get('orders/{order}/bill', [DinerController::class, 'bill']);
+        Route::post('orders/{order}/receipt', [DinerController::class, 'emailReceipt'])->middleware('throttle:5,1,receipt');
         Route::post('orders/{order}/review', [DinerController::class, 'review'])->middleware('throttle:20,1,review');
         Route::post('orders/{order}/payments', [DinerController::class, 'pay']);
         Route::post('orders/{order}/payments/{payment}/confirm', [DinerController::class, 'confirmPayment']);
@@ -265,6 +266,7 @@ Route::prefix('v1')->group(function () {
             Route::get('tables', [TableController::class, 'index']);
             Route::get('orders', [StaffOrderController::class, 'index']);
             Route::patch('orders/{order}/status', [StaffOrderController::class, 'updateStatus']);
+            Route::patch('orders/{order}/items/{item}', [StaffOrderController::class, 'advanceItem']);
             Route::get('requests', [OperationsController::class, 'requests']);
             Route::patch('requests/{serviceRequest}', [OperationsController::class, 'completeRequest']);
             Route::get('stock', [OperationsController::class, 'stock']);

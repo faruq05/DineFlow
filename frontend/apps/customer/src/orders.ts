@@ -1,6 +1,6 @@
 import type { Totals } from "@dineflow/mocks";
 import { useCallback, useEffect, useState } from "react";
-import type { OrderStatus, PaymentStatus } from "@dineflow/mocks";
+import type { DishProgress, DishStatus, OrderStatus, PaymentStatus } from "@dineflow/mocks";
 import { api, newKey, store } from "./api";
 
 export interface DinerOrder {
@@ -9,7 +9,7 @@ export interface DinerOrder {
   timeline: { status: OrderStatus; at: string }[];
   totals: Totals;
   review?: { rating: number; comment: string | null } | null;
-  items: { name: string; qty: number; unit_price: number; choices: { label: string }[]; note: string | null }[];
+  items: { name: string; qty: number; unit_price: number; choices: { label: string }[]; note: string | null; status: DishStatus; progress: DishProgress }[];
 }
 /** Everything the table ordered at one sitting. */
 export interface TableBill { orders: DinerOrder[]; totals: Totals; due: number; can_pay: boolean }
@@ -72,7 +72,14 @@ export function useOrders(token: string) {
     put(s.id, r.order);
   }, [token, put]);
 
-  return { saved, addOrder, loadBill, startPayment, confirmPayment, submitReview };
+  /** Emails the settled receipt once. The address is sent to the server only and not kept there. */
+  const emailReceipt = useCallback(async (s: { id: string; track: string }, email: string) => {
+    await api<{ ok: true }>(`/t/${token}/orders/${s.id}/receipt`, {
+      method: "POST", headers: { "X-Track-Token": s.track }, body: { email },
+    });
+  }, [token]);
+
+  return { saved, addOrder, loadBill, startPayment, confirmPayment, submitReview, emailReceipt };
 }
 
 /** Served meals from this phone that nobody has rated yet, newest first. */

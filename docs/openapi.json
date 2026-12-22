@@ -1424,6 +1424,40 @@
                 }
             }
         },
+        "/api/v1/dashboard/orders/{order}/items/{item}": {
+            "patch": {
+                "operationId": "patch_dashboard_orders_order_items_item_",
+                "summary": "StaffOrderController@advanceItem",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/dashboard/orders/{order}/status": {
             "patch": {
                 "operationId": "patch_dashboard_orders_order_status",
@@ -4591,6 +4625,35 @@
                     },
                     {
                         "name": "payment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/t/{token}/orders/{order}/receipt": {
+            "post": {
+                "operationId": "post_t_token_orders_order_receipt",
+                "summary": "DinerController@emailReceipt",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "order",
                         "in": "path",
                         "required": true,
                         "schema": {
