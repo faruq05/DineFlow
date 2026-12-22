@@ -67,11 +67,13 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Per-dish kitchen status (2026-12-22):** each dish moves Pending → Preparing → Ready → Served, a unit group at a time (`order_items.{preparing,ready,served}_qty`, cumulative; `Ordering\ItemProgress`). Staff move a dish or part of it with `PATCH /dashboard/orders/{order}/items/{item}`; the order status is worked out from its dishes; moving the whole order moves every dish. Guests see each dish on tracking. The bill is unchanged. API in `docs/API.md`. Tests: 25 ordering and billing tests cover partial moves, refusals, cross-tenant, roles and the settle rule.
 - **AI intent and reply quality (2026-12-22):** all 169 Banglish cases pass with no known gaps (mixed requests are checked part by part; each dish follows its own part). The offers/popularity fallback lines answer only a guest who asked; a spice question about a named dish goes to the model; a bare dish name after "how hot?" is not added; leftover list markers are stripped. Not measured on a live model.
 - **Dashboard charts:** orders-by-status chart on the restaurant overview and colour-coded status bars on the platform restaurant page.
+- **Brain thread list (2026-12-23):** demo dishes have ingredients, spice and diet. Owners can enter Bangla descriptions, category names, tagline, announcements and policies. Platform ranking has comparison bars. PIN sessions end with the device, the PIN or after 16 h, and the 5-try lock stays until a new PIN. PHP packages updated (audits clean). Draft legal pages in `frontend/public/legal` (English, for a lawyer). HSTS in production. Fallback AI model gets the key rules again; a spice or ingredient question about a dish without that data is answered by the server (`Assistant\DishQuestion`). Local load test in `docs/DEPLOY.md`.
 
 ## 3. Left
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [x] Emailed receipts (2026-12-22): guest enters an email on the paid tracking screen; `POST /t/{token}/orders/{order}/receipt`, plain text via `EmailProvider`, address not stored (`Billing\Receipt`)
-- [ ] Server error messages and restaurant-written text are not translated
+- [ ] Legal pages: fill the marked parts, have a lawyer review, add Bangla
+- [ ] Staff and owner sign-in tokens do not expire (PIN ones do); no Content-Security-Policy header yet
 - [ ] SMS seller and SSLCommerz sandbox credentials from Omor, then one real test of each (adapters are built)
 - Charges are set up per restaurant (`settings.charges`, `BillCalculator`); never hardcode VAT, duty or service charge.
 - [x] Staff PIN sign-in (2026-12-22): owner enrols a device with a one-time code (`staff_devices`) and sets a 4-6 digit PIN per waiter/kitchen user; on the device they pick their name and type the PIN (`Auth\Http\PinController`, Settings > Staff, `PinLogin.tsx`). Five wrong PINs lock that user until the owner sets a new PIN. Owners never use a PIN.

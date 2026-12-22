@@ -41,3 +41,15 @@ sh docker/backup.sh docker/prod/compose.yml docker/prod/.env
 sh docker/restore-drill.sh backups/db-<stamp>.dump docker/prod/compose.yml docker/prod/.env
 ```
 Run the backup nightly from cron, copy the files to another machine, and run the drill monthly.
+
+## Load test (2026-12-23, local)
+Production images on one 8-core Windows PC (WSL 2), one restaurant with 40 dishes, default 20 PHP workers, 3 second bursts. All requests returned 200.
+
+| Request | At once | Per second | p50 | p95 |
+|---|---|---|---|---|
+| Guest menu | 1 | 15 | 68 ms | 85 ms |
+| Guest menu | 10 | 38 | 280 ms | 380 ms |
+| Guest menu | 30 | 33 | 938 ms | 1632 ms |
+| Kitchen board (few orders) | 10 | 69 | 142 ms | 211 ms |
+
+Enough for the pilot. The guest menu levels off near 35 to 40 a second on this PC; cache it if a server shows the same under real use. Not measured: ordering writes, the AI waiter, long runs, a real server.
