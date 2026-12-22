@@ -42,7 +42,7 @@ class OperationsController extends Controller
     {
         $users = User::query()->where('tenant_id', $context->requireId())->orderBy('id')->get();
 
-        return response()->json(['data' => $users->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'role' => $u->role])]);
+        return response()->json(['data' => $users->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'role' => $u->role, 'has_pin' => $u->pin_hash !== null])]);
     }
 
     public function addStaff(Request $request, TenantContext $context): JsonResponse

@@ -7,6 +7,7 @@ import { font, FONT_OPTIONS, fontIdOf, presets, useTheme, type Theme } from "@di
 import { Badge, Button, Card, Field, Icon, Photo, Segmented, Select, Switch, Tabs, ThemePanel, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import { PaymentAccount } from "./PaymentAccount";
+import { Devices, PinControl } from "./StaffPin";
 import { PageHeader, useAction, useLoad } from "../kit";
 
 export interface RestaurantSettings {
@@ -220,7 +221,7 @@ function Choice({ label, value, options, onChange }: { label: string; value: str
   );
 }
 
-interface Person { id: number; name: string; email: string; role: string }
+interface Person { id: number; name: string; email: string; role: string; has_pin?: boolean }
 
 function Staff() {
   const [people, reload] = useLoad<Person[]>("/dashboard/staff");
@@ -240,6 +241,7 @@ function Staff() {
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 font-display font-bold text-primary">{p.name.charAt(0)}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{p.name}</span><span className="block truncate text-xs text-muted">{p.email}</span></span>
               <Badge tone={p.role === "owner" ? "primary" : "neutral"} className="capitalize">{tr(p.role)}</Badge>
+              {p.role !== "owner" && <PinControl id={p.id} hasPin={!!p.has_pin} onChanged={() => void reload()} />}
             </li>
           ))}
         </ul>
@@ -254,6 +256,7 @@ function Staff() {
           <Button type="submit" loading={busy}>{tr("Create account")}</Button>
         </form>
       </Card>
+      <Devices />
     </div>
   );
 }
