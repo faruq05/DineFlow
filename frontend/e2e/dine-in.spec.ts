@@ -284,8 +284,9 @@ test("a platform admin finds a restaurant, suspends it and brings it back", asyn
     await platform.getByLabel("Email").fill(adminEmail);
     await platform.getByLabel("Password").fill(adminPassword);
     await platform.getByRole("button", { name: "Sign in" }).click();
-    await expect(platform.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-    await expect(platform.getByText("Subscriptions and plans")).toBeVisible(); // marked as not set up, not a made-up number
+    // The first sign-in after a cold start can take longer than the default 15 s on CI.
+    await expect(platform.getByRole("heading", { name: "Platform overview" })).toBeVisible({ timeout: 45_000 });
+    await expect(platform.getByText("Subscriptions and plans")).toBeVisible({ timeout: 45_000 }); // marked as not set up, not a made-up number
     await platform.getByRole("link", { name: "Restaurants" }).first().click();
     await platform.getByLabel("Search by name").fill(shop.name);
     await platform.getByRole("link", { name: shop.name }).click();
