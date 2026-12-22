@@ -2033,6 +2033,36 @@
                 }
             }
         },
+        "/api/v1/platform/ai": {
+            "get": {
+                "operationId": "get_platform_ai",
+                "summary": "PlatformAiController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "put_platform_ai",
+                "summary": "PlatformAiController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/auth/login": {
             "post": {
                 "operationId": "post_platform_auth_login",
@@ -2800,6 +2830,52 @@
             "get": {
                 "operationId": "get_platform_me",
                 "summary": "PlatformAuthController@me",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/messaging": {
+            "get": {
+                "operationId": "get_platform_messaging",
+                "summary": "MessagingController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "post_platform_messaging",
+                "summary": "MessagingController@store",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/monitoring": {
+            "get": {
+                "operationId": "get_platform_monitoring",
+                "summary": "MonitoringController@index",
                 "security": [
                     {
                         "staffToken": []
@@ -4441,52 +4517,6 @@
                         "schema": {
                             "type": "string"
                         }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
-        "/api/v1/platform/messaging": {
-            "get": {
-                "operationId": "get_platform_messaging",
-                "summary": "MessagingController@index",
-                "security": [
-                    {
-                        "staffToken": []
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            },
-            "post": {
-                "operationId": "post_platform_messaging",
-                "summary": "MessagingController@store",
-                "security": [
-                    {
-                        "staffToken": []
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
-        "/api/v1/platform/monitoring": {
-            "get": {
-                "operationId": "get_platform_monitoring",
-                "summary": "MonitoringController@index",
-                "security": [
-                    {
-                        "staffToken": []
                     }
                 ],
                 "responses": {

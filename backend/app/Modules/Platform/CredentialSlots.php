@@ -14,14 +14,14 @@ class CredentialSlots
     public static function catalog(): array
     {
         return [
-            'gemini' => ['label' => 'Google Gemini (AI waiter)', 'fields' => ['api_key' => 'API key']],
-            'groq' => ['label' => 'Groq (AI waiter)', 'fields' => ['api_key' => 'API key']],
             'sslcommerz' => ['label' => 'SSLCommerz (online payments)', 'fields' => ['store_id' => 'Store ID', 'store_password' => 'Store password']],
             'sms' => ['label' => 'SMS gateway', 'fields' => ['api_url' => 'API address', 'api_key' => 'API key', 'sender_id' => 'Sender ID']],
             'whatsapp' => ['label' => 'WhatsApp Business', 'fields' => ['phone_number_id' => 'Phone number ID', 'access_token' => 'Access token']],
             'smtp' => ['label' => 'Email server (SMTP)', 'fields' => [
                 'host' => 'Host', 'port' => 'Port', 'username' => 'User name', 'password' => 'Password', 'from_address' => 'From address',
             ]],
+            'gemini' => ['label' => 'Google Gemini (AI waiter)', 'fields' => ['api_key' => 'API key']],
+            'groq' => ['label' => 'Groq (AI waiter)', 'fields' => ['api_key' => 'API key']],
         ];
     }
 
