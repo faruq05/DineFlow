@@ -125,7 +125,9 @@ class PinController extends Controller
         $secret = (string) $request->header('X-Device-Token');
         $device = $secret === '' ? null : StaffDevice::query()->withoutGlobalScope('tenant')
             ->where('token_hash', hash('sha256', $secret))->whereNull('revoked_at')->first();
-        abort_unless($device, 401, 'This device is not enrolled.');
+        if ($device === null) {
+            abort(401, 'This device is not enrolled.');
+        }
 
         return $device;
     }
