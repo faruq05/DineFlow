@@ -46,7 +46,8 @@ final class ReplyBuilder
     public function push(string $delta): void
     {
         $this->raw .= $delta;
-        $this->buffer .= $delta;
+        // "1. " would read as the end of a sentence, so numbered lists become bulleted ones first.
+        $this->buffer = preg_replace('/(^|\n)[ \t]*\d{1,2}[.)][ \t]+/u', '$1- ', $this->buffer.$delta) ?? $this->buffer.$delta;
         // A sentence is finished when its end mark is followed by space, so "320.00" is not split.
         while (preg_match('/^(.*?(?:[.!?।](?=\s)|\n))\s*/su', $this->buffer, $m) === 1) {
             $this->buffer = substr($this->buffer, strlen($m[0]));
@@ -100,7 +101,7 @@ final class ReplyBuilder
      */
     private function tidyList(string $sentence): string
     {
-        if (preg_match('/^\s*[-•*]\s*([^–—\-\n]{2,60}?)\s+[–—-]\s+\S/u', $sentence, $m) !== 1) {
+        if (preg_match('/^\s*[-•*]\s*([^–—:\n]{2,60}?)(?:\s+[–—-]|\s*:)\s+\S/u', $sentence, $m) !== 1) {
             return $sentence;
         }
         $name = trim($m[1]);
@@ -128,6 +129,15 @@ final class ReplyBuilder
         } else {
             $this->removed[] = $why;
         }
+    }
+
+    /** An earlier reply as running text, without list markers or markdown. */
+    public static function flat(string $text): string
+    {
+        return implode(' ', array_filter(array_map(
+            fn (string $line) => self::plain(preg_replace('/^\s*\d{1,2}[.)]\s+/u', '', $line) ?? $line),
+            explode("\n", $text),
+        )));
     }
 
     /** The chat shows plain text, but some models bold names or write them as links to the dish's code. */

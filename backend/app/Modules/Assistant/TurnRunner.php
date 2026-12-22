@@ -77,6 +77,15 @@ class TurnRunner
 
             return ['ok' => true, 'reply' => $this->reply($conversation, $text, null, ['language' => $language, 'asked_spice' => true]), 'cart_changed' => false];
         }
+        if (($known = DishQuestion::answer($message, $dishes, $language)) !== null) {
+            $this->guestMessage($conversation, $message);
+            if ($emit !== null) {
+                $emit($known['text']);
+            }
+            $cards = [['type' => 'cards', 'item_ids' => [$known['item_id']]]];
+
+            return ['ok' => true, 'reply' => $this->reply($conversation, $known['text'], $cards, ['language' => $language]), 'cart_changed' => false];
+        }
         $payload = [
             'locale' => $locale,
             'restaurant_name' => $tenant->name,
@@ -230,7 +239,8 @@ class TurnRunner
         $out = [];
         $used = 0;
         foreach ($rows as $m) {
-            $text = Str::limit($m->text, 1500, '');
+            // A list in an earlier reply would be copied by the next model, so it goes back as sentences.
+            $text = Str::limit($m->role === 'assistant' ? ReplyBuilder::flat($m->text) : $m->text, 1500, '');
             $used += mb_strlen($text);
             if ($used > self::BUDGET_CHARS) {
                 break;
