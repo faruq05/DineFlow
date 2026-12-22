@@ -1049,4 +1049,8 @@ export const bn: Record<string, string> = {
   "Tagline in Bangla": "বাংলায় ট্যাগলাইন",
   "Announcements in Bangla": "বাংলায় ঘোষণা",
   "Policies in Bangla": "বাংলায় নিয়মাবলি",
+  "Legal": "আইনি তথ্য",
+  "Terms": "শর্তাবলি",
+  "Privacy": "গোপনীয়তা",
+  "Refunds": "রিফান্ড",
 };

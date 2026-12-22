@@ -95,6 +95,11 @@ export function Entry({ onStart, onAskChef, assistant }: { onStart: () => void; 
           <Field label={tr("Your name for the table cart")} placeholder={tr("Optional")} autoComplete="given-name" maxLength={80} value={dinerName} onChange={(e) => setDinerName(e.target.value)} />
           <p className="text-xs text-muted">{tr("Everyone who scans this table’s code shares one basket. Your name shows next to the dishes you add.")}</p>
         </section>
+        <nav aria-label={tr("Legal")} className="flex justify-center gap-4 text-xs text-muted">
+          {([["terms", "Terms"], ["privacy", "Privacy"], ["refunds", "Refunds"]] as const).map(([page, label]) => (
+            <a key={page} href={`/legal/${page}.html`} target="_blank" rel="noreferrer" className="underline">{tr(label)}</a>
+          ))}
+        </nav>
       </div>
     </main>
   );
