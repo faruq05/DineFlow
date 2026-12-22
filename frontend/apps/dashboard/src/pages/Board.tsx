@@ -5,6 +5,7 @@ import { formatMoney, type OrderStatus } from "@dineflow/mocks";
 import { Badge, Button, Card, Icon, cx, useToast } from "@dineflow/ui";
 import { api, type ApiOrder } from "../api";
 import { DishThumb, Empty, PageHeader, Stat, Stats, clock, minutesSince, tableNo, useAction, useDishes } from "../kit";
+import { DishLine, type DishItem } from "./DishControls";
 import { OrderDetails } from "./OrderDetails";
 import { useCardDrag } from "./useCardDrag";
 
@@ -29,17 +30,33 @@ function useMove(refresh: Props["refresh"]) {
   return { move, busy };
 }
 
-function Items({ order, dishes }: { order: ApiOrder; dishes: ReturnType<typeof useDishes> }) {
+/** Moves one dish, or some of its units, to the next stage. The order follows its dishes on the server. */
+function useDishMove(refresh: Props["refresh"]) {
+  const { run, busy } = useAction();
+  const move = (o: ApiOrder, item: DishItem, to: "preparing" | "ready" | "served", qty: number) => void run(async () => {
+    try {
+      await api(`/dashboard/orders/${o.id}/items/${item.id}`, { method: "PATCH", body: { to, qty } });
+    } finally {
+      await refresh();
+    }
+  }, `${item.name} → ${to}`);
+  return { move, busy };
+}
+
+function Items({ order, dishes, busy, onDish }: { order: ApiOrder; dishes: ReturnType<typeof useDishes>; busy: boolean; onDish: (item: DishItem, to: "preparing" | "ready" | "served", qty: number) => void }) {
   return (
-    <ul className="grid content-start gap-2.5 text-sm">
-      {order.items.map((i, k) => (
-        <li key={k} className="flex items-center gap-3">
-          <DishThumb dish={dishes.get(i.name)} className="size-11" />
-          <span className="min-w-0">
-          <span className="df-price mr-1">{i.qty}×</span>{i.name}
-          {i.choices.length > 0 && <span className="block text-xs text-muted">{i.choices.map((c) => c.label).join(", ")}</span>}
-          {i.note && <span className="block text-xs font-semibold text-warning">{tr("Note:")}{" "}{i.note}</span>}
-          </span>
+    <ul className="grid content-start gap-3 text-sm">
+      {order.items.map((i) => (
+        <li key={i.id} className="grid gap-1.5">
+          <div className="flex items-center gap-3">
+            <DishThumb dish={dishes.get(i.name)} className="size-11" />
+            <span className="min-w-0">
+              <span className="df-price mr-1">{i.qty}×</span>{i.name}
+              {i.choices.length > 0 && <span className="block text-xs text-muted">{i.choices.map((c) => c.label).join(", ")}</span>}
+              {i.note && <span className="block text-xs font-semibold text-warning">{tr("Note:")}{" "}{i.note}</span>}
+            </span>
+          </div>
+          <DishLine item={i} busy={busy} onDish={onDish} />
         </li>
       ))}
     </ul>
@@ -49,6 +66,7 @@ function Items({ order, dishes }: { order: ApiOrder; dishes: ReturnType<typeof u
 /** Kitchen display: oldest ticket first, large type, one button each. */
 export function Kitchen({ orders, refresh }: Props) {
   const { move, busy } = useMove(refresh);
+  const dishMove = useDishMove(refresh);
   const dishes = useDishes();
   const tickets = orders.filter((o) => ["New", "Accepted", "Preparing", "Ready"].includes(o.status)).sort((a, b) => Date.parse(a.placed_at) - Date.parse(b.placed_at));
   return (
@@ -77,7 +95,9 @@ export function Kitchen({ orders, refresh }: Props) {
                   <Badge tone={o.status === "Ready" ? "success" : o.status === "New" ? "primary" : "neutral"}>{tr(o.status)}</Badge>
                 </div>
               </div>
-              <div className="max-h-80 flex-1 overflow-y-auto"><Items order={o} dishes={dishes} /></div>
+              <div className="max-h-80 flex-1 overflow-y-auto">
+                <Items order={o} dishes={dishes} busy={dishMove.busy} onDish={(item, to, qty) => dishMove.move(o, item, to, qty)} />
+              </div>
               <Button size="lg" block disabled={busy} variant={o.status === "Accepted" ? "secondary" : "primary"} onClick={() => move(o, next.to)}>{next.label}</Button>
             </Card>
           );
@@ -98,6 +118,7 @@ const COLUMNS: { status: OrderStatus; title: string; tint: string }[] = [
 /** Front-of-house pipeline: one board, one column per status. Dine-in only. */
 export function Pipeline({ orders, refresh, onSettle }: Props & { onSettle: () => void }) {
   const { move, busy } = useMove(refresh);
+  const dishMove = useDishMove(refresh);
   const toast = useToast();
   const dishes = useDishes();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -119,6 +140,9 @@ export function Pipeline({ orders, refresh, onSettle }: Props & { onSettle: () =
         <span className="font-mono text-xs text-muted">{o.number}</span>
       </div>
       <p className="line-clamp-3 text-sm">{o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
+      {o.items.some((i) => i.progress.ready > i.progress.served) && (
+        <p className="text-xs font-semibold text-success">{tr("Ready to serve")}: {o.items.filter((i) => i.progress.ready > i.progress.served).map((i) => `${i.progress.ready - i.progress.served}× ${i.name}`).join(", ")}</p>
+      )}
       {o.items.some((i) => i.note) && (
         <p className="line-clamp-2 rounded-sm border border-warning bg-warning/15 px-2 py-1 text-xs font-semibold text-warning">{tr("Note:")}{" "}{o.items.map((i) => i.note).filter(Boolean).join(" · ")}</p>
       )}
@@ -170,7 +194,8 @@ export function Pipeline({ orders, refresh, onSettle }: Props & { onSettle: () =
       {drag && dragged && (
         <div aria-hidden className="df-card pointer-events-none fixed z-50 grid rotate-2 gap-2 p-3 shadow-pop" style={{ left: drag.x, top: drag.y, width: drag.width }}>{face(dragged)}</div>
       )}
-      <OrderDetails order={open} dishes={dishes} next={open ? NEXT[open.status] : undefined} busy={busy} onMove={move} onClose={() => setOpenId(null)} />
+      <OrderDetails order={open} dishes={dishes} next={open ? NEXT[open.status] : undefined} busy={busy} onMove={move} onClose={() => setOpenId(null)}
+        dishBusy={dishMove.busy} onDish={(item, to, qty) => open && dishMove.move(open, item, to, qty)} />
     </section>
   );
 }

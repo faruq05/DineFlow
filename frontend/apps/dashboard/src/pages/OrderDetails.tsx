@@ -3,11 +3,13 @@ import { formatMoney, type OrderStatus } from "@dineflow/mocks";
 import { Badge, Button, Icon, Sheet, cx } from "@dineflow/ui";
 import type { ApiOrder } from "../api";
 import { DishThumb, clock, minutesSince, tableNo, type useDishes } from "../kit";
+import { DishLine, type DishItem } from "./DishControls";
 
 /** Everything about one order, with the guest's requests where nobody can miss them. */
-export function OrderDetails({ order, dishes, next, busy, onMove, onClose }: {
+export function OrderDetails({ order, dishes, next, busy, onMove, onClose, dishBusy = false, onDish }: {
   order: ApiOrder | null; dishes: ReturnType<typeof useDishes>; next?: { to: OrderStatus; label: string }; busy: boolean;
   onMove: (o: ApiOrder, to: OrderStatus) => void; onClose: () => void;
+  dishBusy?: boolean; onDish?: (item: DishItem, to: "preparing" | "ready" | "served", qty: number) => void;
 }) {
   const notes = order?.items.filter((i) => i.note) ?? [];
   return (
@@ -46,6 +48,7 @@ export function OrderDetails({ order, dishes, next, busy, onMove, onClose }: {
                     <p className="font-medium"><span className="df-price mr-1">{i.qty}×</span>{i.name}</p>
                     {i.choices.map((c, n) => <p key={n} className="text-xs text-muted">{c.option ? `${c.option}: ` : ""}{c.label}</p>)}
                     {i.note && <p className="mt-1 rounded-sm bg-warning/15 px-2 py-1 text-xs font-semibold text-warning">{tr("Note:")}{" "}{i.note}</p>}
+                    <div className="mt-2"><DishLine item={i} busy={dishBusy} onDish={onDish} /></div>
                   </div>
                   <span className="df-price shrink-0">{formatMoney(i.qty * i.unit_price)}</span>
                 </li>

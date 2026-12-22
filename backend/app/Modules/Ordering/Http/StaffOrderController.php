@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Marketing\Models\Coupon;
 use App\Modules\Ordering\CartPricer;
+use App\Modules\Ordering\ItemProgress;
 use App\Modules\Ordering\Models\Order;
+use App\Modules\Ordering\Models\OrderItem;
 use App\Modules\Ordering\Models\OrderStatusLog;
 use App\Modules\Ordering\OrderPayload;
 use App\Modules\Ordering\OrderPlacer;
@@ -87,6 +89,8 @@ class StaffOrderController extends Controller
                 'to_status' => $to->value,
                 'user_id' => $request->user()->id,
             ]);
+            // Moving the whole order moves every dish with it.
+            ItemProgress::cascade($model, $to->value);
             $model->status = $to;
             $model->save();
 
@@ -94,5 +98,35 @@ class StaffOrderController extends Controller
         });
 
         return response()->json(['data' => OrderPayload::of($model->load(['items', 'statusLogs', 'review']), staff: true)]);
+    }
+
+    /** One dish (or some of its units) moves to the next stage: Preparing, Ready or Served. Any staff role. */
+    public function advanceItem(Request $request, string $order, string $item): JsonResponse
+    {
+        $data = $request->validate([
+            'to' => ['required', 'in:preparing,ready,served'],
+            'qty' => ['sometimes', 'integer', 'min:1', 'max:999'],
+        ]);
+
+        $model = DB::transaction(function () use ($request, $order, $item, $data) {
+            $model = Order::query()->where('public_id', $order)->lockForUpdate()->firstOrFail();
+            $line = OrderItem::query()->where('order_id', $model->id)->whereKey($item)->firstOrFail();
+            // Without a count, every unit still waiting at this stage moves ("mark all").
+            ItemProgress::advance($model, $line, $data['to'], $data['qty'] ?? self::remaining($line, $data['to']), $request->user()->id);
+
+            return $model;
+        });
+
+        return response()->json(['data' => OrderPayload::of($model->refresh()->load(['items', 'statusLogs', 'review']), staff: true)]);
+    }
+
+    /** Every unit still waiting at this stage: the count a "mark all" moves. */
+    private static function remaining(OrderItem $line, string $to): int
+    {
+        return match ($to) {
+            'preparing' => (int) $line->qty - (int) $line->preparing_qty,
+            'ready' => (int) $line->preparing_qty - (int) $line->ready_qty,
+            default => (int) $line->ready_qty - (int) $line->served_qty,
+        };
     }
 }

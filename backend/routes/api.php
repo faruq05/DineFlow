@@ -265,6 +265,7 @@ Route::prefix('v1')->group(function () {
             Route::get('tables', [TableController::class, 'index']);
             Route::get('orders', [StaffOrderController::class, 'index']);
             Route::patch('orders/{order}/status', [StaffOrderController::class, 'updateStatus']);
+            Route::patch('orders/{order}/items/{item}', [StaffOrderController::class, 'advanceItem']);
             Route::get('requests', [OperationsController::class, 'requests']);
             Route::patch('requests/{serviceRequest}', [OperationsController::class, 'completeRequest']);
             Route::get('stock', [OperationsController::class, 'stock']);

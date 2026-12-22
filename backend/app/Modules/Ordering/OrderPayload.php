@@ -3,6 +3,7 @@
 namespace App\Modules\Ordering;
 
 use App\Modules\Ordering\Models\Order;
+use App\Modules\Ordering\Models\OrderItem;
 
 /** One JSON shape for staff and diner views. */
 final class OrderPayload
@@ -28,12 +29,16 @@ final class OrderPayload
                 'charges' => $o->charges ?? [],
                 'total' => (int) $o->total_minor,
             ],
-            'items' => $o->items->map(fn ($i) => [
+            'items' => $o->items->map(fn (OrderItem $i) => [
+                'id' => (int) $i->id,
                 'name' => $i->name,
                 'qty' => (int) $i->qty,
                 'unit_price' => (int) $i->unit_price_minor,
                 'choices' => $i->choices ?? [],
                 'note' => $i->note,
+                // Per dish: Pending, Preparing, Ready or Served, and how many units have reached each stage.
+                'status' => ItemProgress::status($i),
+                'progress' => ItemProgress::counts($i),
             ])->values(),
         ];
         if ($staff) {

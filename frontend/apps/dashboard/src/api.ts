@@ -13,7 +13,7 @@ export { ApiError, newKey } from "@dineflow/api-client";
 export const api = createApi(session.get);
 
 export type { Totals } from "@dineflow/mocks";
-import type { Totals } from "@dineflow/mocks";
+import type { DishProgress, DishStatus, Totals } from "@dineflow/mocks";
 
 export interface ApiOrder {
   id: string; number: string; table: string; status: OrderStatus; payment_status: PaymentStatus; placed_at: string;
@@ -21,7 +21,7 @@ export interface ApiOrder {
   customer?: { name: string; phone: string };
   timeline: { status: OrderStatus; at: string }[];
   review: { rating: number; comment: string | null } | null;
-  items: { name: string; qty: number; unit_price: number; choices: { option?: string; label: string }[]; note: string | null }[];
+  items: { id: number; name: string; qty: number; unit_price: number; choices: { option?: string; label: string }[]; note: string | null; status: DishStatus; progress: DishProgress }[];
 }
 
 export interface Table { id: number; name: string; capacity: number | null; area: string | null; is_active: boolean; has_active_qr: boolean; qr_issued_at: string | null }

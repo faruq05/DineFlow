@@ -1033,4 +1033,9 @@ export const bn: Record<string, string> = {
   "SSLCommerz could not be reached.": "SSLCommerz-এ পৌঁছানো যায়নি।",
   "Server errors today": "আজকের সার্ভার ত্রুটি",
   "Average AI reply time, 24 hours": "AI উত্তরের গড় সময়, ২৪ ঘণ্টা",
+  "Cook": "রান্না",
+  "Serve": "পরিবেশন",
+  "All served": "সব পরিবেশিত",
+  "{0} of {1} ready": "{1}টির মধ্যে {0}টি প্রস্তুত",
+  "Waiting in the kitchen queue": "রান্নাঘরের সারিতে অপেক্ষায়",
 };

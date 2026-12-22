@@ -4,7 +4,7 @@ import { formatMoney, restaurant, type OrderStatus } from "@dineflow/mocks";
 import { Badge, Button, Icon, Photo, cx, scene, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import { useMenu } from "../data";
-import { reviewable, type Orders, type TableBill } from "../orders";
+import { reviewable, type DinerOrder, type Orders, type TableBill } from "../orders";
 import { BillRows, BottomBar, TopBar, useTableLabel } from "../parts";
 import { FoodVisual } from "../FoodVisual";
 import { PaymentDialog } from "../PaymentDialog";
@@ -25,6 +25,14 @@ const HEADLINE: Record<OrderStatus, [string, string]> = {
   Completed: ["All done", "Thank you for dining with us."],
   Cancelled: ["Cancelled", "Please speak to the staff."],
 };
+/** What the guest sees for one dish: how far the kitchen has got with it. */
+function dishLine(i: DinerOrder["items"][number]): string {
+  if (i.status === "Served") return tr("Served");
+  if (i.status === "Ready") return tr("Ready to serve");
+  if (i.status === "Preparing") return tr("{0} of {1} ready", i.progress.ready, i.progress.qty);
+  return tr("Waiting in the kitchen queue");
+}
+
 const time = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString(localeFor(), { hour: "numeric", minute: "2-digit" }) : "");
 
 /** Screen 6: live order tracking. Dine-in only. */
@@ -149,7 +157,7 @@ export function Tracking({ orders, onBack, onMore, onCash, onReview }: {
               {order.items.map((i, k) => (
                 <li key={k} className="flex items-center gap-3 text-sm">
                   <FoodVisual item={menu.find((m) => m.name === i.name) ?? { id: i.name, category: "", name: i.name, description: "", price: i.unit_price, tags: [], emoji: "🍽️", available: true }} size="sm" className="size-12 shrink-0 rounded-md" />
-                  <span className="min-w-0 flex-1">{i.qty}× {i.name}{i.choices.length > 0 && <span className="block text-xs text-muted">{i.choices.map((c) => c.label).join(", ")}</span>}{i.note && <span className="block text-xs text-muted">“{i.note}”</span>}</span>
+                  <span className="min-w-0 flex-1">{i.qty}× {i.name}{i.choices.length > 0 && <span className="block text-xs text-muted">{i.choices.map((c) => c.label).join(", ")}</span>}{i.note && <span className="block text-xs text-muted">“{i.note}”</span>}<span className={cx("block text-xs font-medium", i.status === "Ready" || i.status === "Served" ? "text-secondary" : "text-muted")}>{dishLine(i)}</span></span>
                   <span className="df-price shrink-0">{formatMoney(i.unit_price * i.qty)}</span>
                 </li>
               ))}

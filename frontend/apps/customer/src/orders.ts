@@ -1,6 +1,6 @@
 import type { Totals } from "@dineflow/mocks";
 import { useCallback, useEffect, useState } from "react";
-import type { OrderStatus, PaymentStatus } from "@dineflow/mocks";
+import type { DishProgress, DishStatus, OrderStatus, PaymentStatus } from "@dineflow/mocks";
 import { api, newKey, store } from "./api";
 
 export interface DinerOrder {
@@ -9,7 +9,7 @@ export interface DinerOrder {
   timeline: { status: OrderStatus; at: string }[];
   totals: Totals;
   review?: { rating: number; comment: string | null } | null;
-  items: { name: string; qty: number; unit_price: number; choices: { label: string }[]; note: string | null }[];
+  items: { name: string; qty: number; unit_price: number; choices: { label: string }[]; note: string | null; status: DishStatus; progress: DishProgress }[];
 }
 /** Everything the table ordered at one sitting. */
 export interface TableBill { orders: DinerOrder[]; totals: Totals; due: number; can_pay: boolean }
