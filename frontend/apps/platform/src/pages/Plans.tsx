@@ -1,6 +1,6 @@
 import { tr } from "@dineflow/i18n";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, Field, Sheet } from "@dineflow/ui";
+import { Badge, Button, Card, Field, Sheet, cx } from "@dineflow/ui";
 import { api } from "../api";
 import { Empty, PageHeader, fromMinor, money, num, toMinor, useAction, useCan, useLoad } from "../kit";
 import type { Interval, PlanCatalog, PlanRow } from "../types";
@@ -23,7 +23,7 @@ export function Plans() {
       {!raw || !catalog ? <p role="status" className="text-sm text-muted">{tr("Loading…")}</p> : raw.length === 0 ? <Empty icon="box">{tr("No plans yet. Create the first one.")}</Empty> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {raw.map((p) => (
-            <Card key={p.id} className="grid content-start gap-3 p-4">
+            <Card key={p.id} className={cx("grid content-start gap-3 border-t-4 p-4", p.is_active ? "border-t-[var(--c-success,#15803d)]" : "border-t-[var(--c-danger,#ba1a1a)]")}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0"><p className="truncate font-display text-lg font-bold">{p.name}</p><p className="font-mono text-xs text-muted">{p.code}</p></div>
                 <Badge tone={p.is_active ? "success" : "neutral"}>{p.is_active ? tr("Active") : tr("Hidden")}</Badge>

@@ -1,7 +1,7 @@
 import { tr } from "@dineflow/i18n";
 import { useState } from "react";
 import { Field, Sheet } from "@dineflow/ui";
-import { Empty, PageHeader, Panel, Stat, Stats, money, num, useLoad } from "../kit";
+import { Empty, PageHeader, Panel, Stat, Stats, money, num, useLoad, ToneBars } from "../kit";
 
 interface Row { restaurant_id: string; restaurant: string; ai_calls: number; ai_tokens: number; sms_sent: number; ai_cost_minor: number | null; sms_cost_minor: number | null }
 interface Usage {
@@ -30,6 +30,12 @@ export function Usage() {
         <Stat label={tr("Estimated usage cost")} value={estimated === null ? tr("Not set up yet") : money(estimated, data.currency)} hint={tr("Counts times the unit costs in Settings")} icon="coin" tone="accent" />
         <Stat label={tr("Recorded costs")} value={money(data.recorded_costs.ai_minor + data.recorded_costs.messaging_minor + data.recorded_costs.hosting_minor, data.currency)} hint={tr("AI, messaging and hosting expenses this month")} icon="cash" tone="success" />
       </Stats>
+
+      {data.restaurants.length > 0 && data.totals.ai_calls > 0 && (
+        <Panel title={tr("AI calls by restaurant")} className="mb-4">
+          <ToneBars rows={data.restaurants.map((r, i) => ({ label: r.restaurant, value: r.ai_calls, shown: num(r.ai_calls), tone: (["primary", "success", "warning", "info", "danger"] as const)[i % 5] }))} />
+        </Panel>
+      )}
 
       <Panel title={tr("By restaurant")} flush className="mb-4">
         {data.restaurants.length === 0 ? <Empty icon="chart">{tr("No usage in this month.")}</Empty> : (
