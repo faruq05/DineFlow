@@ -1,0 +1,5 @@
+version: 2
+secret:
+  ignored_matches:
+    - name: Fictional demo login password (DemoSeeder / DemoPlatformSeeder, development data only, refused in production)
+      match: DemoPass-2026!
