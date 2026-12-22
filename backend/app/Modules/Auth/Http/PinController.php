@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Staff PIN sign-in. The owner enrols a device with a one-time code and gives waiters and kitchen
@@ -21,6 +22,9 @@ use Illuminate\Validation\ValidationException;
 class PinController extends Controller
 {
     private const MAX_WRONG = 5;
+
+    /** A PIN sign-in lasts about one long shift. */
+    private const SESSION_HOURS = 16;
 
     // ---- Owner: devices and PINs (dashboard, tenant from the signed-in owner) ----
 
@@ -47,6 +51,8 @@ class PinController extends Controller
     {
         $device = StaffDevice::query()->findOrFail($id);
         $device->update(['revoked_at' => now(), 'token_hash' => null]);
+        // A lost tablet must not stay signed in.
+        PersonalAccessToken::query()->where('name', self::tokenName($device->id))->delete();
 
         return response()->json(['ok' => true]);
     }
@@ -57,6 +63,8 @@ class PinController extends Controller
         $user = User::query()->where('tenant_id', $context->requireId())->whereIn('role', ['waiter', 'kitchen'])->findOrFail($id);
         $user->pin_hash = isset($data['pin']) ? Hash::make($data['pin']) : null;
         $user->save();
+        // A new or removed PIN ends the sessions the old one opened.
+        $user->tokens()->where('name', 'like', 'staff-pin:%')->delete();
         Cache::forget($this->lockKey($user->id));
 
         return response()->json(['ok' => true, 'has_pin' => $user->pin_hash !== null]);
@@ -104,7 +112,11 @@ class PinController extends Controller
             throw ValidationException::withMessages(['pin' => ['Too many wrong PINs. Ask the owner to set a new PIN.']]);
         }
         if (! $user || ! Hash::check($data['pin'], (string) $user->pin_hash)) {
-            Cache::put($key, (int) Cache::get($key, 0) + 1, now()->addMinutes(15));
+            // Only this restaurant's staff are counted, so one restaurant's device cannot lock another's.
+            // The count stays until the owner sets a new PIN.
+            if ($user) {
+                Cache::forever($key, (int) Cache::get($key, 0) + 1);
+            }
             throw ValidationException::withMessages(['pin' => ['Wrong PIN.']]);
         }
         if (! $tenant || $tenant->status !== 'active') {
@@ -114,7 +126,7 @@ class PinController extends Controller
         $device->update(['last_used_at' => now()]);
 
         return response()->json([
-            'token' => $user->createToken('staff-pin')->plainTextToken,
+            'token' => $user->createToken(self::tokenName($device->id), ['*'], now()->addHours(self::SESSION_HOURS))->plainTextToken,
             'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role],
             'restaurant' => ['id' => $tenant->public_id, 'name' => $tenant->name, 'slug' => $tenant->slug, 'currency' => $tenant->currency, 'timezone' => $tenant->timezone, 'locale' => $tenant->locale],
         ]);
@@ -147,6 +159,11 @@ class PinController extends Controller
             'id' => $d->id, 'name' => $d->name, 'enrolled' => $d->enrolled_at !== null,
             'last_used_at' => $d->last_used_at?->toIso8601String(), 'code_expires_at' => $d->enrolled_at ? null : $d->code_expires_at->toIso8601String(),
         ];
+    }
+
+    private static function tokenName(int $deviceId): string
+    {
+        return "staff-pin:{$deviceId}";
     }
 
     private function lockKey(int $userId): string
