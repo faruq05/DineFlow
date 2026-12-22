@@ -3,9 +3,9 @@
 namespace App\Modules\Platform;
 
 use App\Modules\Platform\Messaging\MessageSender;
+use App\Support\Ai\AiHealth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -68,9 +68,7 @@ class Monitoring
                 return [$percent < 5 ? 'fail' : ($percent < 15 ? 'warn' : 'ok'), "$percent% free"];
             }),
             $this->check('ai', 'AI waiter service', function () {
-                $ok = Http::timeout(2)->connectTimeout(2)->get(rtrim((string) config('ai.url'), '/').'/health')->successful();
-
-                return $ok ? ['ok', 'Answering'] : ['fail', 'Not answering'];
+                return AiHealth::answers() ? ['ok', 'Answering'] : ['fail', 'Not answering'];
             }),
             ...array_map(fn (string $channel) => $this->channel($channel), MessageSender::CHANNELS),
         ];
