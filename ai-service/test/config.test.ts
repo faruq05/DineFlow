@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config/env.js';
+import { loadConfig, withOverrides, describeConfig } from '../src/config/env.js';
 import { parseEnvelope } from '../src/auth/envelope.js';
 
 const base = { AI_INTERNAL_SECRET: 'x'.repeat(32) };
@@ -47,5 +47,25 @@ describe('error logging', () => {
     const out = describeError(new Error('request to https://x/models?key=AIzaSyABCDEFGH12345678 failed'));
     expect(out).not.toContain('AIzaSyABCDEFGH12345678');
     expect(out).toContain('[redacted]');
+  });
+});
+
+describe('choices from the platform app', () => {
+  const base = loadConfig({ AI_INTERNAL_SECRET: 'x'.repeat(32), GEMINI_API_KEY: 'env-gemini', AI_FALLBACK_PROVIDER: 'groq' });
+
+  it('replace the environment only where something was chosen', () => {
+    expect(withOverrides(base)).toBe(base);
+    const next = withOverrides(base, { provider: 'groq', fallback: 'gemini', groqApiKey: 'saved-groq' });
+    expect(next).toMatchObject({ provider: 'groq', fallbackProvider: 'gemini', groqApiKey: 'saved-groq', geminiApiKey: 'env-gemini', groqModel: base.groqModel });
+    expect(withOverrides(base, { fallback: 'none' }).fallbackProvider).toBeUndefined();
+  });
+
+  it('never switches to a paid model while paid models are off', () => {
+    expect(withOverrides(base, { geminiModel: 'some-paid-model', strongModel: 'another' })).toMatchObject({ geminiModel: base.geminiModel, strongModel: undefined });
+  });
+
+  it('describes itself without any key', () => {
+    expect(JSON.stringify(describeConfig(base))).not.toContain('env-gemini');
+    expect(describeConfig(base).keys).toEqual({ gemini: true, groq: false });
   });
 });

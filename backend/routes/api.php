@@ -27,6 +27,7 @@ use App\Modules\Platform\Http\ActivityController;
 use App\Modules\Platform\Http\MessagingController;
 use App\Modules\Platform\Http\MonitoringController;
 use App\Modules\Platform\Http\OverviewController;
+use App\Modules\Platform\Http\PlatformAiController;
 use App\Modules\Platform\Http\PlatformAuthController;
 use App\Modules\Platform\Http\PlatformSettingsController;
 use App\Modules\Platform\Http\PlatformUsageController;
@@ -103,6 +104,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('settings', [PlatformSettingsController::class, 'show']);
                 Route::patch('settings', [PlatformSettingsController::class, 'update']);
                 Route::post('credentials', [PlatformSettingsController::class, 'store']);
+                Route::get('ai', [PlatformAiController::class, 'show']);
+                Route::put('ai', [PlatformAiController::class, 'update']);
                 Route::delete('credentials/{credential}', [PlatformSettingsController::class, 'destroy']);
             });
             Route::get('restaurants', [RestaurantController::class, 'index'])->middleware('platform.can:restaurants.view');

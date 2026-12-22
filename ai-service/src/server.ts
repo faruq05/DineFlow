@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { loadConfig } from './config/env.js';
+import { describeConfig, loadConfig, withOverrides } from './config/env.js';
 import { ReplayCache, verifyRequest } from './auth/signing.js';
 import { parseEnvelope } from './auth/envelope.js';
 import { createProviders, isInvolved, ProviderUnavailable } from './providers/index.js';
@@ -10,7 +10,19 @@ import { runTurn, summarize } from './agent.js';
 import { Context, Settings } from './prompt/index.js';
 import { describeError } from './log.js';
 
+const Provider = z.enum(['gemini', 'groq']);
+const Ai = z.object({
+  provider: Provider.optional(),
+  fallback: z.enum(['gemini', 'groq', 'none']).optional(),
+  geminiModel: z.string().max(80).optional(),
+  groqModel: z.string().max(80).optional(),
+  strongModel: z.string().max(80).optional(),
+  geminiApiKey: z.string().max(2000).optional(),
+  groqApiKey: z.string().max(2000).optional(),
+}).optional();
+
 const TurnBody = z.object({
+  ai: Ai,
   envelope: z.unknown(),
   restaurant_name: z.string().max(120),
   history: z.array(z.object({ role: z.enum(['guest', 'assistant']), text: z.string().max(2000) })).max(30).default([]),
@@ -21,6 +33,7 @@ const TurnBody = z.object({
 });
 
 const SummarizeBody = z.object({
+  ai: Ai,
   previous: z.string().max(1500).default(''),
   messages: z.array(z.object({ role: z.enum(['guest', 'assistant']), text: z.string().max(2000) })).min(1).max(40),
 });
@@ -70,7 +83,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
   return createServer(async (req, res) => {
     const path = (req.url ?? '/').split('?')[0] ?? '/';
     if (req.method === 'GET' && path === '/health') return send(res, 200, { status: 'ok', provider: config.provider });
-    if (req.method !== 'POST' || (path !== '/internal/ai/turn' && path !== '/internal/ai/summarize')) return send(res, 404, { error: 'not_found' });
+    if (req.method !== 'POST' || !['/internal/ai/turn', '/internal/ai/summarize', '/internal/ai/status'].includes(path)) return send(res, 404, { error: 'not_found' });
 
     let raw: string;
     try { raw = await readBody(req); } catch { return send(res, 413, { error: 'invalid' }); }
@@ -82,13 +95,14 @@ export function createApp(env: NodeJS.ProcessEnv = process.env) {
     }
 
     try {
+      if (path === '/internal/ai/status') return send(res, 200, describeConfig(config));
       if (path === '/internal/ai/summarize') {
         const part = SummarizeBody.parse(JSON.parse(raw));
-        return send(res, 200, await within(config.turnTimeoutMs, () => summarize(createProviders(config), part.previous, part.messages, config.callTimeoutMs)));
+        return send(res, 200, await within(config.turnTimeoutMs, () => summarize(createProviders(withOverrides(config, part.ai)), part.previous, part.messages, config.callTimeoutMs)));
       }
       const body = TurnBody.parse(JSON.parse(raw));
       const envelope = parseEnvelope(body.envelope);
-      const providers = createProviders(config, isInvolved(body.message));
+      const providers = createProviders(withOverrides(config, body.ai), isInvolved(body.message));
       const input = { restaurantName: body.restaurant_name, history: body.history, message: body.message, settings: body.settings, context: body.context };
       // Laravel closing the connection means the guest left or cancelled: stop paying for the answer.
       const gone = new AbortController();

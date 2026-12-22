@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Modules\Billing\DisabledPaymentGateway;
 use App\Modules\Billing\MockPaymentGateway;
 use App\Modules\Billing\PaymentGateway;
+use App\Modules\Platform\AiManagement;
+use App\Support\Ai\AiOverrides;
 use App\Support\Config\EnvironmentGuard;
 use App\Support\Config\ProviderGuard;
 use App\Support\Mail\EmailProvider;
@@ -25,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(FileStorageProvider::class, LocalFileStorage::class);
         $this->app->bind(EmailProvider::class, LaravelEmailProvider::class);
         // Only the mock exists; a real SMS adapter is NEEDS CREDENTIALS (Stage 4). See docs/SMS.md.
+        $this->app->bind(AiOverrides::class, AiManagement::class);
         $this->app->bind(SmsProvider::class, fn () => match (config('dineflow.drivers.sms')) {
             'mock' => new MockSmsProvider,
             default => throw new RuntimeException('No SMS adapter for driver "'.config('dineflow.drivers.sms').'" yet. See docs/SMS.md.'),
