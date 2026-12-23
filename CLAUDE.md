@@ -73,7 +73,7 @@ Read this file at session start; open other docs only for the current task. Upda
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [x] Emailed receipts (2026-12-22): guest enters an email on the paid tracking screen; `POST /t/{token}/orders/{order}/receipt`, plain text via `EmailProvider`, address not stored (`Billing\Receipt`)
 - [ ] Legal pages: fill the marked parts, have a lawyer review, add Bangla
-- [ ] Staff and owner sign-in tokens do not expire (PIN ones do); no Content-Security-Policy header yet
+- [x] Sign-ins expire after 30 days (PIN 16 h, platform 12 h); production sends a Content-Security-Policy (2026-12-23)
 - [ ] SMS seller and SSLCommerz sandbox credentials from Omor, then one real test of each (adapters are built)
 - Charges are set up per restaurant (`settings.charges`, `BillCalculator`); never hardcode VAT, duty or service charge.
 - [x] Staff PIN sign-in (2026-12-22): owner enrols a device with a one-time code (`staff_devices`) and sets a 4-6 digit PIN per waiter/kitchen user; on the device they pick their name and type the PIN (`Auth\Http\PinController`, Settings > Staff, `PinLogin.tsx`). Five wrong PINs lock that user until the owner sets a new PIN. Owners never use a PIN.
