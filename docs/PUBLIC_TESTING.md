@@ -31,7 +31,18 @@ The demo accounts (owner and staff, `@urbanplate.test`, and the platform super a
 - It recreates the `app`, `queue` and `scheduler` containers to load that value.
 - It does not change the database.
 
+## Free providers and the rate limit
+The launcher tries these in order, one app at a time, about 5 seconds apart:
+
+1. **Cloudflare quick tunnels** (`cloudflared`, installed with winget). Free, no account. Cloudflare can answer `429 Tunnelstore request failed` when it is busy. The launcher then waits 20, 45, 90 and 120 seconds, says so in the window, and tries again. If it still fails, it moves to the next provider.
+2. **localtunnel** (`npx localtunnel`, needs Node.js). Free, no account. Its links look like `https://<name>.loca.lt`. On first visit a page asks for a *tunnel password*: it is the public IP address of the PC, which the page shows you. Enter that once in the browser.
+3. **ngrok**, only if you have saved a token yourself in `scripts\ngrok-token.local.txt` (git-ignored, one line). Never paste the token into chat.
+
+Whichever provider gives the link, the guest QR links use it while the launcher runs.
+
+When you press Enter to stop, the launcher stops every tunnel process it started and restores the local addresses.
+
 ## Troubleshooting
 - "not answering": start DineFlow-Start.bat first.
-- No public address after 60 s: open `%TEMP%\dineflow-tunnels\tunnel-<port>.log`. Cloudflare may be briefly unavailable; run the script again.
+- No public address from any provider: wait 10 minutes and run the script again. Logs are in `%TEMP%\dineflow-tunnels`.
 - Vite says "Blocked request": the app was started before the `.trycloudflare.com` allowance. Restart that panel window (Ctrl+C, then `pnpm dev:…` again).
