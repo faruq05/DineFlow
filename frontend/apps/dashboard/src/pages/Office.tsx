@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { formatMoney } from "@dineflow/mocks";
 import { Badge, Button, Card, Icon, cx, type IconName } from "@dineflow/ui";
 import { api, type ApiOrder, type ServiceRequest } from "../api";
-import { DayBars, DishThumb, Empty, PageHeader, Panel, Pills, ShareBars, Stat, Stats, ToneBars, clock, minutesSince, tableNo, today, useAction, useDishes, useLoad, type Daily } from "../kit";
+import { DayBars, DishThumb, Empty, PageHeader, Panel, Pills, Stat, Stats, ToneBars, clock, minutesSince, tableNo, today, useAction, useDishes, useLoad, type Daily } from "../kit";
 
 export function Report() {
   const [date, setDate] = useState(today);
