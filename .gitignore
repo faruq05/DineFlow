@@ -7,3 +7,4 @@ docker/prod/.env
 scripts/public-tunnel.local.txt
 scripts/public-credentials.local.txt
 scripts/ngrok-token.local.txt
+scripts/*.local.txt

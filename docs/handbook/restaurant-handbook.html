@@ -1,0 +1,130 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><title>DineFlow Restaurant Admin and Staff Handbook</title><style>@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Segoe UI', Arial, sans-serif; color:#2a1a14; font-size:11pt; line-height:1.45; }
+.cover { height: 240mm; display:flex; flex-direction:column; justify-content:center; padding:0 10mm; page-break-after:always; background: linear-gradient(160deg,#9a2a12,#2a1a14); color:#fff; border-radius:6px;}
+.cover .brand { font-size:16pt; font-weight:700; letter-spacing:.5px; color:#ffb8a0; }
+.cover h1 { font-size:34pt; margin:14mm 0 6mm; }
+.page { page-break-before: always; }
+h2 { color:#9a2a12; border-bottom:2px solid #ffb8a0; padding-bottom:3px; }
+h3 { color:#2a1a14; margin-top:14px; }
+img { max-width:100%; border:1px solid #e6d6cf; border-radius:6px; }
+figure { margin: 8px 0; } figcaption { font-size:9pt; color:#6b5149; }
+table { border-collapse: collapse; width:100%; } td, th { border:1px solid #e6d6cf; padding:6px; vertical-align:top; text-align:left; } th { background:#fff2ec; }
+.toc li { margin: 2px 0; } .toc a { color:#2a1a14; text-decoration:none; }
+.note, .small { color:#6b5149; font-size:9pt; } .role { background:#fff2ec; padding:6px 8px; border-radius:4px; }</style></head><body><section class="cover"><div class="brand">DineFlow</div><h1>Restaurant Admin and Staff Handbook</h1><p>For owners, waiters and kitchen staff.</p><p class="small">Version for pilot restaurants · Written from the running app, 23 December 2026</p></section><section class='page'><h2>Contents</h2><ol class='toc'><li><a href='#overview'>Overview</a></li><li><a href='#tables'>Table floor</a></li><li><a href='#take-order'>Take order</a></li><li><a href='#kitchen'>Kitchen display</a></li><li><a href='#orders'>Order tracking</a></li><li><a href='#bills'>Cashier</a></li><li><a href='#history'>Order history</a></li><li><a href='#cancellations'>Cancel and refund</a></li><li><a href='#menu'>Menu editor</a></li><li><a href='#offers'>Offers</a></li><li><a href='#coupons'>Coupons</a></li><li><a href='#ai-waiter'>AI Waiter</a></li><li><a href='#qr'>QR management</a></li><li><a href='#settings'>Settings</a></li><li><a href='#report'>Daily report</a></li><li><a href='#reviews'>Reviews</a></li><li><a href='#alerts'>Notifications</a></li><li><a href='#activity'>Activity log</a></li><li><a href='#help-support'>Support tickets</a></li><li><a href='#help-subscription'>Subscription</a></li><li><a href='#workflows'>End-to-end workflows</a></li><li><a href='#status'>Status: implemented, incomplete, deferred</a></li></ol></section><section class='page'><h2>Roles</h2><table><tr><th>Role</th><th>Can do</th></tr>
+<tr><td>Owner</td><td>Everything: settings, menu, offers, coupons, reports, staff, AI Waiter, subscription.</td></tr>
+<tr><td>Waiter</td><td>Tables, Take order, Order tracking, Cashier, Notifications.</td></tr>
+<tr><td>Kitchen</td><td>Kitchen display, Notifications.</td></tr></table>
+<p class="note">Roles are fixed: owner, waiter and kitchen. Custom roles are deferred (see the status page at the end).</p></section><section class="page" id="overview"><h2>Overview</h2>
+<p class="role"><b>Who can use it:</b> Owner, Manager (owner role), Waiter, Kitchen (see roles below)</p>
+<p><b>What it does and why:</b> Shows today&#x27;s sales, orders in progress, occupied tables and the orders-by-status chart. It is the first page after sign-in.</p>
+<figure><img src="screens/overview.png" alt="Overview screen"><figcaption>Overview as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Sign in. 2. Read the cards: sales today, collected, orders today. 3. Use the status chart to see what is waiting. 4. Open a card&#x27;s link to go to the matching screen.</p>
+<p><b>Notes, limits and common mistakes:</b> Sales are counted from paid bills in the restaurant&#x27;s time zone.</p></section><section class="page" id="tables"><h2>Table floor</h2>
+<p class="role"><b>Who can use it:</b> Owner, Waiter</p>
+<p><b>What it does and why:</b> Shows every table with its status (free, occupied, waiting for bill). Staff use it to see which table needs attention.</p>
+<figure><img src="screens/tables.png" alt="Table floor screen"><figcaption>Table floor as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Table floor. 2. Tap a table to see its current order. 3. Use Take order to add items for that table.</p>
+<p><b>Notes, limits and common mistakes:</b> Tables are created in QR management. A table with no QR code cannot take guest orders.</p></section><section class="page" id="take-order"><h2>Take order</h2>
+<p class="role"><b>Who can use it:</b> Owner, Waiter</p>
+<p><b>What it does and why:</b> Lets staff enter an order for a table on behalf of a guest, for example when a guest does not use their phone.</p>
+<figure><img src="screens/take-order.png" alt="Take order screen"><figcaption>Take order as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Choose the table. 2. Add dishes and quantities. 3. Choose options (size, add-ons). 4. Send the order. It appears on the Kitchen display.</p>
+<p><b>Notes, limits and common mistakes:</b> Prices and totals are worked out by the server; staff cannot type a price.</p></section><section class="page" id="kitchen"><h2>Kitchen display</h2>
+<p class="role"><b>Who can use it:</b> Owner, Kitchen, Waiter</p>
+<p><b>What it does and why:</b> The kitchen screen. New orders appear here. Each dish moves Pending, Preparing, Ready, Served.</p>
+<figure><img src="screens/kitchen.png" alt="Kitchen display screen"><figcaption>Kitchen display as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Kitchen display on the kitchen screen. 2. Tap a dish to move it to Preparing. 3. Mark Ready when done. 4. Mark Served when it leaves the kitchen. Parts of a group can be moved separately.</p>
+<p><b>Notes, limits and common mistakes:</b> The bill is not affected by kitchen status. The order status follows its dishes.</p></section><section class="page" id="orders"><h2>Order tracking</h2>
+<p class="role"><b>Who can use it:</b> Owner, Waiter</p>
+<p><b>What it does and why:</b> A board of live orders: Submitted, Accepted, Preparing, Ready, Served. Drag an order to the next step or open its details.</p>
+<figure><img src="screens/orders.png" alt="Order tracking screen"><figcaption>Order tracking as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Order tracking. 2. Drag an order to the next column, or open it. 3. Check the details panel for items and notes.</p>
+<p><b>Notes, limits and common mistakes:</b> The cashier cannot settle a table until all its orders are Served.</p></section><section class="page" id="bills"><h2>Cashier</h2>
+<p class="role"><b>Who can use it:</b> Owner, Waiter</p>
+<p><b>What it does and why:</b> Shows open bills per table. Staff record cash or card payments and close the table.</p>
+<figure><img src="screens/bills.png" alt="Cashier screen"><figcaption>Cashier as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open the table&#x27;s bill. 2. Check the items, VAT and service charge. 3. Record the payment (cash, or the test online method). 4. Close the table.</p>
+<p><b>Notes, limits and common mistakes:</b> Totals come from the bill rules in Settings. Changing settings does not change bills already closed.</p></section><section class="page" id="history"><h2>Order history</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> A list of past orders with date, table, total and status.</p>
+<figure><img src="screens/history.png" alt="Order history screen"><figcaption>Order history as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Pick a date range. 2. Open an order to see its items and payments.</p>
+<p><b>Notes, limits and common mistakes:</b> Use it to check a past order. It does not change any record.</p></section><section class="page" id="cancellations"><h2>Cancel and refund</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Cancel an item or an order, or record a refund.</p>
+<figure><img src="screens/cancellations.png" alt="Cancel and refund screen"><figcaption>Cancel and refund as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Find the order. 2. Choose Cancel or Refund. 3. Give a reason. 4. Confirm.</p>
+<p><b>Notes, limits and common mistakes:</b> A cancellation after a dish is Preparing needs a reason. Refunds are recorded here; card refunds are made in the payment provider&#x27;s panel.</p></section><section class="page" id="menu"><h2>Menu editor</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Add, edit and remove dishes and categories. Set photos, prices, options, allergens and sold-out status.</p>
+<figure><img src="screens/menu.png" alt="Menu editor screen"><figcaption>Menu editor as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Menu editor. 2. Use + Category to create a category. 3. Use + Add dish to add a dish. 4. Fill name, price, photo, options. 5. Switch a dish on or off with its toggle. 6. Mark allergens, or tick &#x27;checked&#x27; when there are none.</p>
+<p><b>Notes, limits and common mistakes:</b> Dishes with no allergen information show a warning. Guests are told to ask staff until allergens are set.</p></section><section class="page" id="offers"><h2>Offers</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Today&#x27;s special and percentage discounts with a start and end date. The discounted price is worked out by the server.</p>
+<figure><img src="screens/offers.png" alt="Offers screen"><figcaption>Offers as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Offers. 2. Create an offer and choose the dishes. 3. Set the percentage and dates. 4. Save.</p>
+<p><b>Notes, limits and common mistakes:</b> Add-ons are never discounted by an offer.</p></section><section class="page" id="coupons"><h2>Coupons</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Single-use coupons that lower a guest&#x27;s bill. Email follow-up is off until the owner turns it on.</p>
+<figure><img src="screens/coupons.png" alt="Coupons screen"><figcaption>Coupons as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Coupons. 2. Create a coupon code and value. 3. Share it with the guest. 4. Each coupon works once.</p>
+<p><b>Notes, limits and common mistakes:</b> SMS and WhatsApp follow-up are not set up yet.</p></section><section class="page" id="ai-waiter"><h2>AI Waiter</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Controls the AI assistant that helps guests choose dishes. The owner sets behaviour, instructions and a playground for testing.</p>
+<figure><img src="screens/ai-waiter.png" alt="AI Waiter screen"><figcaption>AI Waiter as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open AI Waiter. 2. Set the behaviour and instructions. 3. Use the playground to test a question. 4. Publish a version. You can restore an earlier version.</p>
+<p><b>Notes, limits and common mistakes:</b> The AI only proposes cart changes; the guest confirms them. Live model quality and speed are not yet measured. Needs a provider key from the owner.</p></section><section class="page" id="qr"><h2>QR management</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Creates QR codes for each table. A QR code opens the guest menu for that table.</p>
+<figure><img src="screens/qr.png" alt="QR management screen"><figcaption>QR management as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open QR management. 2. Print or download the code for each table. 3. Rotate a code if it is lost: the old code stops working. 4. Revoke a code to disable a table.</p>
+<p><b>Notes, limits and common mistakes:</b> Old printed codes stop working after a rotate. Keep a copy of the new codes.</p></section><section class="page" id="settings"><h2>Settings</h2>
+<p class="role"><b>Who can use it:</b> Owner (Staff tab also for owner)</p>
+<p><b>What it does and why:</b> Restaurant profile, taxes and charges, customisation, payments and staff.</p>
+<figure><img src="screens/settings.png" alt="Settings screen"><figcaption>Settings as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Tabs: Restaurant (name, branch, address, opening hours, tagline, Bangla tagline, VAT %, charges); Customization studio (look and theme); Payments (own payment store for online payments); Staff (accounts, PIN devices).</p>
+<p><b>Notes, limits and common mistakes:</b> VAT is a percentage set here, never hard-coded. Service charge is also set here.</p></section><section class="page" id="report"><h2>Daily report</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Sales for a day: totals, payment methods, top dishes.</p>
+<figure><img src="screens/report.png" alt="Daily report screen"><figcaption>Daily report as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Choose the day. 2. Read the totals. 3. Export if needed.</p>
+<p><b>Notes, limits and common mistakes:</b> Figures follow the restaurant&#x27;s time zone.</p></section><section class="page" id="reviews"><h2>Reviews</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Guest ratings after a meal, with a breakdown chart.</p>
+<figure><img src="screens/reviews.png" alt="Reviews screen"><figcaption>Reviews as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Reviews. 2. Read ratings and comments. 3. Use the breakdown to see the spread.</p>
+<p><b>Notes, limits and common mistakes:</b> One review per order.</p></section><section class="page" id="alerts"><h2>Notifications</h2>
+<p class="role"><b>Who can use it:</b> Owner, Waiter, Kitchen</p>
+<p><b>What it does and why:</b> Alerts for staff, such as a new order or a service request.</p>
+<figure><img src="screens/alerts.png" alt="Notifications screen"><figcaption>Notifications as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Notifications. 2. Mark items as read.</p>
+<p><b>Notes, limits and common mistakes:</b> Alerts are in-app only. SMS and WhatsApp alerts are not set up.</p></section><section class="page" id="activity"><h2>Activity log</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> A record of who did what and when.</p>
+<figure><img src="screens/activity.png" alt="Activity log screen"><figcaption>Activity log as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Filter by person or date. 2. Read the entries.</p>
+<p><b>Notes, limits and common mistakes:</b> The log cannot be edited or deleted.</p></section><section class="page" id="help-support"><h2>Support tickets</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Send a support request to DineFlow staff.</p>
+<figure><img src="screens/help-support.png" alt="Support tickets screen"><figcaption>Support tickets as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Support tickets. 2. Describe the problem. 3. Track the reply.</p>
+<p><b>Notes, limits and common mistakes:</b> Ticket replies appear in this screen.</p></section><section class="page" id="help-subscription"><h2>Subscription</h2>
+<p class="role"><b>Who can use it:</b> Owner</p>
+<p><b>What it does and why:</b> Shows the plan and asks DineFlow to change it.</p>
+<figure><img src="screens/help-subscription.png" alt="Subscription screen"><figcaption>Subscription as it looks in the running app. Passwords and tokens are never shown.</figcaption></figure>
+<p><b>How to use it:</b> Steps: 1. Open Subscription. 2. Choose a plan and send a request. 3. Pay the invoice when it appears.</p>
+<p><b>Notes, limits and common mistakes:</b> A request never changes the plan by itself. DineFlow staff approve it and paying confirms it.</p></section><section class="page" id="workflows"><h2>End-to-end workflows</h2>
+<h3>1. Set up a restaurant from scratch</h3><ol><li>Create the workspace from the sign-in page (New restaurant: Create your workspace).</li><li>Settings &gt; Restaurant: name, branch, address, hours.</li><li>Settings &gt; Taxes and charges: VAT % and any service charge.</li></ol>
+<h3>2. Staff onboarding</h3><ol><li>Settings &gt; Staff: add each waiter and kitchen user with a role.</li><li>On a shared device, enrol it for PIN sign-in, then set each person's PIN (4 to 6 digits).</li><li>Five wrong PINs lock that person until the owner sets a new one.</li></ol>
+<h3>3. Menu and QR setup</h3><ol><li>Menu editor: add categories and dishes with photos and prices.</li><li>Mark allergens for each dish, or tick 'checked' when there are none.</li><li>QR management: create a code for each table and print it.</li></ol>
+<h3>4. AI Waiter configuration</h3><ol><li>AI Waiter: set behaviour and instructions.</li><li>Use the playground to test. Publish when satisfied.</li><li>Live AI quality is not yet measured on a real model. A provider key is needed first.</li></ol>
+<h3>5. Customer ordering</h3><ol><li>The guest scans the table QR code and sees the menu.</li><li>The guest adds items, optionally with the AI waiter, and sends the order.</li><li>The order appears on Kitchen display and Order tracking.</li></ol>
+<h3>6. Kitchen operations</h3><ol><li>Kitchen display: dishes go Pending, Preparing, Ready, Served.</li><li>Order tracking shows the whole order.</li></ol>
+<h3>7. Billing and payment</h3><ol><li>The guest asks for the bill, or staff open Cashier.</li><li>Record cash, or a test online payment. Online payments go through the owner's own payment store (Settings &gt; Payments).</li><li>Close the table. The bill is then fixed.</li></ol>
+<h3>8. Reporting</h3><ol><li>Daily report for sales. Reviews for guest feedback. Activity log for who did what.</li></ol>
+<h3>9. Renewal and suspension</h3><ol><li>Help &gt; Subscription: send a plan request. DineFlow staff approve, you pay the invoice, staff then process it.</li><li>If DineFlow suspends a restaurant, staff cannot sign in until it is reactivated. Ask DineFlow support.</li></ol></section><section class="page" id="status"><h2>Status: implemented, incomplete, deferred</h2>
+<table><tr><th>Status</th><th>Features</th></tr>
+<tr><td>Implemented</td><td>Overview, Table floor, Take order, Kitchen display, Order tracking, Cashier, Order history, Cancel and refund, Menu editor, Offers, Coupons, QR management, Settings (restaurant, charges, customisation, payments, staff), Daily report, Reviews, Notifications, Activity log, Support tickets, Subscription request, PIN sign-in on shared devices.</td></tr>
+<tr><td>Incomplete (built, not finished)</td><td>AI Waiter (needs a provider key and live testing), SMS and WhatsApp follow-up, online payment (needs the owner's sandbox credentials).</td></tr>
+<tr><td>Deferred (not in this version)</td><td>Embeds, loyalty, CRM, custom roles, multi-branch, WordPress plugin, database-level isolation, stock and expense screens.</td></tr></table></section></body></html>
