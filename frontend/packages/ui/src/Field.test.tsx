@@ -8,12 +8,12 @@ describe("Field password toggle", () => {
     const input = screen.getByLabelText("Password") as HTMLInputElement;
     expect(input.type).toBe("password");
 
-    const toggle = screen.getByRole("button", { name: "Show password" });
+    const toggle = screen.getByRole("button", { name: "Show characters" });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(toggle);
 
     expect(input.type).toBe("text");
-    expect(screen.getByRole("button", { name: "Hide password" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Hide characters" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("Password")).toBe(input);
   });
 

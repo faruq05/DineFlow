@@ -40,7 +40,8 @@ export function Field({ label, hint, error, className, id, type, ...rest }: Fiel
             type="button"
             onClick={() => setShown((v) => !v)}
             aria-pressed={shown}
-            aria-label={shown ? tr("Hide password") : tr("Show password")}
+            aria-label={shown ? tr("Hide characters") : tr("Show characters")}
+            aria-controls={fid}
             className="absolute inset-y-0 right-1 my-auto grid size-9 cursor-pointer place-items-center rounded-full text-muted transition hover:bg-fg/8 hover:text-fg focus-visible:outline-2 focus-visible:outline-primary"
           >
             <Icon name={shown ? "eyeOff" : "eye"} size={18} />
