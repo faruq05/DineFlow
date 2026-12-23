@@ -8,6 +8,9 @@
 	header {
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
+		# Everything comes from our own hosts. Styles may be inline (themes and charts set them);
+		# dish photos are served from the ordering host.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://{$ORDER_DOMAIN}; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		Strict-Transport-Security "max-age=31536000"
 		Referrer-Policy {args[0]}
 		-Server
