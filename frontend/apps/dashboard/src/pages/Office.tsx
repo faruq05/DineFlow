@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { formatMoney } from "@dineflow/mocks";
 import { Badge, Button, Card, Icon, cx, type IconName } from "@dineflow/ui";
 import { api, type ApiOrder, type ServiceRequest } from "../api";
-import { DayBars, DishThumb, Empty, PageHeader, Panel, Pills, ShareBars, Stat, Stats, clock, minutesSince, tableNo, today, useAction, useDishes, useLoad, type Daily } from "../kit";
+import { DayBars, DishThumb, Empty, PageHeader, Panel, Pills, ShareBars, Stat, Stats, ToneBars, clock, minutesSince, tableNo, today, useAction, useDishes, useLoad, type Daily } from "../kit";
 
 export function Report() {
   const [date, setDate] = useState(today);
@@ -31,7 +31,7 @@ export function Report() {
               <DayBars days={r.week} selected={r.date} className="h-72" allLabels />
             </Panel>
             <Panel title={tr("How guests paid")}>
-              <ShareBars rows={(["cash", "card", "online"] as const).map((m) => ({ label: tr(m), value: r.paid[m], shown: formatMoney(r.paid[m]) }))} />
+              <ToneBars rows={(["cash", "card", "online"] as const).map((m) => ({ label: tr(m), value: r.paid[m], shown: formatMoney(r.paid[m]), tone: m === "cash" ? "success" : m === "card" ? "primary" : "accent" }))} />
               <p className="mt-4 text-xs text-muted">{tr("Online is the test gateway for now.")}</p>
               <dl className="mt-4 grid gap-2 border-t border-line pt-4 text-sm">
                 {[...r.charges.map((c) => [`${tr(c.name)} (${c.rate_bps / 100}%)`, c.amount] as const), [tr("Refunded"), r.refunded] as const].map(([k, v]) => (
