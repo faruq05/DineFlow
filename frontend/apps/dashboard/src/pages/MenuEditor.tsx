@@ -42,7 +42,7 @@ export function MenuEditor({ owner }: { owner: boolean }) {
     if (ok) { setCat(0); await reload(); }
   }
   async function toggle(d: Dish) {
-    await run(() => api(`/dashboard/menu/items/${d.id}`, { method: "POST", body: { is_available: !d.is_available } }), d.is_available ? `${d.name_en} marked sold out` : `${d.name_en} is back`);
+    await run(() => api(`/dashboard/menu/items/${d.id}`, { method: "POST", body: { is_available: !d.is_available } }), d.is_available ? tr("{0} marked sold out", d.name_en) : tr("{0} is back", d.name_en));
     await reload();
   }
 

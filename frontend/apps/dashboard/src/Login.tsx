@@ -95,7 +95,7 @@ export function Frame({ title, subtitle, children }: { title: string; subtitle: 
           <p className="max-w-lg font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-5xl">{tr("Run the whole floor from one screen.")}</p>
           <ul className="mt-6 hidden max-w-xl gap-3 lg:grid">
             {([["qr", "Guests order from a QR code on their table"], ["flame", "Orders reach the kitchen at once"], ["bill", "Bills, cash and card settle in one place"]] as const).map(([icon, text]) => (
-              <li key={text} className="flex items-center gap-3 text-sm"><span className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur"><Icon name={icon} size={16} /></span>{text}</li>
+              <li key={text} className="flex items-center gap-3 text-sm"><span className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur"><Icon name={icon} size={16} /></span>{tr(text)}</li>
             ))}
           </ul>
         </div>
@@ -191,7 +191,7 @@ function Signup({ onDone, onBack }: { onDone: () => void; onBack: () => void }) 
     if (f.staffEmail.trim()) work.push(api("/dashboard/staff", { method: "POST", body: { name: f.staffName.trim() || "Staff", email: f.staffEmail.trim(), password: f.staffPassword, role: f.staffRole } }));
     const failed = (await Promise.allSettled(work)).filter((x) => x.status === "rejected").length;
     localStorage.removeItem(DRAFT);
-    if (failed) window.alert(`Your workspace is ready, but ${failed} setup step(s) did not finish. Check Settings and QR management.`);
+    if (failed) window.alert(tr("Your workspace is ready, but {0} setup step(s) did not finish. Check Settings and QR management.", failed));
     onDone();
   }
 

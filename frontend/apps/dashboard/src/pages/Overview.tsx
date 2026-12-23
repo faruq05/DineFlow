@@ -132,7 +132,7 @@ function Sales() {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <Panel title={tr("Sales, last 7 days")}>{r && <DayBars days={r.week} selected={r.date} />}</Panel>
       <Panel title={tr("Paid today by")}>
-        {r && <ShareBars rows={(["cash", "card", "online"] as const).map((m) => ({ label: m, value: r.paid[m], shown: formatMoney(r.paid[m]) }))} />}
+        {r && <ShareBars rows={(["cash", "card", "online"] as const).map((m) => ({ label: tr(m), value: r.paid[m], shown: formatMoney(r.paid[m]) }))} />}
       </Panel>
     </div>
   );

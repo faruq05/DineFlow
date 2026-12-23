@@ -24,7 +24,7 @@ const orbGradient = "radial-gradient(circle at 30% 25%, color-mix(in srgb, var(-
  * panel of structured results (cards, forms, steps) rather than plain text.
  * The "brain" is injected via `respond`, so a mock and a real AI provider are interchangeable.
  */
-export function Assistant({ title, note, greeting, intro, quickStarts, respond, loadHistory, placeholder = "Ask anything", storageKey = "dineflow.assistant", request }: {
+export function Assistant({ title, note, greeting, intro, quickStarts, respond, loadHistory, placeholder = tr("Ask anything"), storageKey = "dineflow.assistant", request }: {
   title: string; note: string; greeting: ReactNode; quickStarts: AssistantQuickStart[]; respond: AssistantRespond; placeholder?: string; storageKey?: string;
   /** Earlier turns to show when the panel opens, so a conversation survives closing it. */
   loadHistory?: AssistantHistory;
@@ -174,7 +174,7 @@ function Panel({ shown, title, note, greeting, intro, quickStarts, respond, load
         </div>
         <button type="button" onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={(e) => { const d = arrow(e); if (d) { e.preventDefault(); setPos(clampPos({ x: pos.x + d.x, y: pos.y + d.y }, size)); } }}
-          aria-label="Move assistant. Use arrow keys, hold Shift for bigger steps."
+          aria-label={tr("Move assistant. Use arrow keys, hold Shift for bigger steps.")}
           className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-grab"><Icon name="grip" size={18} /></button>
         <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={onClose} aria-label={tr("Minimize assistant")}
           className="grid size-8 place-items-center rounded-full text-muted hover:bg-fg/8 hover:text-fg cursor-pointer"><Icon name="close" size={16} /></button>

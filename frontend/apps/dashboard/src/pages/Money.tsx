@@ -144,7 +144,7 @@ export function Cancellations({ orders, refresh, owner }: { orders: ApiOrder[]; 
           {!chosen ? <p className="text-sm text-muted">{tr("No order can be cancelled right now. Orders that are ready or served stay on the bill.")}</p> : (
             <>
               <Select label={tr("Order")} value={chosen.id} onChange={setId} options={open.map((o) => ({ value: o.id, label: tr("{0} · Table {1} · {2} · {3}", o.number, tableNo(o.table), o.status, formatMoney(o.totals.total)) }))} />
-              <Select label={tr("Reason")} value={reason} onChange={setReason} options={REASONS.map((r) => ({ value: r, label: r }))} />
+              <Select label={tr("Reason")} value={reason} onChange={setReason} options={REASONS.map((r) => ({ value: r, label: tr(r) }))} />
               {chosen.payment_status === "Paid" && <p role="status" className="text-sm text-warning">{tr("This order is paid. Refund it first, then cancel.")}</p>}
               <Button variant="danger" size="lg" loading={busy} disabled={chosen.payment_status === "Paid"} onClick={() => void cancel()}>{tr("Cancel order")}</Button>
             </>
