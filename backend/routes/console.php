@@ -31,6 +31,9 @@ Artisan::command('dineflow:assistant-purge', function () {
 
 Schedule::command('dineflow:assistant-purge')->dailyAt('21:00')->withoutOverlapping();
 
+// Expired sign-in tokens are only dead rows.
+Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('21:30')->withoutOverlapping();
+
 // Late morning in Bangladesh.
 Schedule::command('dineflow:follow-ups')->dailyAt('05:00')->withoutOverlapping();
 

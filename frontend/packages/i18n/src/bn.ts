@@ -1053,4 +1053,5 @@ export const bn: Record<string, string> = {
   "Terms": "শর্তাবলি",
   "Privacy": "গোপনীয়তা",
   "Refunds": "রিফান্ড",
+  "Your sign-in ended. Please sign in again.": "আপনার সাইন-ইনের মেয়াদ শেষ হয়েছে। আবার সাইন ইন করুন।",
 };

@@ -7,14 +7,28 @@ import type { OrderStatus, PaymentStatus } from "@dineflow/mocks";
 const KEY = "dineflow.staff.token";
 export const session = {
   get: () => localStorage.getItem(KEY),
-  set: (t: string | null) => (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY)),
+  set: (t: string | null) => {
+    if (!t) return localStorage.removeItem(KEY);
+    sessionStorage.removeItem(ENDED);
+    localStorage.setItem(KEY, t);
+  },
 };
 
+/** Set when a sign-in was ended by the server, until the next sign-in. */
+export const ENDED = "dineflow.staff.ended";
 export { ApiError, newKey } from "@dineflow/api-client";
 const inner = createApi(session.get);
 /** The server writes its messages in English; a message with a Bangla entry is shown in Bangla. */
 export const api: typeof inner = async (path, init) => {
-  try { return await inner(path, init); } catch (e) { throw e instanceof ApiError ? new ApiError(e.status, tr(e.message)) : e; }
+  try { return await inner(path, init); } catch (e) {
+    // The sign-in ran out or was revoked: back to the sign-in screen, which says why.
+    if (e instanceof ApiError && e.status === 401 && session.get()) {
+      session.set(null);
+      sessionStorage.setItem(ENDED, "1");
+      window.location.reload();
+    }
+    throw e instanceof ApiError ? new ApiError(e.status, tr(e.message)) : e;
+  }
 };
 
 export type { Totals } from "@dineflow/mocks";

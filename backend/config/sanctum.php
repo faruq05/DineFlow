@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Every sign-in ends after 30 days, then the person signs in again. PIN (16 h) and platform
+    // (12 h) tokens carry their own shorter expiry.
+    'expiration' => 60 * 24 * 30,
 
     /*
     |--------------------------------------------------------------------------

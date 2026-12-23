@@ -1,7 +1,7 @@
 import { tr } from "@dineflow/i18n";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, Card, Field, Icon, LangSwitch, Photo, cx, scene } from "@dineflow/ui";
-import { api, session } from "./api";
+import { ENDED, api, session } from "./api";
 import { Enrol, PinSignIn, deviceToken } from "./PinLogin";
 
 export function Login({ onDone }: { onDone: () => void }) {
@@ -103,6 +103,7 @@ export function Frame({ title, subtitle, children }: { title: string; subtitle: 
       <div className="relative -mt-8 grid content-center rounded-t-[1.75rem] bg-bg px-4 py-8 lg:mt-0 lg:rounded-none lg:p-12">
         <div className="mx-auto w-full max-w-md">
           <div className="mb-4 flex justify-end"><LangSwitch /></div>
+          {sessionStorage.getItem(ENDED) && <p role="status" className="mb-4 rounded-md border border-line bg-low p-3 text-sm">{tr("Your sign-in ended. Please sign in again.")}</p>}
           <h1 className="text-3xl">{title}</h1>
           <p className="mb-5 mt-1 text-sm text-muted">{subtitle}</p>
           {children}
