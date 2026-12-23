@@ -10,3 +10,6 @@ How it works: the apps listen on all addresses and send `/api` to the backend th
 QR links use `CUSTOMER_APP_URL`; while that still says localhost, the backend swaps in `LAN_HOST` (set by the launcher) or the private
 address the dashboard was opened on (`App\Support\Config\CustomerUrl`). A real `CUSTOMER_APP_URL` is never overridden.
 Existing printed codes keep the address they were made with; make new ones (or rotate) after the address changes.
+
+## Testing from outside the building (optional)
+For a phone on mobile data, or a tester elsewhere, use `scripts\DineFlow-Public.bat`: it gives free public links for the guest app and dashboard. See [PUBLIC_TESTING.md](PUBLIC_TESTING.md). Links change each run, and the Platform Admin is only included if you say so.

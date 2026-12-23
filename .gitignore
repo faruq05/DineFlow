@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 backups/
 docker/prod/.env
+scripts/public-tunnel.local.txt
+scripts/public-credentials.local.txt

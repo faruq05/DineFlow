@@ -10,6 +10,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Photos shared by both apps (frontend/public); credits are in CREDITS.md.
   publicDir: "../../public",
-  server: { host: true, port: 5174, proxy: { "/api": api, "/storage": api } },
+  server: { host: true, port: 5174, allowedHosts: [".trycloudflare.com"], proxy: { "/api": api, "/storage": api } },
   test: { environment: "jsdom", globals: true, setupFiles: [] },
 });
