@@ -1127,4 +1127,12 @@ export const bn: Record<string, string> = {
   "Customize appearance": "চেহারা সাজান",
   "Customize": "সাজান",
   "Changes apply instantly across the whole app and are saved on this device. In production the restaurant's saved theme is the default.": "পরিবর্তন সঙ্গে সঙ্গে পুরো অ্যাপে প্রযোজ্য হয় এবং এই ডিভাইসে থাকে। চালু অবস্থায় রেস্তোরাঁর সংরক্ষিত থিমই মূল থিম।",
+  "Online payment turned on": "অনলাইন পেমেন্ট চালু করা হয়েছে",
+  "Online payment turned off": "অনলাইন পেমেন্ট বন্ধ করা হয়েছে",
+  "Guest online payment": "অতিথির অনলাইন পেমেন্ট",
+  "On. Guests can pay online if a payment method is set up.": "চালু। পেমেন্ট পদ্ধতি সেট করা থাকলে অতিথিরা অনলাইনে পেমেন্ট করতে পারবেন।",
+  "Off. Guests pay at the restaurant only.": "বন্ধ। অতিথিরা শুধু রেস্তোরাঁয় পেমেন্ট করবেন।",
+  "Turned online payment on": "অনলাইন পেমেন্ট চালু করেছেন",
+  "Turned online payment off": "অনলাইন পেমেন্ট বন্ধ করেছেন",
+  "Online payment is turned off by DineFlow. Guests pay at the restaurant. Ask DineFlow support to turn it on.": "DineFlow অনলাইন পেমেন্ট বন্ধ রেখেছে। অতিথিরা রেস্তোরাঁয় পেমেন্ট করবেন। চালু করতে DineFlow সাপোর্টকে বলুন।",
 };

@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
  * @property string $status active or suspended; set explicitly, never mass-assigned
  * @property ?Carbon $suspended_at
  * @property ?string $suspended_reason
+ * @property bool $online_payments_enabled set by DineFlow staff only, never mass-assigned
  */
 class Tenant extends Model
 {
@@ -24,7 +25,7 @@ class Tenant extends Model
 
     public const PROFILE = ['branch', 'address', 'hours', 'tagline', 'tagline_bn'];
 
-    protected $casts = ['settings' => 'array', 'suspended_at' => 'datetime'];
+    protected $casts = ['settings' => 'array', 'suspended_at' => 'datetime', 'online_payments_enabled' => 'boolean'];
 
     protected static function booted(): void
     {

@@ -14,6 +14,7 @@ function paidSetup(): array
 {
     $pw = 'pw-'.bin2hex(random_bytes(6));
     $s = dinerSetup();
+    onlinePayments(true);
     test()->putJson('/api/v1/dashboard/payment-account', ['store_id' => 'shop', 'store_password' => $pw, 'is_sandbox' => true, 'is_active' => true], $s['h'])->assertOk()->assertJsonMissing(['store_password' => $pw]);
 
     return $s + ['pw' => $pw];

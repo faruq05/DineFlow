@@ -24,6 +24,12 @@ function staffHeaders(string $role, string $slug = 'urban-plate'): array
     return ['Authorization' => 'Bearer '.$user->createToken('t')->plainTextToken];
 }
 
+/** DineFlow's per-restaurant switch. */
+function onlinePayments(bool $on): void
+{
+    Tenant::where('slug', 'urban-plate')->update(['online_payments_enabled' => $on]);
+}
+
 it('adds supplementary duty on the food subtotal and taxes it', function () {
     $s = dinerSetup();
     $this->patchJson('/api/v1/dashboard/settings', ['charges' => [
@@ -84,6 +90,7 @@ function serve(array $s, string $orderId): void
 
 it('pays the whole table bill at once, including what was ordered later', function () {
     $s = dinerSetup();
+    onlinePayments(true);
     $first = placeOrder($s, 'key-whole-0001');
     serve($s, $first['id']);
     $this->travel(2)->minutes(); // one code a minute per phone
@@ -108,6 +115,7 @@ it('pays the whole table bill at once, including what was ordered later', functi
 
 it('marks an online payment paid only after server confirmation, then allows refund before cancel', function () {
     $s = dinerSetup();
+    onlinePayments(true);
     $order = placeOrder($s, 'key-bill-0002');
     $base = "/api/v1/t/{$s['token']}/orders/{$order['id']}";
     $headers = ['X-Track-Token' => $order['track'], 'Idempotency-Key' => 'pay-000000001'];
@@ -260,4 +268,22 @@ it('keeps a table history that staff see and other restaurants do not', function
     $this->getJson('/api/v1/dashboard/orders/history?date=2001-01-01', $a['h'])->assertOk()->assertJsonCount(0, 'data');
     $this->getJson('/api/v1/dashboard/orders/history', $b['h'])->assertOk()->assertJsonCount(0, 'data');
     $this->getJson('/api/v1/dashboard/orders/history', staffHeaders('kitchen'))->assertForbidden();
+});
+
+it('refuses guest online payment while DineFlow has it switched off', function () {
+    $s = dinerSetup();
+    $order = placeOrder($s, 'key-off-0001');
+    serve($s, $order['id']);
+    $base = "/api/v1/t/{$s['token']}/orders/{$order['id']}";
+    $headers = ['X-Track-Token' => $order['track'], 'Idempotency-Key' => 'pay-off-000001'];
+    onlinePayments(false);
+
+    $this->getJson("/api/v1/t/{$s['token']}")->assertOk()->assertJsonPath('online_payments', false);
+    $this->postJson("$base/payments", [], $headers)->assertNotFound();
+
+    onlinePayments(true);
+    $this->getJson("/api/v1/t/{$s['token']}")->assertJsonPath('online_payments', true);
+    $payment = $this->postJson("$base/payments", [], $headers)->assertCreated()->json('payment.id');
+    onlinePayments(false);
+    $this->postJson("$base/payments/$payment/confirm", ['outcome' => 'success'], $headers)->assertNotFound();
 });

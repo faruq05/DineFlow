@@ -1,7 +1,7 @@
 import { localeFor, tr } from "@dineflow/i18n";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button, Card, Field, Select, Sheet } from "@dineflow/ui";
+import { Badge, Button, Card, Field, Select, Sheet, Switch } from "@dineflow/ui";
 import { api } from "../api";
 import type { Detail } from "../types";
 import { DailyChart, Empty, NotTracked, PageHeader, Panel, Pills, ShareBars, Stat, ToneBars, Stats, StatusBadge, ago, flagText, money, num, periodItems, rulesText, trendText, useAction, useCan, useLoad, type Days } from "../kit";
@@ -42,6 +42,7 @@ export function RestaurantPage() {
   const statusRows = STATUSES.filter((s) => data.orders_by_status[s]).map((s) => ({ label: tr(s), value: data.orders_by_status[s]!, shown: num(data.orders_by_status[s]!), tone: STATUS_TONE[s] ?? "primary" }));
 
   const activate = () => void run(async () => { await api(`/platform/restaurants/${id}/activate`, { method: "POST" }); await reload(); }, tr("Restaurant activated"));
+  const setOnline = (enabled: boolean) => void run(async () => { await api(`/platform/restaurants/${id}/online-payments`, { method: "PUT", body: { enabled } }); await reload(); }, enabled ? tr("Online payment turned on") : tr("Online payment turned off"));
   const invite = () => void run(async () => {
     const r = await api<{ data: { invite_sent: boolean } }>(`/platform/restaurants/${id}/invitation`, { method: "POST" });
     if (!r.data.invite_sent) throw new Error(tr("The email could not be sent. Check the mail settings and try again."));
@@ -70,6 +71,15 @@ export function RestaurantPage() {
           <p className="mt-1 text-muted">{tr("Staff are signed out and guests cannot order. Nothing was deleted.")}</p>
         </Card>
       )}
+      <Card className="mb-4 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+        <div>
+          <p className="font-semibold">{tr("Guest online payment")}</p>
+          <p className="mt-1 text-muted">{data.online_payments_enabled ? tr("On. Guests can pay online if a payment method is set up.") : tr("Off. Guests pay at the restaurant only.")}</p>
+        </div>
+        {can("restaurants.manage")
+          ? <Switch label={tr("Guest online payment")} checked={data.online_payments_enabled} onChange={(v) => { if (!busy) setOnline(v); }} />
+          : <Badge tone={data.online_payments_enabled ? "success" : "warning"}>{data.online_payments_enabled ? tr("On") : tr("Off")}</Badge>}
+      </Card>
       {can("plans.view") && <div className="mb-4"><BillingPanel restaurant={{ id: data.id, name: data.name }} /></div>}
       {data.flags.length > 0 && (
         <Card role="status" className="mb-4 border-warning/40 bg-warning/8 p-4 text-sm">

@@ -139,6 +139,7 @@ Route::prefix('v1')->group(function () {
                 Route::patch('restaurants/{restaurant}', [RestaurantController::class, 'update']);
                 Route::post('restaurants/{restaurant}/suspend', [RestaurantController::class, 'suspend']);
                 Route::post('restaurants/{restaurant}/activate', [RestaurantController::class, 'activate']);
+                Route::put('restaurants/{restaurant}/online-payments', [RestaurantController::class, 'onlinePayments']);
                 Route::post('restaurants/{restaurant}/invitation', [RestaurantController::class, 'invitation'])->middleware('throttle:10,1,platform-invite');
             });
             Route::middleware('platform.can:plans.view')->group(function () {

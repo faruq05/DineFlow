@@ -52,3 +52,7 @@ Separate from restaurant staff. `POST /platform/auth/login` (`throttle 5/min`) a
 - `POST /platform/restaurants` (name, owner_name, owner_email, currency, timezone, locale): creates the restaurant and owner; the owner gets an emailed link to choose a password, none is shown. `PATCH /platform/restaurants/{id}` (name, timezone, locale; currency is fixed). `POST …/suspend` (`reason`) signs staff out and blocks staff and guests; `POST …/activate`; `POST …/invitation` re-sends the password link.
 - `GET /platform/activity`: the latest 200 platform actions.
 - Sales = total of non-cancelled orders, same as the restaurant's daily report. Days follow `PLATFORM_TIMEZONE` (default Asia/Dhaka).
+
+## Guest online payment switch
+
+`PUT /api/v1/platform/restaurants/{restaurant}/online-payments` with `{"enabled": true|false}` (permission `restaurants.manage`). Off by default for every restaurant. While off, guest payment start and confirm answer 404 and `online_payments` is false. Payments already opened with SSLCommerz are still recorded from its notices, and refunds still work.

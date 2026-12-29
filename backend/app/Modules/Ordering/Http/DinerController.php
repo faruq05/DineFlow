@@ -50,7 +50,7 @@ class DinerController extends Controller
                 'theme' => $restaurant->theme(),
                 ...$restaurant->profile(),
             ],
-            'online_payments' => ! $gateway instanceof DisabledPaymentGateway,
+            'online_payments' => $restaurant->online_payments_enabled && ! $gateway instanceof DisabledPaymentGateway,
             'test_payments' => $gateway->isTest(),
         ]);
     }
@@ -145,15 +145,23 @@ class DinerController extends Controller
     /** Starts a phone payment for everything the table still owes. It is not paid until confirmed server-side. */
     public function pay(Request $request, BillingService $billing, string $token, string $order): JsonResponse
     {
+        $this->requireOnlinePayments();
         $model = $this->tracked($request, $order);
         $payment = $billing->startOnline($model, Idempotency::key($request), CustomerUrl::base($request).'/t/'.$token);
 
         return response()->json(['payment' => BillingService::payload($payment), 'redirect_url' => $payment->redirect_url], 201);
     }
 
+    /** DineFlow switches online payment on or off for each restaurant. */
+    private function requireOnlinePayments(): void
+    {
+        abort_unless($this->context->get()->online_payments_enabled, 404, 'Online payment is not available. Please pay at the restaurant.');
+    }
+
     /** Stands in for the provider's callback while only the test gateway exists. */
     public function confirmPayment(Request $request, BillingService $billing, PaymentGateway $gateway, string $token, string $order, string $payment): JsonResponse
     {
+        $this->requireOnlinePayments();
         abort_unless($gateway->isTest(), 404);
         $model = $this->tracked($request, $order);
         $callback = $request->validate(['outcome' => ['required', 'in:success,failure']]);

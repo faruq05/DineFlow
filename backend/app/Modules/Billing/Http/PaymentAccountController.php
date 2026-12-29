@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Billing\Models\PaymentAccount;
 use App\Modules\Platform\Vault;
 use App\Support\SslCommerz\SslCommerzFailed;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +25,7 @@ class PaymentAccountController extends Controller
             'is_sandbox' => $account->is_sandbox ?? true,
             'is_active' => $account->is_active ?? false,
             'available' => Vault::ready() && config('dineflow.drivers.payment') !== 'none',
+            'enabled_by_platform' => (bool) app(TenantContext::class)->get()?->online_payments_enabled,
             'ipn_url' => rtrim((string) config('app.url'), '/').'/api/v1/webhooks/sslcommerz/ipn',
         ]]);
     }

@@ -14,6 +14,8 @@ const ACTIONS: Record<string, string> = {
   restaurant_updated: "Edited the restaurant",
   restaurant_suspended: "Suspended the restaurant",
   restaurant_activated: "Activated the restaurant",
+  online_payments_enabled: "Turned online payment on",
+  online_payments_disabled: "Turned online payment off",
   owner_invited: "Sent the owner a password link",
   role_created: "Created a role",
   role_updated: "Changed a role",
