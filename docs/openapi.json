@@ -3617,6 +3617,32 @@
                 }
             }
         },
+        "/api/v1/platform/restaurants/{restaurant}/online-payments": {
+            "put": {
+                "operationId": "put_platform_restaurants_restaurant_online_payments",
+                "summary": "RestaurantController@onlinePayments",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "restaurant",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/restaurants/{restaurant}/suspend": {
             "post": {
                 "operationId": "post_platform_restaurants_restaurant_suspend",
