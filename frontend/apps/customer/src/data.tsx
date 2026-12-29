@@ -15,6 +15,8 @@ export interface MenuData {
   profile: Profile;
   /** True while only the test payment gateway exists. */
   testPayments: boolean;
+  /** True where a one-time code confirms the guest's phone before ordering. */
+  otpRequired: boolean;
   /** False where the restaurant only takes money at the table. */
   onlinePayments: boolean;
   menu: MenuItem[];
@@ -37,6 +39,7 @@ interface ApiTable {
   restaurant: { name: string; currency: string; locale: string; charges: Charge[]; theme: ThemePatch | null } & Profile;
   test_payments: boolean;
   online_payments: boolean;
+  otp_required: boolean;
 }
 interface ApiMenu {
   categories: { name: string; name_bn: string | null; items: {
@@ -86,6 +89,7 @@ export async function loadMenu(token: string): Promise<MenuData> {
     profile: { branch: r.branch, address: r.address, hours: r.hours, tagline: (getLang() === "bn" && r.tagline_bn) || r.tagline },
     testPayments: info.test_payments,
     onlinePayments: info.online_payments,
+    otpRequired: info.otp_required,
     theme: r.theme,
     ...toMenu(data),
   };

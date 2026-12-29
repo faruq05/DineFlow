@@ -43,7 +43,7 @@ export interface LogRow { id: number; at: string; actor: string; action: string;
 
 export interface Detail extends Restaurant {
   timezone: string; locale: string; profile: Record<string, string | null>;
-  suspended_at: string | null; suspended_reason: string | null; online_payments_enabled: boolean;
+  suspended_at: string | null; suspended_reason: string | null; online_payments_enabled: boolean; otp_enabled: boolean;
   owners: { name: string; email: string }[];
   staff_by_role: { owner: number; waiter: number; kitchen: number };
   items_available: number; tables_with_qr: number; sales_all: number;

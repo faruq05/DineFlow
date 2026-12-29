@@ -3643,6 +3643,32 @@
                 }
             }
         },
+        "/api/v1/platform/restaurants/{restaurant}/otp": {
+            "put": {
+                "operationId": "put_platform_restaurants_restaurant_otp",
+                "summary": "RestaurantController@otp",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "restaurant",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/restaurants/{restaurant}/suspend": {
             "post": {
                 "operationId": "post_platform_restaurants_restaurant_suspend",

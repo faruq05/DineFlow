@@ -56,3 +56,7 @@ Separate from restaurant staff. `POST /platform/auth/login` (`throttle 5/min`) a
 ## Guest online payment switch
 
 `PUT /api/v1/platform/restaurants/{restaurant}/online-payments` with `{"enabled": true|false}` (permission `restaurants.manage`). Off by default for every restaurant. While off, guest payment start and confirm answer 404 and `online_payments` is false. Payments already opened with SSLCommerz are still recorded from its notices, and refunds still work.
+
+## Guest phone code (OTP) switch
+
+`PUT /api/v1/platform/restaurants/{restaurant}/otp` with `{"enabled": true|false}` (permission `restaurants.manage`). Off by default. While off, `otp_required` is false, the code endpoints answer 404, `verification_token` is not needed to order, and each table is limited to 15 orders in 10 minutes.

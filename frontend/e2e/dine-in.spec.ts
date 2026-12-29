@@ -61,10 +61,7 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await diner.getByRole("button", { name: "Continue to billing" }).click();
     await diner.getByLabel("Full name").fill("E2E Guest");
     await diner.getByLabel("Mobile number").fill(`017${String(Date.now()).slice(-8)}`); // a new number each run: codes are capped per phone
-    await diner.getByRole("button", { name: "Send verification code" }).click();
-    const code = /Your code is (\d{6})/.exec((await diner.getByText(/Your code is \d{6}/).textContent()) ?? "")?.[1] ?? "";
-    await diner.getByLabel("6-digit code").fill(code);
-    await diner.getByRole("button", { name: "Verify and confirm order" }).click();
+    await diner.getByRole("button", { name: "Confirm order", exact: true }).click(); // no phone code unless DineFlow turns it on
     await expect(diner.getByText("Waiting for the restaurant to accept it.")).toBeVisible();
   });
 
@@ -104,7 +101,7 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await expect(diner.getByText("Enjoy your meal!")).toBeVisible();
   });
 
-  await test.step("diner orders more without a new code", async () => {
+  await test.step("diner orders more", async () => {
     await diner.getByRole("button", { name: "Order more" }).click();
     await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
     await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
@@ -223,10 +220,7 @@ test("a coupon made in the admin lowers the guest's bill, once", async ({ browse
   await diner.getByRole("button", { name: "Apply" }).click();
   await expect(diner.getByText("Coupon WELCOME10 applied")).toBeVisible();
   await expect(diner.getByText("−৳25")).toBeVisible();
-  await diner.getByRole("button", { name: "Send verification code" }).click();
-  const code = /Your code is (\d{6})/.exec((await diner.getByText(/Your code is \d{6}/).textContent()) ?? "")?.[1] ?? "";
-  await diner.getByLabel("6-digit code").fill(code);
-  await diner.getByRole("button", { name: "Verify and confirm order" }).click();
+  await diner.getByRole("button", { name: "Confirm order", exact: true }).click();
   await expect(diner.getByText("Waiting for the restaurant to accept it.")).toBeVisible();
   await expect(diner.getByText("−৳25").first()).toBeVisible();
 

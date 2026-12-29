@@ -26,6 +26,7 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 /** Public diner API under /api/v1/t/{token}. Tenant and table come from the token. */
@@ -52,6 +53,7 @@ class DinerController extends Controller
             ],
             'online_payments' => $restaurant->online_payments_enabled && ! $gateway instanceof DisabledPaymentGateway,
             'test_payments' => $gateway->isTest(),
+            'otp_required' => $restaurant->otp_enabled,
         ]);
     }
 
@@ -78,6 +80,7 @@ class DinerController extends Controller
 
     public function sendOtp(Request $request, OtpService $otp): JsonResponse
     {
+        $this->requireOtpOn();
         $this->normalisePhone($request);
         $phone = $request->validate(['phone' => self::PHONE])['phone'];
         $code = $otp->send($phone);
@@ -91,6 +94,7 @@ class DinerController extends Controller
     /** Verifies the phone and records it on this guest, so the guest can place orders. */
     public function verifyOtp(Request $request, OtpService $otp): JsonResponse
     {
+        $this->requireOtpOn();
         $this->normalisePhone($request);
         $data = $request->validate(['phone' => self::PHONE, 'code' => ['required', 'digits:6']]);
         $token = $otp->verify($data['phone'], $data['code']);
@@ -105,11 +109,12 @@ class DinerController extends Controller
     {
         $this->normalisePhone($request);
         $key = Idempotency::key($request);
+        $otpOn = $this->context->get()->otp_enabled;
         // Items come from the guest's own cart lines (cart_line_ids), never from the body's `lines`.
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'phone' => self::PHONE,
-            'verification_token' => ['required', 'string', 'max:100'],
+            'verification_token' => [$otpOn ? 'required' : 'nullable', 'string', 'max:100'],
             'cart_line_ids' => ['required', 'array', 'min:1', 'max:40'],
             'cart_line_ids.*' => ['string', 'max:30'],
             'coupon' => ['nullable', 'string', 'max:20'],
@@ -117,11 +122,20 @@ class DinerController extends Controller
             'consent' => ['sometimes', 'boolean'],
         ]);
         $guest = $request->attributes->get('tableGuest');
-        abort_unless(
-            $guest->isVerifiedFor($data['phone']) && $otp->isVerified($data['phone'], $data['verification_token']),
-            403,
-            'Please verify your phone number first.',
-        );
+        if ($otpOn) {
+            abort_unless(
+                $guest->isVerifiedFor($data['phone']) && $otp->isVerified($data['phone'], $data['verification_token']),
+                403,
+                'Please verify your phone number first.',
+            );
+        } else {
+            // With no code to slow them down, one table cannot flood the kitchen.
+            abort_unless(
+                RateLimiter::attempt('order-without-code:'.$request->attributes->get('diningTable')->id, 15, fn () => true, 600),
+                429,
+                'Too many orders from this table. Please ask a member of staff.',
+            );
+        }
 
         $result = $placer->place($this->context->get(), $request->attributes->get('diningTable'), $key, $data, null, $guest->id);
 
@@ -150,6 +164,12 @@ class DinerController extends Controller
         $payment = $billing->startOnline($model, Idempotency::key($request), CustomerUrl::base($request).'/t/'.$token);
 
         return response()->json(['payment' => BillingService::payload($payment), 'redirect_url' => $payment->redirect_url], 201);
+    }
+
+    /** DineFlow switches the one-time code on or off for each restaurant. */
+    private function requireOtpOn(): void
+    {
+        abort_unless($this->context->get()->otp_enabled, 404, 'A code is not needed here. Just place your order.');
     }
 
     /** DineFlow switches online payment on or off for each restaurant. */

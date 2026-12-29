@@ -63,6 +63,7 @@ class RestaurantController extends Controller
             'suspended_at' => $tenant->suspended_at?->toIso8601String(),
             'suspended_reason' => $tenant->suspended_reason,
             'online_payments_enabled' => $tenant->online_payments_enabled,
+            'otp_enabled' => $tenant->otp_enabled,
             'owners' => User::query()->where('tenant_id', $tenant->id)->where('role', 'owner')->orderBy('id')->get(['name', 'email'])
                 ->map(fn (User $u) => ['name' => $u->name, 'email' => $u->email])->all(),
             'staff_by_role' => ['owner' => (int) ($roles['owner'] ?? 0), 'waiter' => (int) ($roles['waiter'] ?? 0), 'kitchen' => (int) ($roles['kitchen'] ?? 0)],
@@ -182,6 +183,20 @@ class RestaurantController extends Controller
         }
 
         return response()->json(['data' => ['id' => $tenant->public_id, 'online_payments_enabled' => $enabled]]);
+    }
+
+    /** Turns the guest phone code (OTP) on or off for one restaurant. */
+    public function otp(Request $request, string $restaurant): JsonResponse
+    {
+        $tenant = $this->find($restaurant);
+        $enabled = (bool) $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        if ($tenant->otp_enabled !== $enabled) {
+            $tenant->otp_enabled = $enabled;
+            $tenant->save();
+            Audit::record($request, $enabled ? 'otp_enabled' : 'otp_disabled', $tenant);
+        }
+
+        return response()->json(['data' => ['id' => $tenant->public_id, 'otp_enabled' => $enabled]]);
     }
 
     /** Sends the first owner a fresh link to choose a password (for a lost or expired invitation). */
