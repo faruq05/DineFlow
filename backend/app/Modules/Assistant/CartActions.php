@@ -153,6 +153,8 @@ final class CartActions
         $reduces = count($increases) !== count($quantities);
         $held = $quantities === [] ? Confirmation::classify($message) === 'no'
             : ($reduces ? ! OrderIntent::isRemoval($message) : (! $answered && OrderIntent::isHeld($message)));
+        // Naming a dish after "how hot do you like it?" is an answer about taste, not an order.
+        $held = $held || (! $reduces && ($last->events['asked_spice'] ?? false) && ! OrderIntent::isOrder($message));
         if ($held) {
             $c->update(['pending' => null]);
 

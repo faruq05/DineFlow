@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Public guest address while a tunnel runs (scripts/DineFlow-Public.ps1 sets it, then clears it).
+    'public_guest_url' => env('PUBLIC_GUEST_URL'),
+
     // Base URL of the customer web app. QR codes point to {customer_url}/t/{token}.
     'customer_url' => env('CUSTOMER_APP_URL', 'http://localhost:5173'),
 

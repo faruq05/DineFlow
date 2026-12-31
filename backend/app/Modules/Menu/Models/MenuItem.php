@@ -12,7 +12,7 @@ class MenuItem extends Model
     use BelongsToTenant;
 
     protected $fillable = [
-        'menu_category_id', 'name_en', 'name_bn', 'description_en',
+        'menu_category_id', 'name_en', 'name_bn', 'description_en', 'description_bn',
         'price_minor', 'is_available', 'sort_order', 'tags', 'options', 'emoji', 'calories', 'prep_minutes', 'allergens',
         'ingredients', 'spice_level', 'dietary', 'selling_point', 'is_recommended', 'popularity', 'allergens_checked', 'combo_items',
     ];

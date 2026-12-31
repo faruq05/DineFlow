@@ -73,6 +73,41 @@ class UrbanPlateSeeder extends Seeder
         ],
     ];
 
+    // Demo facts for the AI waiter: ingredients, how hot, and diet. Filled only where the owner has none.
+    private const DETAILS = [
+        'Chicken Wings' => [['chicken', 'chilli glaze', 'garlic'], 'hot', ['halal']],
+        'BBQ Wings' => [['chicken', 'barbecue sauce', 'celery', 'dip'], 'mild', ['halal']],
+        'Vegetable Spring Rolls' => [['cabbage', 'carrot', 'spring roll pastry', 'sweet chilli dip'], 'mild', ['vegetarian']],
+        'Beef Samosa' => [['beef', 'onion', 'samosa pastry', 'tamarind chutney'], 'medium', ['halal']],
+        'Thai Corn Soup' => [['sweet corn', 'spring onion', 'pepper'], 'mild', ['vegetarian', 'gluten-free']],
+        'Chicken Biryani' => [['basmati rice', 'chicken', 'yoghurt', 'spices', 'raita'], 'medium', ['halal']],
+        'Kacchi Biryani' => [['basmati rice', 'mutton', 'potato', 'saffron', 'spices'], 'medium', ['halal']],
+        'Vegetable Pulao' => [['rice', 'seasonal vegetables', 'ghee'], 'mild', ['vegetarian']],
+        'Egg Fried Rice' => [['rice', 'egg', 'peas', 'carrot', 'soy sauce'], 'mild', ['halal']],
+        'Prawn Fried Rice' => [['rice', 'prawns', 'spring onion', 'soy sauce'], 'mild', ['halal']],
+        'Chicken Chow Mein' => [['egg noodles', 'chicken', 'vegetables', 'soy sauce'], 'mild', ['halal']],
+        'Butter Chicken' => [['chicken', 'tomato', 'butter', 'cream', 'spices'], 'mild', ['halal']],
+        'Chicken Tikka Masala' => [['chicken', 'onion', 'tomato', 'yoghurt', 'spices'], 'medium', ['halal']],
+        'Chicken Korma' => [['chicken', 'yoghurt', 'cashew', 'cardamom'], 'mild', ['halal']],
+        'Grilled Fish' => [['fish', 'lemon', 'butter', 'greens'], 'none', ['halal', 'gluten-free']],
+        'Grilled Salmon' => [['salmon', 'green beans', 'lemon'], 'none', ['gluten-free']],
+        'Mixed Grill Platter' => [['chicken', 'beef kebab', 'vegetables', 'spices'], 'medium', ['halal']],
+        'Butter Naan' => [['wheat flour', 'butter', 'yeast'], 'none', ['vegetarian']],
+        'Garlic Naan' => [['wheat flour', 'garlic', 'coriander', 'butter'], 'none', ['vegetarian']],
+        'Beef Burger' => [['beef patty', 'cheddar', 'pickles', 'bun'], 'none', ['halal']],
+        'Double Cheese Burger' => [['beef patties', 'cheddar', 'burger sauce', 'bun'], 'none', ['halal']],
+        'Chicken Burger' => [['fried chicken', 'lettuce', 'garlic mayonnaise', 'bun'], 'mild', ['halal']],
+        'Margherita Pizza' => [['pizza dough', 'tomato', 'mozzarella', 'basil'], 'none', ['vegetarian']],
+        'BBQ Chicken Pizza' => [['pizza dough', 'smoked chicken', 'onion', 'mozzarella', 'barbecue sauce'], 'mild', ['halal']],
+        'Chocolate Brownie' => [['chocolate', 'flour', 'butter', 'egg', 'ice cream'], 'none', ['vegetarian']],
+        'Caramel Pudding' => [['milk', 'egg', 'sugar'], 'none', ['vegetarian', 'gluten-free']],
+        'Creme Brulee' => [['cream', 'egg yolk', 'vanilla', 'sugar'], 'none', ['vegetarian', 'gluten-free']],
+        'Fresh Lime Soda' => [['lime', 'soda water', 'sugar or salt'], 'none', ['vegetarian', 'gluten-free']],
+        'Iced Tea' => [['black tea', 'sugar', 'ice'], 'none', ['vegetarian', 'gluten-free']],
+        'Mango Lassi' => [['mango', 'yoghurt', 'sugar'], 'none', ['vegetarian', 'gluten-free']],
+        'Mint Lemonade' => [['lemon', 'mint', 'sugar', 'water'], 'none', ['vegetarian', 'gluten-free']],
+    ];
+
     private const BURGER_OPTIONS = [
         ['id' => 'patty', 'label' => 'Patty', 'required' => true, 'choices' => [
             ['id' => 'single', 'label' => 'Single', 'price_minor' => 0],
@@ -208,6 +243,10 @@ class UrbanPlateSeeder extends Seeder
                 $item->allergens ??= self::ALLERGENS[$en] ?? null;
                 $item->calories ??= $calories;
                 $item->prep_minutes ??= $minutes;
+                [$ingredients, $spice, $dietary] = self::DETAILS[$en];
+                $item->ingredients ??= $ingredients;
+                $item->spice_level ??= $spice;
+                $item->dietary ??= $dietary;
                 $item->image_path ??= $this->storePhoto($tenant, $photo);
                 $item->save();
             }

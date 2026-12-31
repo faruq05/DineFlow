@@ -326,7 +326,7 @@ class DemoPlatformSeeder extends Seeder
                 'vendor' => $vendor, 'description' => $description, 'amount_minor' => $amount, 'interval' => 'month',
                 'next_due_on' => $now->startOfMonth()->addMonth()->toDateString(), 'is_active' => true, 'created_by' => $tag, 'created_at' => $this->now, 'updated_at' => $this->now]);
             for ($m = 5; $m >= 0; $m--) {
-                $incurred = $now->subMonths($m)->startOfMonth();
+                $incurred = $now->startOfMonth()->subMonths($m);
                 $current = $m === 0;
                 $unpaid = $current && $key === 'salaries';
                 $this->expense($key, $description, $vendor, $amount, $incurred, $unpaid ? null : $incurred->addDays(3), $unpaid ? null : $this->accounts['Demo bank'], $recId);
@@ -335,11 +335,11 @@ class DemoPlatformSeeder extends Seeder
 
         // One-off costs, including AI and SMS bills for the usage page and an unpaid legal bill.
         for ($m = 5; $m >= 0; $m--) {
-            $incurred = $now->subMonths($m)->startOfMonth()->addDays(12);
+            $incurred = $now->startOfMonth()->subMonths($m)->addDays(12);
             $this->expense('ai', 'AI API bill (Gemini and Groq)', 'Google and Groq', mt_rand(250000, 340000), $incurred, $incurred->addDays(2), $this->accounts['Demo bank']);
             $this->expense('messaging', 'SMS credits', 'SMS provider (demo)', mt_rand(120000, 180000), $incurred->addDays(1), $incurred->addDays(1), $this->accounts['Demo bKash']);
         }
-        $this->expense('marketing', 'Eid campaign on Facebook and Instagram', 'Demo ads agency', 1500000, $now->subMonths(2)->startOfMonth()->addDays(5), $now->subMonths(2)->startOfMonth()->addDays(9), $this->accounts['Demo bank']);
+        $this->expense('marketing', 'Eid campaign on Facebook and Instagram', 'Demo ads agency', 1500000, $now->startOfMonth()->subMonths(2)->addDays(5), $now->startOfMonth()->subMonths(2)->addDays(9), $this->accounts['Demo bank']);
         $this->expense('office', 'Printer ink, paper and receipt rolls', 'Demo stationery', 250000, $now->subDays(15), $now->subDays(15), $this->accounts['Demo cash drawer']);
         $this->expense('other', 'Legal review of the terms of service', 'Demo law firm', 800000, $now->subDays(6), null, null);
     }
@@ -389,8 +389,8 @@ class DemoPlatformSeeder extends Seeder
         // A paid distribution for last quarter, split by holdings on the record date; and a declared one still waiting to be paid.
         $holdings = Ownership::holdingsOn($now->subMonths(3)->toDateString());
         $paidAmount = 1000000;
-        $distId = DB::table('platform_distributions')->insertGetId(['period_from' => $now->subMonths(5)->startOfMonth()->toDateString(),
-            'period_to' => $now->subMonths(3)->endOfMonth()->toDateString(), 'record_date' => $now->subMonths(3)->endOfMonth()->toDateString(),
+        $distId = DB::table('platform_distributions')->insertGetId(['period_from' => $now->startOfMonth()->subMonths(5)->toDateString(),
+            'period_to' => $now->startOfMonth()->subMonths(3)->endOfMonth()->toDateString(), 'record_date' => $now->startOfMonth()->subMonths(3)->endOfMonth()->toDateString(),
             'amount_minor' => $paidAmount, 'currency' => 'BDT', 'status' => 'paid', 'account_id' => $this->accounts['Demo bank'],
             'paid_on' => $now->subMonths(2)->toDateString(), 'created_by' => $tag, 'created_at' => $this->now, 'updated_at' => $this->now]);
         $payouts = [];
@@ -400,8 +400,8 @@ class DemoPlatformSeeder extends Seeder
         DB::table('platform_distribution_payouts')->insert($payouts);
 
         $declaredHoldings = Ownership::holdingsOn($now->toDateString());
-        $declaredId = DB::table('platform_distributions')->insertGetId(['period_from' => $now->subMonth()->startOfMonth()->toDateString(),
-            'period_to' => $now->subMonth()->endOfMonth()->toDateString(), 'record_date' => $now->toDateString(), 'amount_minor' => 500000, 'currency' => 'BDT',
+        $declaredId = DB::table('platform_distributions')->insertGetId(['period_from' => $now->startOfMonth()->subMonth()->toDateString(),
+            'period_to' => $now->startOfMonth()->subMonth()->endOfMonth()->toDateString(), 'record_date' => $now->toDateString(), 'amount_minor' => 500000, 'currency' => 'BDT',
             'status' => 'declared', 'created_by' => $tag, 'created_at' => $this->now, 'updated_at' => $this->now]);
         $declared = [];
         foreach (Ownership::split(500000, $declaredHoldings) as $holderId => $amount) {
@@ -411,15 +411,15 @@ class DemoPlatformSeeder extends Seeder
 
         // Commissions: a referral partner on revenue, and a fixed monthly fee for an onboarding agent.
         $percent = DB::table('platform_commission_agreements')->insertGetId(['recipient' => 'Demo referral partner (Dhaka Food Network)', 'type' => 'percent',
-            'basis' => 'revenue', 'rate_bp' => 1000, 'fixed_minor' => null, 'starts_on' => $now->subMonths(6)->startOfMonth()->toDateString(), 'ends_on' => null,
+            'basis' => 'revenue', 'rate_bp' => 1000, 'fixed_minor' => null, 'starts_on' => $now->startOfMonth()->subMonths(6)->toDateString(), 'ends_on' => null,
             'is_active' => true, 'created_by' => $tag, 'created_at' => $this->now, 'updated_at' => $this->now]);
         $fixed = DB::table('platform_commission_agreements')->insertGetId(['recipient' => 'Demo onboarding agent', 'type' => 'fixed', 'basis' => null,
-            'rate_bp' => null, 'fixed_minor' => 500000, 'starts_on' => $now->subMonths(6)->startOfMonth()->toDateString(), 'ends_on' => null,
+            'rate_bp' => null, 'fixed_minor' => 500000, 'starts_on' => $now->startOfMonth()->subMonths(6)->toDateString(), 'ends_on' => null,
             'is_active' => true, 'created_by' => $tag, 'created_at' => $this->now, 'updated_at' => $this->now]);
 
         $entries = [];
         for ($m = 5; $m >= 1; $m--) {
-            $from = $now->subMonths($m)->startOfMonth();
+            $from = $now->startOfMonth()->subMonths($m);
             $to = $from->endOfMonth();
             $earned = Recognition::byMonth($this->recognisable, $from->toDateString(), $to->toDateString())[$from->format('Y-m')] ?? 0;
             $paid = $m > 1;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { formatMoney } from "@dineflow/mocks";
 import { Badge, Card } from "@dineflow/ui";
 import type { ApiOrder } from "../api";
-import { Empty, PageHeader, Pills, Stat, Stats, tableNo, useLoad } from "../kit";
+import { Empty, PageHeader, Panel, Pills, Stat, Stats, ToneBars, tableNo, useLoad } from "../kit";
 
 interface Review { rating: number; comment: string | null; at: string; order: ApiOrder }
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
@@ -30,6 +30,12 @@ export function Reviews() {
             <Stat icon="check" tone="success" label={tr("4 and 5 stars")} value={String(all.filter((r) => r.rating >= 4).length)} />
             <Stat icon="bell" tone="danger" label={tr("1 and 2 stars")} value={String(all.filter((r) => r.rating <= 2).length)} />
           </Stats>
+          {all.length > 0 && (
+            <Panel title={tr("Rating breakdown")} className="mb-4">
+              <ToneBars rows={[5, 4, 3, 2, 1].map((n) => ({ label: `${n} ★`, value: all.filter((r) => r.rating === n).length, shown: String(all.filter((r) => r.rating === n).length), tone: n >= 4 ? "success" : n === 3 ? "accent" : "danger" }))} />
+            </Panel>
+          )}
+
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <Pills label={tr("Rating")} value={rating} onChange={setRating}
               items={[{ value: 0, label: tr("Everything"), count: all.length }, ...[5, 4, 3, 2, 1].map((n) => ({ value: n, label: `${n} ★`, count: all.filter((r) => r.rating === n).length }))]} />

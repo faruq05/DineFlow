@@ -40,12 +40,14 @@ final class ReplyBuilder
         private int $quickMinutes,
         private ?Closure $emit = null,
         private string $announcements = '',
+        private ?string $message = null,
     ) {}
 
     public function push(string $delta): void
     {
         $this->raw .= $delta;
-        $this->buffer .= $delta;
+        // "1. " would read as the end of a sentence, so numbered lists become bulleted ones first.
+        $this->buffer = preg_replace('/(^|\n)[ \t]*\d{1,2}[.)][ \t]+/u', '$1- ', $this->buffer.$delta) ?? $this->buffer.$delta;
         // A sentence is finished when its end mark is followed by space, so "320.00" is not split.
         while (preg_match('/^(.*?(?:[.!?।](?=\s)|\n))\s*/su', $this->buffer, $m) === 1) {
             $this->buffer = substr($this->buffer, strlen($m[0]));
@@ -64,7 +66,7 @@ final class ReplyBuilder
         if ($this->shown === []) {
             // A removed boast about a dish that is named still leaves the dish: its card does the recommending.
             $named = DishMentions::in($this->raw, $this->dishes) !== [] && in_array($this->removed[0] ?? '', ['promotion', 'popularity', 'recommendation', 'superlative'], true);
-            $this->say($named ? Replies::get('menu_options', $this->language) : ($this->removed === [] ? Replies::get('empty', $this->language) : ReplyGuard::fallback($this->removed[0], $this->language)));
+            $this->say($named ? Replies::get('menu_options', $this->language) : ($this->removed === [] ? Replies::get('empty', $this->language) : ReplyGuard::fallback($this->removed[0], $this->language, $this->message)));
         }
 
         return ['text' => implode(' ', $this->shown), 'removed' => array_values(array_unique($this->removed))];
@@ -99,7 +101,7 @@ final class ReplyBuilder
      */
     private function tidyList(string $sentence): string
     {
-        if (preg_match('/^\s*[-•*]\s*([^–—\-\n]{2,60}?)\s+[–—-]\s+\S/u', $sentence, $m) !== 1) {
+        if (preg_match('/^\s*[-•*]\s*([^–—:\n]{2,60}?)(?:\s+[–—-]|\s*:)\s+\S/u', $sentence, $m) !== 1) {
             return $sentence;
         }
         $name = trim($m[1]);
@@ -129,10 +131,21 @@ final class ReplyBuilder
         }
     }
 
+    /** An earlier reply as running text, without list markers or markdown. */
+    public static function flat(string $text): string
+    {
+        return implode(' ', array_filter(array_map(
+            fn (string $line) => self::plain(preg_replace('/^\s*\d{1,2}[.)]\s+/u', '', $line) ?? $line),
+            explode("\n", $text),
+        )));
+    }
+
     /** The chat shows plain text, but some models bold names or write them as links to the dish's code. */
     public static function plain(string $sentence): string
     {
         $sentence = preg_replace('/\[([^\]]*)\]\([^)]*\)/u', '$1', str_replace('**', '', $sentence)) ?? $sentence;
+        // A list marker left over from a model that writes lists: it would be copied back from history.
+        $sentence = preg_replace('/^\s*[-•*]\s+/u', '', $sentence) ?? $sentence;
 
         return trim(preg_replace('/\s*[(\[](dish|item)(_id)?\s*:\s*[A-Za-z0-9]+[)\]]/iu', '', $sentence) ?? $sentence);
     }

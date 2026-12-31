@@ -75,3 +75,36 @@ it('keeps devices and PINs to the owner of that restaurant', function () {
     $this->getJson('/api/v1/dashboard/devices', staffHeaders('waiter'))->assertForbidden();
     $this->postJson('/api/v1/dashboard/devices', ['name' => 'x'], staffHeaders('kitchen'))->assertForbidden();
 });
+
+it('ends PIN sessions when the device is revoked, the PIN changes or the shift is over', function () {
+    $s = dinerSetup();
+    $waiter = waiterWithPin();
+    $device = ['X-Device-Token' => enrolDevice($s)];
+    $login = fn (string $pin) => ['Authorization' => 'Bearer '.$this->postJson('/api/v1/auth/pin-login', ['user_id' => $waiter->id, 'pin' => $pin], $device)->assertOk()->json('token')];
+
+    $first = $login('4821');
+    $this->putJson("/api/v1/dashboard/staff/{$waiter->id}/pin", ['pin' => '7777'], ['Authorization' => 'Bearer '.pinOwnerToken()])->assertOk();
+    $this->getJson('/api/v1/dashboard/orders', $first)->assertUnauthorized();
+
+    $second = $login('7777');
+    $this->travel(17)->hours();
+    $this->getJson('/api/v1/dashboard/orders', $second)->assertUnauthorized();
+    $this->travelBack();
+
+    $third = $login('7777');
+    $id = $this->getJson('/api/v1/dashboard/devices', $s['h'])->json('data.0.id');
+    $this->deleteJson("/api/v1/dashboard/devices/$id", [], $s['h'])->assertOk();
+    $this->getJson('/api/v1/dashboard/orders', $third)->assertUnauthorized();
+});
+
+it('stays locked after five wrong PINs until the owner sets a new one', function () {
+    $s = dinerSetup();
+    $waiter = waiterWithPin();
+    $device = ['X-Device-Token' => enrolDevice($s)];
+    foreach (range(1, 5) as $i) {
+        $this->postJson('/api/v1/auth/pin-login', ['user_id' => $waiter->id, 'pin' => '0000'], $device)->assertStatus(422);
+    }
+
+    $this->travel(2)->days();
+    $this->postJson('/api/v1/auth/pin-login', ['user_id' => $waiter->id, 'pin' => '4821'], $device)->assertStatus(422);
+});

@@ -81,6 +81,26 @@ export function DayBars({ days, selected, className, allLabels }: {
   );
 }
 
+const BAR_BG: Record<Tone, string> = { primary: "bg-primary", secondary: "bg-secondary", accent: "bg-accent", success: "bg-success", danger: "bg-danger" };
+
+/** Coloured bars for how a total splits, e.g. stars or statuses. Each row carries its own tone. */
+export function ToneBars({ rows }: { rows: { label: string; value: number; shown: string; tone?: Tone }[] }) {
+  const total = rows.reduce((n, r) => n + r.value, 0);
+  return (
+    <ul className="grid gap-3">
+      {rows.map((r) => (
+        <li key={r.label} className="grid gap-1.5">
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="flex items-center gap-2"><span className={cx("size-2.5 rounded-full", BAR_BG[r.tone ?? "primary"])} />{r.label}<span className="text-xs text-muted">{total ? Math.round((r.value / total) * 100) : 0}%</span></span>
+            <span className="df-price">{r.shown}</span>
+          </div>
+          <span className="h-2.5 overflow-hidden rounded-full bg-high"><span className={cx("block h-full rounded-r-[4px]", BAR_BG[r.tone ?? "primary"])} style={{ width: `${total ? (r.value / total) * 100 : 0}%` }} /></span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Labelled horizontal bars in one hue: how a total splits. */
 export function ShareBars({ rows }: { rows: { label: string; value: number; shown: string }[] }) {
   const total = rows.reduce((n, r) => n + r.value, 0);
@@ -179,7 +199,10 @@ export function useAction() {
   return { run, busy };
 }
 
-export const today = () => new Date().toLocaleDateString("en-CA");
+let zone: string | undefined;
+export const setTimeZone = (name: string) => { zone = name; };
+/** The restaurant's date, which the server files orders under, whatever the device's time zone. */
+export const today = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: zone });
 export const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
 export const clock = (iso: string) => new Date(iso).toLocaleTimeString(localeFor(), { hour: "numeric", minute: "2-digit" });
 export const tableNo = (name: string) => name.replace(/^T(?=\d)/, "");

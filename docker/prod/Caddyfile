@@ -1,4 +1,4 @@
-# Three hosts, one API. Caddy gets and renews the certificates by itself for real domain names.
+# Four hosts, one API. Caddy gets and renews the certificates by itself for real domain names.
 {
 	email {$SSL_EMAIL}
 }
@@ -8,6 +8,10 @@
 	header {
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
+		# Everything comes from our own hosts. Styles may be inline (themes and charts set them);
+		# dish photos are served from the ordering host.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://{$ORDER_DOMAIN}; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000"
 		Referrer-Policy {args[0]}
 		-Server
 	}
@@ -53,6 +57,23 @@
 	handle {
 		root * /srv/platform
 		try_files {path} /index.html
+		file_server
+	}
+}
+
+# The public website: every page is its own HTML file.
+{$SITE_DOMAIN} {
+	import dineflow strict-origin-when-cross-origin
+	handle {
+		root * /srv/website
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} {path}.html
+		file_server
+	}
+	handle_errors 404 {
+		root * /srv/website
+		rewrite * /404.html
 		file_server
 	}
 }

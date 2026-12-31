@@ -1,7 +1,7 @@
 import { localeFor, tr } from "@dineflow/i18n";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button, Card, Field, Select, Sheet } from "@dineflow/ui";
+import { Badge, Button, Card, Field, Select, Sheet, Switch } from "@dineflow/ui";
 import { api } from "../api";
 import type { Detail } from "../types";
 import { DailyChart, Empty, NotTracked, PageHeader, Panel, Pills, ShareBars, Stat, ToneBars, Stats, StatusBadge, ago, flagText, money, num, periodItems, rulesText, trendText, useAction, useCan, useLoad, type Days } from "../kit";
@@ -42,6 +42,12 @@ export function RestaurantPage() {
   const statusRows = STATUSES.filter((s) => data.orders_by_status[s]).map((s) => ({ label: tr(s), value: data.orders_by_status[s]!, shown: num(data.orders_by_status[s]!), tone: STATUS_TONE[s] ?? "primary" }));
 
   const activate = () => void run(async () => { await api(`/platform/restaurants/${id}/activate`, { method: "POST" }); await reload(); }, tr("Restaurant activated"));
+  const setOnline = (enabled: boolean) => void run(async () => { await api(`/platform/restaurants/${id}/online-payments`, { method: "PUT", body: { enabled } }); await reload(); }, enabled ? tr("Online payment turned on") : tr("Online payment turned off"));
+  const setOtp = (enabled: boolean) => void run(async () => { await api(`/platform/restaurants/${id}/otp`, { method: "PUT", body: { enabled } }); await reload(); }, enabled ? tr("Phone code turned on") : tr("Phone code turned off"));
+  const features = [
+    { label: tr("Guest online payment"), on: data.online_payments_enabled, set: setOnline, hint: data.online_payments_enabled ? tr("On. Guests can pay online if a payment method is set up.") : tr("Off. Guests pay at the restaurant only.") },
+    { label: tr("Phone code (OTP) before ordering"), on: data.otp_enabled, set: setOtp, hint: data.otp_enabled ? tr("On. Guests confirm their phone with a code before ordering.") : tr("Off. Guests order without a code.") },
+  ];
   const invite = () => void run(async () => {
     const r = await api<{ data: { invite_sent: boolean } }>(`/platform/restaurants/${id}/invitation`, { method: "POST" });
     if (!r.data.invite_sent) throw new Error(tr("The email could not be sent. Check the mail settings and try again."));
@@ -130,6 +136,19 @@ export function RestaurantPage() {
                 <div className="mt-1.5 flex justify-between text-xs text-muted"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
               </>
             )}
+          </Panel>
+
+          <Panel title={tr("Additional features")}>
+            <ul className="grid gap-3 text-sm">
+              {features.map((f) => (
+                <li key={f.label} className="flex items-center justify-between gap-3">
+                  <span><span className="block font-semibold">{f.label}</span><span className="text-muted">{f.hint}</span></span>
+                  {can("restaurants.manage")
+                    ? <Switch label={f.label} checked={f.on} onChange={(v) => { if (!busy) f.set(v); }} />
+                    : <Badge tone={f.on ? "success" : "warning"}>{f.on ? tr("On") : tr("Off")}</Badge>}
+                </li>
+              ))}
+            </ul>
           </Panel>
         </div>
 

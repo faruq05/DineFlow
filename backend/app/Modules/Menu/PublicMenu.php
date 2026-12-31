@@ -57,6 +57,7 @@ final class PublicMenu
             'name' => $i->name_en,
             'name_bn' => $i->name_bn,
             'description' => $i->description_en ?? '',
+            'description_bn' => $i->description_bn,
             'price' => Offers::reduce($i->price_minor, $percent),
             'was' => $percent > 0 ? $i->price_minor : null,
             'offer' => $percent > 0 ? ['percent' => $percent, 'label' => $offer['label'], 'ends_at' => $offer['ends_at']] : null,

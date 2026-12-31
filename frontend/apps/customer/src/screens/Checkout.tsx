@@ -12,7 +12,10 @@ import { FoodVisual } from "../FoodVisual";
 /** Screen 5: details, then confirm. Paying comes after the food is served. */
 export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: () => void; onDone: () => void }) {
   const cart = useCart();
-  const { token } = useMenu();
+  const { token, otpRequired } = useMenu();
+  // Set when the server asks for a code after all (switched on while this page was open).
+  const [codeAsked, setCodeAsked] = useState(false);
+  const otp = otpRequired || codeAsked;
   const table = useTableLabel();
   const toast = useToast();
   const [name, setName] = useState(cart.dinerName);
@@ -22,7 +25,9 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
     const v = store.get<{ phone: string; token: string; at: number } | null>(remembered, null);
     return v && Date.now() - v.at < 29 * 60 * 1000 ? v : null;
   });
-  const [phone, setPhone] = useState(kept?.phone ?? "");
+  // Ordering more should not mean typing the number again, with or without a code.
+  const phoneKey = `dineflow.phone.${token}`;
+  const [phone, setPhone] = useState(() => kept?.phone ?? store.get<string>(phoneKey, ""));
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<{ phone: string; mock?: string } | null>(null);
   const [verified, setVerified] = useState<{ phone: string; token: string } | null>(kept);
@@ -35,9 +40,10 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
   const [err, setErr] = useState<{ name?: string; phone?: string; email?: string; form?: string }>({});
   const attempt = useRef<{ sig: string; key: string }>(undefined);
   const digits = phone.replace(/[\s-]/g, "").replace(/^\+?88(?=01)/, "");
-  const codeNeeded = sent?.phone === digits && verified?.phone !== digits;
+  const codeNeeded = otp && sent?.phone === digits && verified?.phone !== digits;
   const lines = cart.lines.filter((l) => l.available);
-  const step = verified?.phone === digits ? 2 : codeNeeded ? 1 : 0;
+  const steps = otp ? ["Details", "Verify", "Confirm"] : ["Details", "Confirm"];
+  const step = !otp ? 0 : verified?.phone === digits ? 2 : codeNeeded ? 1 : 0;
   // The server prices the coupon; a changed basket makes the shown figure stale, so it is checked again.
   const basket = JSON.stringify(lines.map((l) => [l.item.id, l.qty, l.choices]));
   useEffect(() => { setApplied(null); }, [basket]);
@@ -55,7 +61,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
     }
   }
 
-  async function submit(verification: string) {
+  async function submit(verification?: string) {
     const payload = lines.map((l) => ({ item_id: l.item.id, qty: l.qty, choices: l.choices, note: l.note || null }));
     const ids = lines.map((l) => l.key);
     const sig = JSON.stringify([payload, ids, digits, applied?.code]);
@@ -68,6 +74,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
         coupon: applied?.code, email: consent ? email.trim() : undefined, consent,
       },
     });
+    store.set(phoneKey, digits);
     orders.addOrder(r.order, r.track_token);
     attempt.current = undefined;
     cart.clear();
@@ -85,7 +92,9 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
     setBusy(true); // locks the button against double submit
     cart.setDinerName(name.trim());
     try {
-      if (verified?.phone === digits) {
+      if (!otp) {
+        await submit();
+      } else if (verified?.phone === digits) {
         await submit(verified.token);
       } else if (sent?.phone !== digits) {
         const r = await api<{ mock_code?: string }>(`/t/${token}/otp`, { method: "POST", body: { phone: digits } });
@@ -97,7 +106,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
         await submit(r.verification_token);
       }
     } catch (x) {
-      if (x instanceof ApiError && x.status === 403) { setVerified(null); setSent(null); store.set(remembered, null); }
+      if (x instanceof ApiError && x.status === 403) { setCodeAsked(true); setVerified(null); setSent(null); store.set(remembered, null); }
       if (x instanceof ApiError && x.status === 409) cart.refresh();
       setErr({ form: (x as Error).message });
     } finally {
@@ -106,7 +115,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
   }
 
   const label = codeNeeded ? tr("Verify and confirm order")
-    : verified?.phone !== digits ? tr("Send verification code")
+    : otp && verified?.phone !== digits ? tr("Send verification code")
     : tr("Confirm order");
 
   return (
@@ -115,7 +124,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
       <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 lg:grid-cols-[1fr_26rem] lg:items-start lg:gap-8 lg:px-8 lg:py-6">
         <div className="grid gap-4">
           <ol aria-label={tr("Checkout steps")} className="df-card flex items-center gap-2 p-3 text-xs sm:text-sm">
-            {["Details", "Verify", "Confirm"].map((name, n) => (
+            {steps.map((name, n) => (
               <li key={name} aria-current={n === step ? "step" : undefined} className="flex min-w-0 flex-1 items-center gap-2">
                 <span className={cx("grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs", n <= step ? "bg-primary text-primary-fg" : "border border-line text-muted")}>{n + 1}</span>
                 <span className={cx("truncate", n === step ? "font-semibold" : "text-muted")}>{tr(name)}</span>
@@ -126,7 +135,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
           <h2 className="text-lg">{tr("Your details")}</h2>
           <Field label={tr("Full name")} autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} error={err.name} />
           <Field label={tr("Mobile number")} inputMode="tel" autoComplete="tel" placeholder={tr("01XXXXXXXXX")} value={phone} onChange={(e) => setPhone(e.target.value)} error={err.phone}
-            hint={tr("We check your number with a one-time code.")} />
+            hint={otp ? tr("We check your number with a one-time code.") : undefined} />
           <Field label={tr("Email (optional)")} type="email" autoComplete="email" maxLength={160} value={email} onChange={(e) => setEmail(e.target.value)} error={err.email} />
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
@@ -136,7 +145,7 @@ export function Checkout({ orders, onBack, onDone }: { orders: Orders; onBack: (
             <Field label={tr("6-digit code")} inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)}
               hint={sent?.mock ? tr("Test mode: no SMS is sent. Your code is {0}.", sent.mock) : tr("Check your messages.")} />
           )}
-          {verified?.phone === digits && <p className="inline-flex items-center gap-1.5 text-sm text-success"><Icon name="check" size={16} />{tr("Number verified")}</p>}
+          {otp && verified?.phone === digits && <p className="inline-flex items-center gap-1.5 text-sm text-success"><Icon name="check" size={16} />{tr("Number verified")}</p>}
           </section>
           <p className="df-card flex items-center gap-3 p-4 text-sm"><Icon name="cash" />{tr("You pay after your food is served. You can order more until then.")}</p>
         </div>

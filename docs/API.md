@@ -52,3 +52,16 @@ Separate from restaurant staff. `POST /platform/auth/login` (`throttle 5/min`) a
 - `POST /platform/restaurants` (name, owner_name, owner_email, currency, timezone, locale): creates the restaurant and owner; the owner gets an emailed link to choose a password, none is shown. `PATCH /platform/restaurants/{id}` (name, timezone, locale; currency is fixed). `POST …/suspend` (`reason`) signs staff out and blocks staff and guests; `POST …/activate`; `POST …/invitation` re-sends the password link.
 - `GET /platform/activity`: the latest 200 platform actions.
 - Sales = total of non-cancelled orders, same as the restaurant's daily report. Days follow `PLATFORM_TIMEZONE` (default Asia/Dhaka).
+
+## Public website (2026-12-31)
+- `GET /site`: active plans, plan catalogue labels, public contact details and the two sign-in addresses. No sign-in, no restaurant data.
+- `POST /site/inquiries` (`Idempotency-Key`, 6 a minute): `kind` `contact` or `demo`; answers with a reference such as `W-00001`. `fax_number` must stay empty (it catches bots).
+- Platform staff: `GET /platform/support/inquiries`, `GET|PATCH /platform/support/inquiries/{id}` (`support.view`, `support.manage`).
+
+## Guest online payment switch
+
+`PUT /api/v1/platform/restaurants/{restaurant}/online-payments` with `{"enabled": true|false}` (permission `restaurants.manage`). Off by default for every restaurant. While off, guest payment start and confirm answer 404 and `online_payments` is false. Payments already opened with SSLCommerz are still recorded from its notices, and refunds still work.
+
+## Guest phone code (OTP) switch
+
+`PUT /api/v1/platform/restaurants/{restaurant}/otp` with `{"enabled": true|false}` (permission `restaurants.manage`). Off by default. While off, `otp_required` is false, the code endpoints answer 404, `verification_token` is not needed to order, and each table is limited to 15 orders in 10 minutes.

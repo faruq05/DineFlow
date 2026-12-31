@@ -135,6 +135,12 @@ describe('handing a Gemini turn to Groq', () => {
 describe('token counts for Groq', () => {
   const groq = (chat: object) => ({ name: 'groq', model: 'llama', chat }) as unknown as AiProvider;
 
+  it('repeats the plain-text rules at the end of the prompt for a fallback model', async () => {
+    let sent: { text: string }[] = [];
+    await runTurn(groq({ invoke: async (m: { text: string }[]) => { sent = m; return new AIMessage('Try the biryani.'); } }), [], input);
+    expect(sent[0]!.text.trimEnd().endsWith('offer to ask staff.')).toBe(true);
+  });
+
   it('estimates from the text when Groq sends no counts, and says it is an estimate', async () => {
     const out = await runTurn(groq({ invoke: async () => new AIMessage('Try the chicken biryani, it is rich and mild.') }), [], input);
     expect(out.usage).toMatchObject({ provider: 'groq', estimated: true });

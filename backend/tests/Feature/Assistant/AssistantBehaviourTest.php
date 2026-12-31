@@ -337,3 +337,15 @@ it('records Groq token counts as an estimate, and only when the service says so'
     $row = DB::table('assistant_usage')->where('provider', 'groq')->where('purpose', 'turn')->first();
     expect($row)->not->toBeNull()->and($row->input_tokens)->toBe(300)->and($row->output_tokens)->toBe(12)->and((bool) $row->tokens_estimated)->toBeTrue();
 });
+
+it('does not add a dish the guest only names after being asked how hot', function () {
+    $s = dinerSetup();
+    $guest = guestAt($s['token']);
+    fakeAiAdds([['action' => 'add', 'item_id' => $s['tea'], 'qty' => 1]]);
+    test()->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'I want something spicy'], $guest)->assertOk();
+    test()->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'tea'], $guest)->assertOk();
+
+    expect(DB::table('table_cart_lines')->count())->toBe(0);
+
+    test()->postJson("/api/v1/t/{$s['token']}/assistant/messages", ['message' => 'add a tea'], $guest)->assertOk()->assertJsonPath('cart_changed', true);
+});

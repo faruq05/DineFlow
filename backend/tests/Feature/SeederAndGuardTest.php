@@ -24,6 +24,7 @@ it('seeds The Urban Plate idempotently with a full menu, tables, staff and demo 
     expect(MenuCategory::withoutGlobalScopes()->count())->toBe(6);
     expect(MenuItem::withoutGlobalScopes()->count())->toBe(31);
     expect(MenuItem::withoutGlobalScopes()->whereNull('image_path')->count())->toBe(0);
+    expect(MenuItem::withoutGlobalScopes()->whereNull('ingredients')->orWhereNull('spice_level')->orWhereNull('dietary')->count())->toBe(0);
     expect($files)->toBe(31)->and(count(Storage::disk('public')->allFiles()))->toBe(31);
     expect(DiningTable::withoutGlobalScopes()->count())->toBe(12);
     expect($orders)->toBeGreaterThan(100)->and(Order::withoutGlobalScopes()->count())->toBe($orders);

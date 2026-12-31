@@ -17,6 +17,7 @@ class StoreItemRequest extends TenantFormRequest
             'name_en' => ['required', 'string', 'max:120'],
             'name_bn' => ['nullable', 'string', 'max:120'],
             'description_en' => ['nullable', 'string', 'max:1000'],
+            'description_bn' => ['nullable', 'string', 'max:1000'],
             'price_minor' => ['required', 'integer', 'min:0', 'max:100000000'], // minor units (poisha)
             'emoji' => ['nullable', 'string', 'max:16'],
             'tags' => ['sometimes', 'array', 'max:10'],

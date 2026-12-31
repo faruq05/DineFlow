@@ -9,6 +9,6 @@ const api = process.env.API_URL ?? "http://127.0.0.1:8000";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   publicDir: "../../public",
-  server: { host: true, port: 5175, proxy: { "/api": api } },
+  server: { host: true, port: 5175, allowedHosts: [".trycloudflare.com"], proxy: { "/api": api } },
   test: { environment: "jsdom", globals: true, setupFiles: [] },
 });

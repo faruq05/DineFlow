@@ -15,6 +15,12 @@ final class CustomerUrl
 {
     public static function base(?Request $request = null): string
     {
+        // A public https address set for a tunnel wins over everything: QR codes then work from any network.
+        $public = rtrim((string) config('dineflow.public_guest_url'), '/');
+        if (self::isPublicHttps($public)) {
+            return $public;
+        }
+
         $configured = rtrim((string) config('dineflow.customer_url'), '/');
         $parts = parse_url($configured) ?: [];
         $host = (string) ($parts['host'] ?? '');
@@ -31,6 +37,15 @@ final class CustomerUrl
         }
 
         return ($parts['scheme'] ?? 'http').'://'.$lan.(isset($parts['port']) ? ':'.$parts['port'] : '');
+    }
+
+    /** Only an https address on a real host name: never an IP, localhost or a plain http address. */
+    public static function isPublicHttps(string $url): bool
+    {
+        $parts = parse_url($url) ?: [];
+
+        return ($parts['scheme'] ?? '') === 'https' && ! empty($parts['host']) && filter_var($parts['host'], FILTER_VALIDATE_IP) === false
+            && $parts['host'] !== 'localhost' && ! isset($parts['user']);
     }
 
     /** A private network address (10.x, 172.16-31.x, 192.168.x) or a ".local" name; never a public host. */

@@ -34,3 +34,5 @@ Every tenant table has `tenant_id` (not null, foreign key, indexed). Money colum
 ## Platform admin (2026-12-17)
 
 `tenants` gained `status` (`active` | `suspended`, indexed), `suspended_at`, `suspended_reason`. `platform_audit_logs` (user_id, actor_name, action, restaurant_id, restaurant_name, meta, ip, created_at) records every platform sign-in and change; it names `restaurant_id` rather than `tenant_id` because it belongs to the platform, not to one restaurant.
+
+`website_inquiries`: contact messages and demo requests from the public website, before anyone is a restaurant, so it has no `tenant_id`. Only platform staff read it.

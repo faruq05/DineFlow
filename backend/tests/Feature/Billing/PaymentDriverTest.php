@@ -6,6 +6,7 @@ use App\Support\Config\ProviderGuard;
 
 it('runs pay-at-restaurant only when the payment driver is none', function () {
     $s = dinerSetup();
+    onlinePayments(true);
     $this->getJson("/api/v1/t/{$s['token']}")->assertJsonPath('online_payments', true);
 
     config(['dineflow.drivers.payment' => 'none']);

@@ -4,7 +4,7 @@ import { Badge, Button, Card, Field, Switch, useToast } from "@dineflow/ui";
 import { api } from "../api";
 import { useAction, useLoad } from "../kit";
 
-interface Account { store_id: string | null; password_hint: string | null; configured: boolean; is_sandbox: boolean; is_active: boolean; available: boolean; ipn_url: string }
+interface Account { store_id: string | null; password_hint: string | null; configured: boolean; is_sandbox: boolean; is_active: boolean; available: boolean; enabled_by_platform: boolean; ipn_url: string }
 
 /** The restaurant's own SSLCommerz store: guests' online payments go straight to it. */
 export function PaymentAccount() {
@@ -38,11 +38,12 @@ function Form({ account, reload }: { account: Account; reload: () => Promise<unk
     <Card className="grid max-w-xl gap-3 p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">{tr("Online payments (SSLCommerz)")}</h2>
-        <Badge tone={account.is_active ? (account.is_sandbox ? "warning" : "success") : "danger"}>
-          {account.is_active ? (account.is_sandbox ? tr("Test") : tr("Live")) : tr("Not set up")}
+        <Badge tone={account.is_active && account.enabled_by_platform ? (account.is_sandbox ? "warning" : "success") : "danger"}>
+          {!account.enabled_by_platform ? tr("Off") : account.is_active ? (account.is_sandbox ? tr("Test") : tr("Live")) : tr("Not set up")}
         </Badge>
       </div>
       <p className="text-sm text-muted">{tr("Money goes straight to your own SSLCommerz account. DineFlow never holds it.")}</p>
+      {!account.enabled_by_platform && <p role="alert" className="rounded-md border border-line bg-low p-3 text-sm">{tr("Online payment is turned off by DineFlow. Guests pay at the restaurant. Ask DineFlow support to turn it on.")}</p>}
       {!account.available && <p role="alert" className="text-sm text-muted">{tr("Online payment is not set up on this server yet. Ask DineFlow support.")}</p>}
       <form className="grid gap-3" onSubmit={save}>
         <Field label={tr("Store ID")} required maxLength={100} autoComplete="off" value={f.store_id} onChange={(e) => setF({ ...f, store_id: e.target.value })} />

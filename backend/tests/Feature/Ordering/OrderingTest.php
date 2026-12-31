@@ -13,6 +13,8 @@ function dinerSetup(string $restaurant = 'Urban Plate'): array
         'password' => 'correct-horse-9',
     ])->assertCreated();
     $h = ['Authorization' => 'Bearer '.$res->json('token')];
+    // DineFlow's switch for the phone code; most guest tests walk through it.
+    Tenant::query()->latest('id')->firstOrFail()->forceFill(['otp_enabled' => true])->save();
 
     test()->patchJson('/api/v1/dashboard/settings', ['charges' => [['name' => 'Service charge', 'rate_bps' => 500, 'on' => 'food'], ['name' => 'VAT', 'rate_bps' => 500, 'on' => 'running']]], $h)->assertOk();
 

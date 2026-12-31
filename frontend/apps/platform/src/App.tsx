@@ -136,7 +136,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
             <p className="truncate text-xs opacity-60">{tr("Platform admin")}</p>
           </div>
         </div>
-        <div className="flex-1">{links(true)}</div>
+        <div className="no-scrollbar -mx-1 flex-1 overflow-y-auto px-1">{links(true)}</div>
         {account(true)}
       </nav>
 

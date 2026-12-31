@@ -15,6 +15,6 @@ class TenantFactory extends Factory
     {
         $name = fake()->unique()->company();
 
-        return ['name' => $name, 'slug' => Str::slug($name).'-'.Str::lower(Str::random(4))];
+        return ['name' => $name, 'slug' => Str::slug($name).'-'.Str::lower(Str::random(4)), 'online_payments_enabled' => true, 'otp_enabled' => true];
     }
 }

@@ -61,10 +61,7 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await diner.getByRole("button", { name: "Continue to billing" }).click();
     await diner.getByLabel("Full name").fill("E2E Guest");
     await diner.getByLabel("Mobile number").fill(`017${String(Date.now()).slice(-8)}`); // a new number each run: codes are capped per phone
-    await diner.getByRole("button", { name: "Send verification code" }).click();
-    const code = /Your code is (\d{6})/.exec((await diner.getByText(/Your code is \d{6}/).textContent()) ?? "")?.[1] ?? "";
-    await diner.getByLabel("6-digit code").fill(code);
-    await diner.getByRole("button", { name: "Verify and confirm order" }).click();
+    await diner.getByRole("button", { name: "Confirm order", exact: true }).click(); // no phone code unless DineFlow turns it on
     await expect(diner.getByText("Waiting for the restaurant to accept it.")).toBeVisible();
   });
 
@@ -104,7 +101,7 @@ test("scan, order, kitchen, bill and table close", async ({ browser, request }) 
     await expect(diner.getByText("Enjoy your meal!")).toBeVisible();
   });
 
-  await test.step("diner orders more without a new code", async () => {
+  await test.step("diner orders more", async () => {
     await diner.getByRole("button", { name: "Order more" }).click();
     await diner.getByRole("button", { name: "Add Test Biryani" }).first().click();
     await diner.getByRole("button", { name: /View (basket|shared cart)/ }).click();
@@ -223,10 +220,7 @@ test("a coupon made in the admin lowers the guest's bill, once", async ({ browse
   await diner.getByRole("button", { name: "Apply" }).click();
   await expect(diner.getByText("Coupon WELCOME10 applied")).toBeVisible();
   await expect(diner.getByText("−৳25")).toBeVisible();
-  await diner.getByRole("button", { name: "Send verification code" }).click();
-  const code = /Your code is (\d{6})/.exec((await diner.getByText(/Your code is \d{6}/).textContent()) ?? "")?.[1] ?? "";
-  await diner.getByLabel("6-digit code").fill(code);
-  await diner.getByRole("button", { name: "Verify and confirm order" }).click();
+  await diner.getByRole("button", { name: "Confirm order", exact: true }).click();
   await expect(diner.getByText("Waiting for the restaurant to accept it.")).toBeVisible();
   await expect(diner.getByText("−৳25").first()).toBeVisible();
 
@@ -284,8 +278,9 @@ test("a platform admin finds a restaurant, suspends it and brings it back", asyn
     await platform.getByLabel("Email").fill(adminEmail);
     await platform.getByLabel("Password").fill(adminPassword);
     await platform.getByRole("button", { name: "Sign in" }).click();
-    await expect(platform.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-    await expect(platform.getByText("Subscriptions and plans")).toBeVisible(); // marked as not set up, not a made-up number
+    // The first sign-in after a cold start can take longer than the default 15 s on CI.
+    await expect(platform.getByRole("heading", { name: "Platform overview" })).toBeVisible({ timeout: 45_000 });
+    await expect(platform.getByText("Subscriptions and plans")).toBeVisible({ timeout: 45_000 }); // marked as not set up, not a made-up number
     await platform.getByRole("link", { name: "Restaurants" }).first().click();
     await platform.getByLabel("Search by name").fill(shop.name);
     await platform.getByRole("link", { name: shop.name }).click();
