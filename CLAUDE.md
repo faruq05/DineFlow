@@ -69,7 +69,10 @@ Read this file at session start; open other docs only for the current task. Upda
 - **Dashboard charts:** orders-by-status chart on the restaurant overview and colour-coded status bars on the platform restaurant page.
 - **Brain thread list (2026-12-23):** demo dishes have ingredients, spice and diet. Owners can enter Bangla descriptions, category names, tagline, announcements and policies. Platform ranking has comparison bars. PIN sessions end with the device, the PIN or after 16 h, and the 5-try lock stays until a new PIN. PHP packages updated (audits clean). Draft legal pages in `frontend/public/legal` (English, for a lawyer). HSTS in production. Fallback AI model gets the key rules again; a spice or ingredient question about a dish without that data is answered by the server (`Assistant\DishQuestion`). Local load test in `docs/DEPLOY.md`.
 
+- **Public website (2026-12-31, Omor):** `frontend/apps/website`, port 5176, English only, from Omor's Stitch export. Every page is prerendered at build (`scripts/prerender.mjs`); no inline scripts (CSP). Text states only what the product does today, so change it when a feature changes (`src/faq.ts`, `src/pages`). Plans, public contact details and portal addresses come from `GET /api/v1/site`; the forms save to `website_inquiries` (`Modules/Website`), read in platform Support > Website messages. Demos are labelled and send nothing. Never name a CSS utility `h-1`/`h-2` (Tailwind heights).
+
 ## 3. Left
+- [ ] Website: real plans, public contact details, company name and address in the legal pages (lawyer), domain (`SITE_DOMAIN`)
 - [ ] Stage 4 needs the owner: server, two domains, SMS provider, pilot restaurants
 - [x] Emailed receipts (2026-12-22): guest enters an email on the paid tracking screen; `POST /t/{token}/orders/{order}/receipt`, plain text via `EmailProvider`, address not stored (`Billing\Receipt`)
 - [ ] Legal pages: fill the marked parts, have a lawyer review, add Bangla
@@ -160,5 +163,6 @@ glass `Assistant` in `packages/ui` takes a `respond` provider; the customer app 
 cd frontend && pnpm install --frozen-lockfile
 pnpm dev:customer    # http://localhost:5173  (/t/{token} = real menu and ordering)
 pnpm dev:dashboard   # http://localhost:5174
+pnpm dev:website     # http://localhost:5176
 pnpm typecheck && pnpm test && pnpm build
 ```

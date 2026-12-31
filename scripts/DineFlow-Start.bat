@@ -67,6 +67,7 @@ REM Step 4: Start dashboard frontend in its own terminal.
 echo [4/4] Starting restaurant dashboard and platform admin...
 start "DineFlow Dashboard" cmd /k "cd /d %FRONTEND% && pnpm dev:dashboard"
 start "DineFlow Platform Admin" cmd /k "cd /d %FRONTEND% && pnpm dev:platform"
+start "DineFlow Website" cmd /k "cd /d %FRONTEND% && pnpm dev:website"
 
 echo.
 echo Waiting 15 seconds for the frontends to start...
@@ -77,16 +78,18 @@ if defined LAN_HOST echo Table link for the phone: http://%LAN_HOST%:5173%TABLE_
 echo.
 echo ==========================================
 echo DineFlow startup commands have been launched.
-echo Keep all three terminal windows open.
+echo Keep all the terminal windows open.
 echo Guest app:      http://localhost:5173
 echo Dashboard:      http://localhost:5174
 echo Platform admin: http://localhost:5175
+echo Website:        http://localhost:5176
 if defined LAN_HOST (
     echo.
     echo ON YOUR PHONE ^(same Wi-Fi^):
     echo Guest app:      http://%LAN_HOST%:5173
     echo Dashboard:      http://%LAN_HOST%:5174
     echo Platform admin: http://%LAN_HOST%:5175
+    echo Website:        http://%LAN_HOST%:5176
     echo First time only: run scripts\allow-phone-access.bat as administrator.
     echo.
 )
@@ -95,7 +98,7 @@ echo wait a moment and refresh the browser.
 echo ==========================================
 echo.
 echo To stop the frontends, press Ctrl+C in their
-echo respective terminal windows (Guest App, Dashboard, Platform Admin).
+echo respective terminal windows (Guest App, Dashboard, Platform Admin, Website).
 echo To stop backend and AI containers, run this
 echo from %PROJECT%:
 echo docker compose -f docker/compose.yml --profile ai stop

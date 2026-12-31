@@ -54,6 +54,8 @@ use App\Modules\Support\Http\PlatformNotificationController;
 use App\Modules\Support\Http\RequestCenterController;
 use App\Modules\Support\Http\SupportCenterController;
 use App\Modules\Tenancy\Http\SettingsController;
+use App\Modules\Website\Http\InquiryController;
+use App\Modules\Website\Http\SiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -63,6 +65,10 @@ Route::prefix('v1')->group(function () {
     Route::post('webhooks/sslcommerz/ipn', [SslCommerzController::class, 'ipn'])->middleware('throttle:600,1,ssl-ipn');
     Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1,wa-verify');
     Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:600,1,wa-events');
+
+    // The public website: plans, contact details and sign-in addresses, and its contact and demo forms.
+    Route::get('site', [SiteController::class, 'show'])->middleware('throttle:120,1,site');
+    Route::post('site/inquiries', [SiteController::class, 'store'])->middleware('throttle:6,1,site-inquiry');
 
     Route::get('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'show'])->middleware('throttle:30,1,unsubscribe');
     Route::post('unsubscribe/{unsubscribe}', [UnsubscribeController::class, 'stop'])->middleware('throttle:30,1,unsubscribe');
@@ -233,10 +239,13 @@ Route::prefix('v1')->group(function () {
                 Route::get('support/people', [SupportCenterController::class, 'people']);
                 Route::get('support/tickets/{ticket}', [SupportCenterController::class, 'show']);
                 Route::get('support/attachments/{attachment}', [SupportCenterController::class, 'attachment']);
+                Route::get('support/inquiries', [InquiryController::class, 'index']);
+                Route::get('support/inquiries/{inquiry}', [InquiryController::class, 'show']);
             });
             Route::middleware('platform.can:support.manage')->group(function () {
                 Route::post('support/tickets/{ticket}/messages', [SupportCenterController::class, 'reply'])->middleware('throttle:60,1,platform-ticket-reply');
                 Route::patch('support/tickets/{ticket}', [SupportCenterController::class, 'update']);
+                Route::patch('support/inquiries/{inquiry}', [InquiryController::class, 'update']);
             });
             Route::middleware('platform.can:requests.view')->group(function () {
                 Route::get('support/requests', [RequestCenterController::class, 'index']);

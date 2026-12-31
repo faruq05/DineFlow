@@ -5,6 +5,7 @@ import { Badge, Button, Card, Field, Icon, Select, Sheet } from "@dineflow/ui";
 import { api, session } from "../api";
 import { Empty, PageHeader, Pills, fromMinor, money, toMinor, useAction, useCan, useLoad } from "../kit";
 import { InvoiceSheet } from "./Invoices";
+import { WebsiteInquiries } from "./WebsiteInquiries";
 
 type TicketStatus = "open" | "in_progress" | "waiting_restaurant" | "resolved" | "closed";
 type Priority = "low" | "normal" | "high" | "urgent";
@@ -61,12 +62,12 @@ export function SupportCenter() {
   const can = useCan();
   const { tab: param, id } = useParams();
   const go = useNavigate();
-  const tab = param === "requests" && can("requests.view") ? "requests" : can("support.view") ? "tickets" : "requests";
+  const tab = param === "requests" && can("requests.view") ? "requests" : !can("support.view") ? "requests" : param === "website" ? "website" : "tickets";
   return (
     <>
-      <PageHeader title={tr("Support center")} subtitle={tr("Help requests and subscription requests from restaurants.")}
-        action={<Pills label={tr("Show")} value={tab} onChange={(v) => go(`/support/${v}`)} items={[...(can("support.view") ? [{ value: "tickets", label: tr("Tickets") }] : []), ...(can("requests.view") ? [{ value: "requests", label: tr("Subscription requests") }] : [])]} />} />
-      {tab === "tickets" ? <Tickets openId={id ?? null} /> : <Requests openId={id ?? null} />}
+      <PageHeader title={tr("Support center")} subtitle={tr("Help and subscription requests from restaurants, and messages from the website.")}
+        action={<Pills label={tr("Show")} value={tab} onChange={(v) => go(`/support/${v}`)} items={[...(can("support.view") ? [{ value: "tickets", label: tr("Tickets") }] : []), ...(can("requests.view") ? [{ value: "requests", label: tr("Subscription requests") }] : []), ...(can("support.view") ? [{ value: "website", label: tr("Website messages") }] : [])]} />} />
+      {tab === "tickets" ? <Tickets openId={id ?? null} /> : tab === "website" ? <WebsiteInquiries openId={id ?? null} /> : <Requests openId={id ?? null} />}
     </>
   );
 }

@@ -32,6 +32,12 @@ class PlatformSettings
             'platform_domain' => ['default' => '', 'rule' => ['nullable', 'string', 'max:190'], 'label' => 'Platform app domain'],
             'server_address' => ['default' => '', 'rule' => ['nullable', 'string', 'max:190'], 'label' => 'Server address'],
             'ssl_email' => ['default' => '', 'rule' => ['nullable', 'email', 'max:190'], 'label' => 'Email for SSL certificates'],
+            // Public website. Contact details show only once filled in; the inquiry email gets a copy of each form.
+            'site_email' => ['default' => '', 'rule' => ['nullable', 'email', 'max:190'], 'label' => 'Public contact email'],
+            'site_phone' => ['default' => '', 'rule' => ['nullable', 'string', 'max:40'], 'label' => 'Public phone number'],
+            'site_address' => ['default' => '', 'rule' => ['nullable', 'string', 'max:190'], 'label' => 'Public office address'],
+            'site_hours' => ['default' => '', 'rule' => ['nullable', 'string', 'max:120'], 'label' => 'Office hours'],
+            'inquiry_email' => ['default' => '', 'rule' => ['nullable', 'email', 'max:190'], 'label' => 'Send a copy of website messages to'],
             'unit_cost_sms_minor' => ['default' => '', 'rule' => ['nullable', 'integer', 'min:0', 'max:100000000'], 'label' => 'Cost of one SMS'],
             'unit_cost_ai_1k_tokens_minor' => ['default' => '', 'rule' => ['nullable', 'integer', 'min:0', 'max:100000000'], 'label' => 'Cost of 1,000 AI tokens'],
         ];

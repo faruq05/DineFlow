@@ -4165,6 +4165,72 @@
                 }
             }
         },
+        "/api/v1/platform/support/inquiries": {
+            "get": {
+                "operationId": "get_platform_support_inquiries",
+                "summary": "InquiryController@index",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/support/inquiries/{inquiry}": {
+            "get": {
+                "operationId": "get_platform_support_inquiries_inquiry_",
+                "summary": "InquiryController@show",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "inquiry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "patch_platform_support_inquiries_inquiry_",
+                "summary": "InquiryController@update",
+                "security": [
+                    {
+                        "staffToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "inquiry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
         "/api/v1/platform/support/people": {
             "get": {
                 "operationId": "get_platform_support_people",
@@ -4444,6 +4510,28 @@
                         "staffToken": []
                     }
                 ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/site": {
+            "get": {
+                "operationId": "get_site",
+                "summary": "SiteController@show",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/api/v1/site/inquiries": {
+            "post": {
+                "operationId": "post_site_inquiries",
+                "summary": "SiteController@store",
                 "responses": {
                     "200": {
                         "description": "OK"

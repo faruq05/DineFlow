@@ -3,3 +3,4 @@ dist/
 *.tsbuildinfo
 e2e-results/
 playwright-report/
+dist-ssr/

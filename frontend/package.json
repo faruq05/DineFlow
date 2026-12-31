@@ -6,6 +6,7 @@
     "dev:customer": "pnpm --filter @dineflow/customer dev",
     "dev:dashboard": "pnpm --filter @dineflow/dashboard dev",
     "dev:platform": "pnpm --filter @dineflow/platform dev",
+    "dev:website": "pnpm --filter @dineflow/website dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
