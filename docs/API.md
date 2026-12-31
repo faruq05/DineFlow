@@ -53,6 +53,11 @@ Separate from restaurant staff. `POST /platform/auth/login` (`throttle 5/min`) a
 - `GET /platform/activity`: the latest 200 platform actions.
 - Sales = total of non-cancelled orders, same as the restaurant's daily report. Days follow `PLATFORM_TIMEZONE` (default Asia/Dhaka).
 
+## Public website (2026-12-31)
+- `GET /site`: active plans, plan catalogue labels, public contact details and the two sign-in addresses. No sign-in, no restaurant data.
+- `POST /site/inquiries` (`Idempotency-Key`, 6 a minute): `kind` `contact` or `demo`; answers with a reference such as `W-00001`. `fax_number` must stay empty (it catches bots).
+- Platform staff: `GET /platform/support/inquiries`, `GET|PATCH /platform/support/inquiries/{id}` (`support.view`, `support.manage`).
+
 ## Guest online payment switch
 
 `PUT /api/v1/platform/restaurants/{restaurant}/online-payments` with `{"enabled": true|false}` (permission `restaurants.manage`). Off by default for every restaurant. While off, guest payment start and confirm answer 404 and `online_payments` is false. Payments already opened with SSLCommerz are still recorded from its notices, and refunds still work.

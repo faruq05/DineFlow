@@ -7,6 +7,7 @@ Every value below is filled into `docker/prod/.env` or the admin screens. No cod
 |---|---|
 | Server (2 vCPU, 4 GB, Docker), ports 80 and 443 open | your host |
 | Three domains with DNS A records to the server | `ORDER_DOMAIN`, `STAFF_DOMAIN`, `PLATFORM_DOMAIN` |
+| A fourth domain for the public website | `SITE_DOMAIN` (also sets the canonical links and sitemap; rebuild after a change). Then platform Settings: public contact details and where website messages are emailed. Publish the real plans in the platform admin |
 | TLS certificates (automatic, Let's Encrypt) | `SSL_EMAIL` |
 | App key, database password, credential key (`openssl rand -base64 32`, keys as `base64:...`) | `APP_KEY`, `DB_PASSWORD`, `PLATFORM_CREDENTIALS_KEY` |
 | SMTP account for password resets | `MAIL_*` |

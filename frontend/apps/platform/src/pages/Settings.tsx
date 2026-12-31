@@ -23,7 +23,11 @@ const SMS = [
   ["sms_field_message", "Field name for the message"], ["sms_success_text", "Text the reply must contain (optional)"],
   ["sms_per_phone_per_day", "Codes per phone per day"], ["sms_per_restaurant_per_day", "Codes per restaurant per day"],
 ] as const;
-const EXTRA = [...MESSAGING.map(([k]) => [k] as const), ...DEPLOY.map(([k]) => [k] as const), ...SMS.map(([k]) => [k] as const), ["sms_format"] as const];
+const SITE = [
+  ["site_email", "Public contact email"], ["site_phone", "Public phone number"], ["site_address", "Public office address"], ["site_hours", "Office hours"],
+  ["inquiry_email", "Send a copy of website messages to"],
+] as const;
+const EXTRA = [...SITE.map(([k]) => [k] as const), ...MESSAGING.map(([k]) => [k] as const), ...DEPLOY.map(([k]) => [k] as const), ...SMS.map(([k]) => [k] as const), ["sms_format"] as const];
 
 /** Platform settings and provider credentials. Secrets are encrypted on the server and never shown again. */
 export function Settings() {
@@ -62,6 +66,11 @@ export function Settings() {
             <Select label={tr("SMS request format")} value={extra.sms_format || "json"} onChange={(v) => setExtra({ ...extra, sms_format: v })} options={[{ value: "json", label: "POST JSON" }, { value: "form", label: "POST form" }, { value: "query", label: "GET" }]} />
             {SMS.map(([key, label]) => (
               <Field key={key} label={tr(label)} inputMode={key.startsWith("sms_per_") ? "numeric" : "text"} maxLength={80} value={extra[key] ?? ""} onChange={(e) => setExtra({ ...extra, [key]: e.target.value })} />
+            ))}
+            <h3 className="pt-2 text-sm font-semibold">{tr("Public website")}</h3>
+            <p className="text-xs text-muted">{tr("Shown on the website's contact page. Anything left empty is not shown.")}</p>
+            {SITE.map(([key, label]) => (
+              <Field key={key} label={tr(label)} type={key.endsWith("_email") ? "email" : "text"} maxLength={120} value={extra[key] ?? ""} onChange={(e) => setExtra({ ...extra, [key]: e.target.value })} />
             ))}
             <h3 className="pt-2 text-sm font-semibold">{tr("Deployment")}</h3>
             <p className="text-xs text-muted">{tr("Fill these in when you have a server. They are a record; the server itself is configured in its .env file.")}</p>
