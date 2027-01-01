@@ -1,0 +1,36 @@
+{
+	admin off
+	auto_https off
+}
+
+# Render sends traffic to $PORT and handles HTTPS itself.
+:{$PORT:8080} {
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Laravel: the API, uploaded files and the health check.
+	@app path /api/* /storage/* /up
+	handle @app {
+		root * /app/public
+		php_server
+	}
+
+	# The public website: each page is its own HTML file.
+	handle {
+		root * /app/site
+		try_files {path} {path}.html
+		file_server
+	}
+
+	handle_errors 404 {
+		root * /app/site
+		rewrite * /404.html
+		file_server
+	}
+}
