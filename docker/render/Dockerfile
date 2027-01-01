@@ -17,6 +17,8 @@ RUN composer dump-autoload --optimize --no-scripts
 
 FROM dunglas/frankenphp:1-php8.3-alpine
 RUN install-php-extensions pdo_pgsql pgsql intl zip bcmath gd opcache pcntl
+# The image gives the binary a file capability that Render's containers refuse to run with.
+RUN apk add --no-cache libcap && setcap -r /usr/local/bin/frankenphp || true
 ENV APP_ENV=production SERVER_NAME=:8080
 WORKDIR /app
 COPY --from=vendor /app /app
